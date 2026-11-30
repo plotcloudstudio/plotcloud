@@ -861,7 +861,7 @@ export function mountChrome(app, api) {
     for (const r of lv.sc.rooms || []) if (/stair|lift|elevator|core|楼梯|电梯|核心/i.test(r.name)) for (const [x, y, w2, d] of r.rects) out.push({ name: r.name, poly: [[x + o[0], y + o[1]], [x + w2 + o[0], y + o[1]], [x + w2 + o[0], y + d + o[1]], [x + o[0], y + d + o[1]]] });
     for (const st of b.stairs || []) if (st.lv === lv.id) out.push({ name: st.name, poly: st.corners }); return out; } catch { return []; } };
   const SAX = { ST, esc, fmt, views2, paintRes: (r) => paintRes(r), drawStudy: () => drawStudy(), qualOf, xlAddView: () => xlAddView(), toastXL: (t) => toastXL(t), ws: () => INST.persp.ws, openStudy: (id) => openStudy(id), run: () => studyCard.querySelector('[data-st=run]')?.click(), columns: saColumns, cores: saCores };
-  SA.init(ST, p.id);
+  SA.init(ST, p.id, p, S);
   studyCard.addEventListener('click', (e) => { if (SA.onClick(e, SAX)) e.stopImmediatePropagation(); });
   studyCard.addEventListener('change', (e) => { if (SA.onChange(e, SAX)) e.stopImmediatePropagation(); });
   // ---- what the result is at the spot under the pointer (2026-10-31), in 2D and 3D

@@ -24,15 +24,21 @@ const snap = (p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
 const PARAMS = [['length', 'Length', 'm'], ['width', 'Width', 'm'], ['wheelbase', 'Wheelbase', 'm'], ['frontOverhang', 'Front overhang', 'm'], ['rearOverhang', 'Rear overhang', 'm'], ['track', 'Track', 'm'], ['steer', 'Steering angle', '°'], ['lockTime', 'Lock to lock time', 's'], ['speed', 'Speed', 'km/h']];
 const TPARAMS = [['wheelbase', 'Trailer wheelbase (kingpin to axle)', 'm'], ['frontOverhang', 'Trailer front overhang', 'm'], ['rearOverhang', 'Trailer rear overhang', 'm'], ['width', 'Trailer width', 'm'], ['hitch', 'Hitch ahead of the rear axle', 'm'], ['maxArticulation', 'Maximum articulation', '°']];
 
-// ---- the settings, kept per project in this browser ----
-export function init(ST, pid) {
-  if (ST.va && ST.pk && ST._saPid === pid) return; ST._saPid = pid; let saved = null; try { saved = JSON.parse(localStorage.getItem('pc-site-access:' + pid) || 'null'); } catch { }
+// ---- the settings, kept with the project (2026-11-30): the routes, the parking area, its edits and the layouts kept, and the
+// account's own vehicles the routes use, so they open on any device and follow the project's versions and cloud copy. They were
+// kept in this browser only; a project opened here the first time since takes what this browser kept for it.
+export function init(ST, pid, proj, store) {
+  if (ST.va && ST.pk && ST._saPid === pid) return; ST._saPid = pid; ST._saProj = proj && store ? { p: proj, S: store } : null; let saved = proj && proj.siteAccess && (proj.siteAccess.va || proj.siteAccess.pk) ? proj.siteAccess : null;
+  if (!saved) try { saved = JSON.parse(localStorage.getItem('pc-site-access:' + pid) || 'null'); } catch { }
+  if (saved && Array.isArray(saved.vehicles) && saved.vehicles.length) { const mine = V.loadCustom(), have = new Set(mine.map((v) => v.id)), add = saved.vehicles.filter((v) => v && v.id && !have.has(v.id)); if (add.length) V.saveCustom([...mine, ...add]); }
   const R0 = (veh, on) => ({ pts: [], rev: [], radii: [], veh, delay: 0, speed: '', on });
   ST.va = { routes: [R0('box', true), R0('car', false)], cur: 0, prof: {}, clear: 0.3, obs: { proposed: true, context: true, parking: true, columns: false, drawn: true }, drawn: [], task: 'entrance', ent: 0, thr: [], jn: { j: 0, from: 0, to: 1 }, ...(saved && saved.va) };
   if (saved && saved.va && !saved.va.task) ST.va.task = saved.va.routes && saved.va.routes[0] && saved.va.routes[0].pts.length >= 2 ? 'draw' : 'entrance';   // (2026-11-25) a route drawn before stays the route
   ST.pk = { kind: 'surface', area: 'draw', poly: [], holes: [], ramps: [], ent: [], std: 'na', cats: PK.categoriesFor('na'), angle: 90, aisle: '', oneWay: false, setback: 0, wall: 0.3, mode: 'A', seed: 1, opt: 'A', edits: {}, sel: null, locked: [], islandEnds: true, islandEvery: 0, deadEnds: 'turnaround', adaAuto: true, ...(saved && saved.pk), ...(saved && saved.pk && !saved.pk.std ? { std: 'eu' } : {}) };   // (2026-11-28) North American sizes, islands, turnarounds and the ADA count by default; a lot saved before keeps its European sizes
-  ST.sk = null; }
-export function save(ST) { try { localStorage.setItem('pc-site-access:' + ST._saPid, JSON.stringify({ va: { ...ST.va }, pk: { ...ST.pk, sel: null } })); } catch { } }
+  ST.sk = null; if (ST._saProj && saved && !(proj.siteAccess && (proj.siteAccess.va || proj.siteAccess.pk))) save(ST); }   // what this browser kept moves into the project once
+export function save(ST) {
+  const used = new Set((ST.va.routes || []).map((r) => r.veh)), vehicles = V.loadCustom().filter((v) => used.has(v.id)), data = JSON.parse(JSON.stringify({ va: { ...ST.va }, pk: { ...ST.pk, sel: null, editOn: false, geoHist: null, geoFut: null }, vehicles }));
+  const J = ST._saProj; if (J) { J.p.siteAccess = data; try { J.S.save(); } catch { } } else try { localStorage.setItem('pc-site-access:' + ST._saPid, JSON.stringify(data)); } catch { } }
 export const sig = (ST, id) => (id === VEH ? [ST.va.routes, ST.va.prof, ST.va.clear, ST.va.obs, ST.va.drawn, ST.va.task, ST.va.ent, ST.va.thr, ST.va.jn, ST.va.tr, ST.va.stop, ST.va.rev, ST.va.obs.parking ? (ST.pkLast && ST.pkLast.sig) : 0] : [{ ...ST.pk, sel: null, edits: null, opt: null, cars: null, occ: null, editOn: null, saved: null, geoHist: null, geoFut: null }]);   // what only shows (cars, editing, kept layouts) does not ask for a new run
 const vehOf = (ST, i) => ST.va.prof[i] || JSON.parse(JSON.stringify(V.byId(ST.va.routes[i].veh) || V.CUSTOM_BASE));
 // ---- what the site offers for a route without drawing (2026-11-25): the doors to outside, the roads, their junctions ----
