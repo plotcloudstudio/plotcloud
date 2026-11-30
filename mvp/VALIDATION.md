@@ -87,6 +87,20 @@ Clear glass now transmits by angle of incidence (Fresnel reflection at both face
 
 After the change every point is within the tolerances: **passed** (before it, the points nearest the window failed in both cases). What remains is one-sided: the reflected part reads **high**, by 0.13–0.29 points at the back of the room.
 
+**Annual sDA and ASE (`daylight_annual.py`, 2026-11-30).** Same room, window south, Toronto TMYx weather, 120 points on a 0.5 m
+grid, 08:00–18:00, no blinds, against Radiance two-phase daylight coefficients with exact suns (the Honeybee-Radiance annual
+recipe; reference -ab 12 -ad 150000). Tolerance fixed in advance: room sDA and ASE within ±5 points.
+
+| Case | sDA engine / Radiance | ASE engine / Radiance | Mean abs. ΔDA per point (max) | Result |
+|---|---|---|---|---|
+| Open view | 78.3 / 86.7 % (−8.3) | 37.5 / 36.7 % (+0.8) | 6.4 (16.0) points | **sDA fails**, ASE passes |
+| Building 10 m opposite, 8 m high | 31.7 / 30.8 % (+0.8) | 17.5 / 16.7 % (+0.8) | 10.9 (20.3) points | passed |
+
+ASE (direct sun) matches. sDA is low in the sunny open room and the back of the obstructed room is too bright: the split-flux
+reflected light follows the outdoor horizontal illuminance, not the light that comes through the window (a winter sun patch is
+under-counted, the June sky over-counted), and the CIE overcast distribution under-counts bright overcast hours at a vertical
+window. Details: `mvp/research/reports/daylight.md`.
+
 ## 4. Sun preview in Plan Studio (`tests/mvp-massing.cjs`, part 3)
 
 The quick sun-hours preview on the site (Massing › Sun on) is a separate, simpler calculation, so it is checked on its own:
@@ -146,15 +160,19 @@ takes. It does not check the model against measurements: no reflections (up to +
 meteorological correction, one frequency instead of octave bands, road levels typical for the road type and lanes in the map data (or
 entered by the person), not traffic counts. The engine remains a screening tool; it is not an ISO 9613 or CNOSSOS-EU assessment.
 
-## 6. Wind (not validated yet)
+## 6. Wind (`wind_aij.mjs`: AIJ Case A, fails)
 
 Wind Flow is a 2D lattice-Boltzmann solver at pedestrian height on a grid of about 1.5 m (D2Q9, BGK, bounce-back walls, run on the
 CPU in the browser; `mvp/js/wind-lbm.js`). Natural ventilation uses its own 2D D2Q9 solver with a Smagorinsky eddy viscosity
-(`emb/vent.html`). Neither is 3D and neither runs on the GPU. Wind Flow has not been
-checked against wind-tunnel data. The next step is a cube in a boundary layer (surface pressure coefficients against the classic
-wind-tunnel measurements, e.g. Castro & Robins 1977) and the AIJ pedestrian-wind benchmark cases. Until then its speeds show where
-the wind speeds up and slows down, not values to report. The comfort map (§8) inherits this: read its Lawson classes as a screening
-of where to look, not as a wind microclimate assessment.
+(`emb/vent.html`). Neither is 3D and neither runs on the GPU.
+
+On 2026-11-30 Wind Flow was compared with the AIJ benchmark Case A wind tunnel (isolated 1:1:2 building, b = 0.08 m; Meng & Hibi
+1998; AIJ UWE Benchmark Dataset Case A on Zenodo, CC BY 4.0): speed ratio at z/b = 0.125, 60 points. Criteria fixed in advance:
+highest ratio within ±20 % and beside the building, mean absolute error ≤ 0.15. At the product's resolution (b = 10 cells): highest
+1.21 against 1.37 (−11 %), but 1–1.5 b out from the side face instead of at the upwind corner; mean error 0.156, bias −0.13,
+correlation 0.92; wake 0.79 b against 1.32 b: **fails** (error). At b = 20 cells it passes with the default steps (0.120) but fails once
+the flow has settled (0.159). The pattern is right, the values are about 13 % low. Read its speeds as where the wind speeds up and slows
+down relative to other places, not values to report; the comfort map (§8) inherits this.
 
 ## 7. Indoor acoustics (`room_acoustics.cjs`)
 
@@ -222,7 +240,7 @@ sunny facades and 9 % more on north ones.
 
 **Not covered yet.** Shading by buildings uses the same sightlines as Sun hours (§2) but has no separate reference yet; reflections from
 buildings and warmer sunlit paving are left out (stated in the engine). The Lawson comfort classes use time-averaged speeds from
-Wind Flow, which is itself not validated (§6), and no gusts; the class thresholds and the 5 % / 0.022 % rules are unit-tested in
+Wind Flow, whose speeds fail the AIJ Case A check (§6), and no gusts; the class thresholds and the 5 % / 0.022 % rules are unit-tested in
 `tests/climate-studies.cjs`, not checked against a wind-tunnel study.
 
 ## Limits: where not to rely on the result

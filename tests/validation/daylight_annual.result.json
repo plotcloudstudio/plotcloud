@@ -1,0 +1,536 @@
+{
+ "method": "Honeybee-Radiance annual-daylight recipe (two-phase DC + exact suns); IES LM-83-12 sDA300/50 % (no blinds) and ASE1000/250 (direct sun only)",
+ "epw": {
+  "file": "tor.epw",
+  "name": "Bishop-Toronto.City.AP",
+  "lat": 43.6275,
+  "lon": -79.3966,
+  "tz": -5.0
+ },
+ "occupied": "08:00-18:00 local standard time, 3650 h",
+ "radiance_params": {
+  "total": [
+   "rfluxmtx -ab 6 -ad 20000 -lw 4e-06",
+   "rfluxmtx -ab 8 -ad 60000 -lw 1e-06",
+   "rfluxmtx -ab 12 -ad 150000 -lw 1e-07"
+  ],
+  "reference": "the last (most accurate) setting",
+  "direct": "rfluxmtx -ab 1 -ad 150000 -lw 1e-07 (black room)",
+  "sun": "rcontrib -V+ -ab 0 -dj 0 -ds 0 (exact suns, black room)",
+  "sky": "gendaymtx -m 1 -g 0.15 -O0 (Tregenza 145 + ground)",
+  "sun_patches": "gendaymtx -m 1 -d -g 0 -O0"
+ },
+ "tolerances": {
+  "sDA": "+-5.0 points",
+  "ASE": "+-5.0 points"
+ },
+ "cases": [
+  {
+   "case": "room, open view",
+   "points": 120,
+   "grid": {
+    "spacing": 0.5,
+    "bearings": 720
+   },
+   "radiance_reference": "-ab 12 -ad 150000 -lw 1e-07",
+   "sDA300_50": {
+    "engine": 78.3,
+    "radiance": 86.7,
+    "diff_points": -8.3,
+    "tolerance": 5.0,
+    "passed": false
+   },
+   "ASE1000_250": {
+    "engine": 37.5,
+    "radiance": 36.7,
+    "diff_points": 0.8,
+    "tolerance": 5.0,
+    "passed": true
+   },
+   "DA300_per_point": {
+    "mean_abs_diff_points": 6.4,
+    "mean_diff_points": -6.1,
+    "max_abs_diff_points": 16.0,
+    "max_at": [
+     4.75,
+     2.75
+    ],
+    "engine_mean": 66.7,
+    "radiance_mean": 72.8,
+    "points_within_10_of_50": {
+     "engine": 54,
+     "radiance": 32
+    }
+   },
+   "ASE_hours_per_point": {
+    "mean_abs_diff": 9.0,
+    "engine_mean": 332.1,
+    "radiance_mean": 324.9
+   },
+   "radiance_convergence": {
+    "-ab 6 -ad 20000 -lw 4e-06": {
+     "sDA": 80.8,
+     "DA_mean": 72.0
+    },
+    "-ab 8 -ad 60000 -lw 1e-06": {
+     "sDA": 84.2,
+     "DA_mean": 72.6
+    },
+    "-ab 12 -ad 150000 -lw 1e-07": {
+     "sDA": 86.7,
+     "DA_mean": 72.8
+    }
+   },
+   "product_fine_level": {
+    "spacing": 0.1,
+    "bearings": 720,
+    "n": 3000,
+    "sdaOpen": 0.7646666666666667,
+    "ase": 0.35633333333333334
+   },
+   "by_depth": [
+    {
+     "depth": 0.25,
+     "da_engine": 84.7,
+     "da_radiance": 87.7,
+     "ase_hours_engine": 1419,
+     "ase_hours_radiance": 1382
+    },
+    {
+     "depth": 0.75,
+     "da_engine": 89.2,
+     "da_radiance": 91.5,
+     "ase_hours_engine": 961,
+     "ase_hours_radiance": 929
+    },
+    {
+     "depth": 1.25,
+     "da_engine": 86.8,
+     "da_radiance": 90.1,
+     "ase_hours_engine": 640,
+     "ase_hours_radiance": 623
+    },
+    {
+     "depth": 1.75,
+     "da_engine": 82.3,
+     "da_radiance": 87.6,
+     "ase_hours_engine": 435,
+     "ase_hours_radiance": 433
+    },
+    {
+     "depth": 2.25,
+     "da_engine": 76.1,
+     "da_radiance": 84.7,
+     "ase_hours_engine": 290,
+     "ase_hours_radiance": 292
+    },
+    {
+     "depth": 2.75,
+     "da_engine": 69.2,
+     "da_radiance": 81.0,
+     "ase_hours_engine": 173,
+     "ase_hours_radiance": 176
+    },
+    {
+     "depth": 3.25,
+     "da_engine": 62.4,
+     "da_radiance": 75.2,
+     "ase_hours_engine": 54,
+     "ase_hours_radiance": 51
+    },
+    {
+     "depth": 3.75,
+     "da_engine": 57.2,
+     "da_radiance": 69.1,
+     "ase_hours_engine": 12,
+     "ase_hours_radiance": 12
+    },
+    {
+     "depth": 4.25,
+     "da_engine": 52.6,
+     "da_radiance": 60.7,
+     "ase_hours_engine": 2,
+     "ase_hours_radiance": 2
+    },
+    {
+     "depth": 4.75,
+     "da_engine": 49.3,
+     "da_radiance": 53.0,
+     "ase_hours_engine": 0,
+     "ase_hours_radiance": 0
+    },
+    {
+     "depth": 5.25,
+     "da_engine": 46.7,
+     "da_radiance": 47.1,
+     "ase_hours_engine": 0,
+     "ase_hours_radiance": 0
+    },
+    {
+     "depth": 5.75,
+     "da_engine": 44.5,
+     "da_radiance": 46.2,
+     "ase_hours_engine": 0,
+     "ase_hours_radiance": 0
+    }
+   ],
+   "hourly_diagnosis": {
+    "clear winter": {
+     "hour_of_year": 8075,
+     "epw_dni_lux": 81886.0,
+     "epw_dhi_lux": 10732.0,
+     "by_depth": [
+      {
+       "depth": 0.75,
+       "engine": 13199,
+       "radiance": 13646
+      },
+      {
+       "depth": 2.25,
+       "engine": 12371,
+       "radiance": 12815
+      },
+      {
+       "depth": 3.25,
+       "engine": 539,
+       "radiance": 1256
+      },
+      {
+       "depth": 4.25,
+       "engine": 422,
+       "radiance": 1038
+      },
+      {
+       "depth": 5.25,
+       "engine": 363,
+       "radiance": 906
+      }
+     ]
+    },
+    "clear June": {
+     "hour_of_year": 3685,
+     "epw_dni_lux": 92852.0,
+     "epw_dhi_lux": 14663.0,
+     "by_depth": [
+      {
+       "depth": 0.75,
+       "engine": 1971,
+       "radiance": 1757
+      },
+      {
+       "depth": 2.25,
+       "engine": 930,
+       "radiance": 806
+      },
+      {
+       "depth": 3.25,
+       "engine": 766,
+       "radiance": 556
+      },
+      {
+       "depth": 4.25,
+       "engine": 699,
+       "radiance": 402
+      },
+      {
+       "depth": 5.25,
+       "engine": 666,
+       "radiance": 321
+      }
+     ]
+    },
+    "overcast": {
+     "hour_of_year": 1791,
+     "epw_dni_lux": 0.0,
+     "epw_dhi_lux": 16618.0,
+     "by_depth": [
+      {
+       "depth": 0.75,
+       "engine": 1207,
+       "radiance": 1917
+      },
+      {
+       "depth": 2.25,
+       "engine": 315,
+       "radiance": 548
+      },
+      {
+       "depth": 3.25,
+       "engine": 193,
+       "radiance": 307
+      },
+      {
+       "depth": 4.25,
+       "engine": 149,
+       "radiance": 203
+      },
+      {
+       "depth": 5.25,
+       "engine": 129,
+       "radiance": 159
+      }
+     ]
+    }
+   },
+   "diagnostics": {
+    "occupied_hours": 3650,
+    "sun_dni_radiance_over_epw_occupied": 0.978,
+    "sky_dhi_radiance_over_epw_occupied": 1.004
+   }
+  },
+  {
+   "case": "room, building 10 m opposite, 8 m high",
+   "points": 120,
+   "grid": {
+    "spacing": 0.5,
+    "bearings": 720
+   },
+   "radiance_reference": "-ab 12 -ad 150000 -lw 1e-07",
+   "sDA300_50": {
+    "engine": 31.7,
+    "radiance": 30.8,
+    "diff_points": 0.8,
+    "tolerance": 5.0,
+    "passed": true
+   },
+   "ASE1000_250": {
+    "engine": 17.5,
+    "radiance": 16.7,
+    "diff_points": 0.8,
+    "tolerance": 5.0,
+    "passed": true
+   },
+   "DA300_per_point": {
+    "mean_abs_diff_points": 10.9,
+    "mean_diff_points": 10.3,
+    "max_abs_diff_points": 20.3,
+    "max_at": [
+     4.75,
+     4.75
+    ],
+    "engine_mean": 44.1,
+    "radiance_mean": 33.9,
+    "points_within_10_of_50": {
+     "engine": 13,
+     "radiance": 5
+    }
+   },
+   "ASE_hours_per_point": {
+    "mean_abs_diff": 7.1,
+    "engine_mean": 158.6,
+    "radiance_mean": 151.7
+   },
+   "radiance_convergence": {
+    "-ab 6 -ad 20000 -lw 4e-06": {
+     "sDA": 30.0,
+     "DA_mean": 33.3
+    },
+    "-ab 8 -ad 60000 -lw 1e-06": {
+     "sDA": 30.8,
+     "DA_mean": 33.8
+    },
+    "-ab 12 -ad 150000 -lw 1e-07": {
+     "sDA": 30.8,
+     "DA_mean": 33.9
+    }
+   },
+   "product_fine_level": {
+    "spacing": 0.1,
+    "bearings": 720,
+    "n": 3000,
+    "sdaOpen": 0.326,
+    "ase": 0.16266666666666665
+   },
+   "by_depth": [
+    {
+     "depth": 0.25,
+     "da_engine": 80.8,
+     "da_radiance": 81.8,
+     "ase_hours_engine": 1076,
+     "ase_hours_radiance": 1028
+    },
+    {
+     "depth": 0.75,
+     "da_engine": 85.3,
+     "da_radiance": 85.9,
+     "ase_hours_engine": 511,
+     "ase_hours_radiance": 486
+    },
+    {
+     "depth": 1.25,
+     "da_engine": 78.8,
+     "da_radiance": 80.1,
+     "ase_hours_engine": 234,
+     "ase_hours_radiance": 223
+    },
+    {
+     "depth": 1.75,
+     "da_engine": 63.9,
+     "da_radiance": 64.3,
+     "ase_hours_engine": 83,
+     "ase_hours_radiance": 84
+    },
+    {
+     "depth": 2.25,
+     "da_engine": 43.2,
+     "da_radiance": 32.6,
+     "ase_hours_engine": 0,
+     "ase_hours_radiance": 0
+    },
+    {
+     "depth": 2.75,
+     "da_engine": 35.9,
+     "da_radiance": 25.8,
+     "ase_hours_engine": 0,
+     "ase_hours_radiance": 0
+    },
+    {
+     "depth": 3.25,
+     "da_engine": 30.8,
+     "da_radiance": 18.2,
+     "ase_hours_engine": 0,
+     "ase_hours_radiance": 0
+    },
+    {
+     "depth": 3.75,
+     "da_engine": 27.0,
+     "da_radiance": 10.5,
+     "ase_hours_engine": 0,
+     "ase_hours_radiance": 0
+    },
+    {
+     "depth": 4.25,
+     "da_engine": 23.8,
+     "da_radiance": 4.6,
+     "ase_hours_engine": 0,
+     "ase_hours_radiance": 0
+    },
+    {
+     "depth": 4.75,
+     "da_engine": 21.6,
+     "da_radiance": 1.9,
+     "ase_hours_engine": 0,
+     "ase_hours_radiance": 0
+    },
+    {
+     "depth": 5.25,
+     "da_engine": 19.9,
+     "da_radiance": 0.6,
+     "ase_hours_engine": 0,
+     "ase_hours_radiance": 0
+    },
+    {
+     "depth": 5.75,
+     "da_engine": 18.6,
+     "da_radiance": 0.1,
+     "ase_hours_engine": 0,
+     "ase_hours_radiance": 0
+    }
+   ],
+   "hourly_diagnosis": {
+    "clear winter": {
+     "hour_of_year": 8075,
+     "epw_dni_lux": 81886.0,
+     "epw_dhi_lux": 10732.0,
+     "by_depth": [
+      {
+       "depth": 0.75,
+       "engine": 1059,
+       "radiance": 1046
+      },
+      {
+       "depth": 2.25,
+       "engine": 309,
+       "radiance": 225
+      },
+      {
+       "depth": 3.25,
+       "engine": 242,
+       "radiance": 174
+      },
+      {
+       "depth": 4.25,
+       "engine": 215,
+       "radiance": 128
+      },
+      {
+       "depth": 5.25,
+       "engine": 202,
+       "radiance": 98
+      }
+     ]
+    },
+    "clear June": {
+     "hour_of_year": 3685,
+     "epw_dni_lux": 92852.0,
+     "epw_dhi_lux": 14663.0,
+     "by_depth": [
+      {
+       "depth": 0.75,
+       "engine": 1736,
+       "radiance": 1358
+      },
+      {
+       "depth": 2.25,
+       "engine": 694,
+       "radiance": 475
+      },
+      {
+       "depth": 3.25,
+       "engine": 543,
+       "radiance": 343
+      },
+      {
+       "depth": 4.25,
+       "engine": 483,
+       "radiance": 242
+      },
+      {
+       "depth": 5.25,
+       "engine": 455,
+       "radiance": 178
+      }
+     ]
+    },
+    "overcast": {
+     "hour_of_year": 1791,
+     "epw_dni_lux": 0.0,
+     "epw_dhi_lux": 16618.0,
+     "by_depth": [
+      {
+       "depth": 0.75,
+       "engine": 930,
+       "radiance": 1338
+      },
+      {
+       "depth": 2.25,
+       "engine": 118,
+       "radiance": 125
+      },
+      {
+       "depth": 3.25,
+       "engine": 92,
+       "radiance": 88
+      },
+      {
+       "depth": 4.25,
+       "engine": 82,
+       "radiance": 63
+      },
+      {
+       "depth": 5.25,
+       "engine": 77,
+       "radiance": 48
+      }
+     ]
+    }
+   },
+   "diagnostics": {
+    "occupied_hours": 3650,
+    "sun_dni_radiance_over_epw_occupied": 0.978,
+    "sky_dhi_radiance_over_epw_occupied": 1.004
+   }
+  }
+ ],
+ "passed": false
+}

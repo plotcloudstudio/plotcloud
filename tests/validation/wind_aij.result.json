@@ -1,0 +1,550 @@
+{
+ "source": {
+  "data": "AIJ UWE Benchmark Dataset, Case A (112), Zenodo 10.5281/zenodo.15050147 (record 15050148), CC BY 4.0: RS-caseA.csv, AF_caseA.csv",
+  "experiment": "Meng, Y. & Hibi, K. (1998), Turbulent measurements of the flow field around a high-rise building, J. Wind Eng. JAWE 76, 55-64",
+  "guidebook": "https://www.aij.or.jp/jpn/publish/cfdguide/index_e.htm (answers scripted requests with an AWS WAF challenge; the same data were taken from the AIJ-curated Zenodo record)"
+ },
+ "plane": "z = 0.01 m (z/b = 0.125), horizontal mean speed sqrt(U^2+V^2) over the approach U at z = 0.01 m = 2.935 m/s",
+ "criteria": {
+  "max_speed_ratio": "+-20 % of the experiment, and beside the building (|y| >= b/2, |x| <= b/2)",
+  "mae": "<= 0.15"
+ },
+ "primary": "b = 10 cells, default steps (as the Workspace)",
+ "runs": [
+  {
+   "cells_per_b": 10,
+   "cell_m": 0.008,
+   "grid": [
+    220,
+    120
+   ],
+   "iterations": 770,
+   "seconds": 2.3,
+   "reynolds_lattice": 12,
+   "max_speed_ratio": {
+    "engine": 1.214,
+    "engine_at": [
+     0,
+     -0.12
+    ],
+    "experiment": 1.368,
+    "experiment_at": [
+     -0.04,
+     -0.05
+    ],
+    "error_pct": -11.3,
+    "within_20pct": true,
+    "engine_beside_building": true
+   },
+   "engine_max_anywhere_on_ground": {
+    "ratio": 1.221,
+    "at": [
+     0.02,
+     -0.14
+    ]
+   },
+   "points": 60,
+   "mae": 0.156,
+   "bias": -0.133,
+   "correlation": 0.92,
+   "mae_passed": false,
+   "wake_length_from_leeward_face_b": {
+    "engine": 0.79,
+    "experiment": 1.32
+   },
+   "passed": false
+  },
+  {
+   "cells_per_b": 20,
+   "cell_m": 0.004,
+   "grid": [
+    440,
+    240
+   ],
+   "iterations": 1540,
+   "seconds": 16.9,
+   "reynolds_lattice": 24,
+   "max_speed_ratio": {
+    "engine": 1.261,
+    "engine_at": [
+     -0.02,
+     -0.09
+    ],
+    "experiment": 1.368,
+    "experiment_at": [
+     -0.04,
+     -0.05
+    ],
+    "error_pct": -7.9,
+    "within_20pct": true,
+    "engine_beside_building": true
+   },
+   "engine_max_anywhere_on_ground": {
+    "ratio": 1.267,
+    "at": [
+     -0.002,
+     -0.102
+    ]
+   },
+   "points": 60,
+   "mae": 0.12,
+   "bias": -0.069,
+   "correlation": 0.946,
+   "mae_passed": true,
+   "wake_length_from_leeward_face_b": {
+    "engine": 1.66,
+    "experiment": 1.32
+   },
+   "passed": true
+  },
+  {
+   "cells_per_b": 10,
+   "cell_m": 0.008,
+   "grid": [
+    220,
+    120
+   ],
+   "iterations": 3080,
+   "seconds": 9,
+   "reynolds_lattice": 12,
+   "max_speed_ratio": {
+    "engine": 1.192,
+    "engine_at": [
+     0.04,
+     -0.16
+    ],
+    "experiment": 1.368,
+    "experiment_at": [
+     -0.04,
+     -0.05
+    ],
+    "error_pct": -12.9,
+    "within_20pct": true,
+    "engine_beside_building": true
+   },
+   "engine_max_anywhere_on_ground": {
+    "ratio": 1.195,
+    "at": [
+     0.028,
+     -0.148
+    ]
+   },
+   "points": 60,
+   "mae": 0.193,
+   "bias": -0.177,
+   "correlation": 0.909,
+   "mae_passed": false,
+   "wake_length_from_leeward_face_b": {
+    "engine": 0.76,
+    "experiment": 1.32
+   },
+   "passed": false
+  },
+  {
+   "cells_per_b": 20,
+   "cell_m": 0.004,
+   "grid": [
+    440,
+    240
+   ],
+   "iterations": 6160,
+   "seconds": 66.4,
+   "reynolds_lattice": 24,
+   "max_speed_ratio": {
+    "engine": 1.212,
+    "engine_at": [
+     -0.02,
+     -0.09
+    ],
+    "experiment": 1.368,
+    "experiment_at": [
+     -0.04,
+     -0.05
+    ],
+    "error_pct": -11.4,
+    "within_20pct": true,
+    "engine_beside_building": true
+   },
+   "engine_max_anywhere_on_ground": {
+    "ratio": 1.221,
+    "at": [
+     0.006,
+     -0.11
+    ]
+   },
+   "points": 60,
+   "mae": 0.159,
+   "bias": -0.128,
+   "correlation": 0.933,
+   "mae_passed": false,
+   "wake_length_from_leeward_face_b": {
+    "engine": 1.72,
+    "experiment": 1.32
+   },
+   "passed": false
+  }
+ ],
+ "per_point_primary": [
+  {
+   "x": -0.06,
+   "y": 0,
+   "experiment": 0.077,
+   "engine": 0.153
+  },
+  {
+   "x": 0.06,
+   "y": 0,
+   "experiment": 0.225,
+   "engine": 0.02
+  },
+  {
+   "x": 0.1,
+   "y": 0,
+   "experiment": 0.24,
+   "engine": 0.006
+  },
+  {
+   "x": 0.16,
+   "y": 0,
+   "experiment": 0.08,
+   "engine": 0.094
+  },
+  {
+   "x": 0.26,
+   "y": 0,
+   "experiment": 0.472,
+   "engine": 0.31
+  },
+  {
+   "x": -0.06,
+   "y": -0.02,
+   "experiment": 0.303,
+   "engine": 0.325
+  },
+  {
+   "x": -0.06,
+   "y": -0.04,
+   "experiment": 0.637,
+   "engine": 0.692
+  },
+  {
+   "x": -0.06,
+   "y": -0.05,
+   "experiment": 0.762,
+   "engine": 0.855
+  },
+  {
+   "x": -0.06,
+   "y": -0.07,
+   "experiment": 0.894,
+   "engine": 1.033
+  },
+  {
+   "x": -0.06,
+   "y": -0.09,
+   "experiment": 1.022,
+   "engine": 1.09
+  },
+  {
+   "x": -0.06,
+   "y": -0.12,
+   "experiment": 1.101,
+   "engine": 1.109
+  },
+  {
+   "x": -0.06,
+   "y": -0.16,
+   "experiment": 1.138,
+   "engine": 1.104
+  },
+  {
+   "x": -0.04,
+   "y": -0.05,
+   "experiment": 1.368,
+   "engine": 0.702
+  },
+  {
+   "x": -0.04,
+   "y": -0.07,
+   "experiment": 1.159,
+   "engine": 1.063
+  },
+  {
+   "x": -0.04,
+   "y": -0.09,
+   "experiment": 1.11,
+   "engine": 1.157
+  },
+  {
+   "x": -0.04,
+   "y": -0.12,
+   "experiment": 1.143,
+   "engine": 1.166
+  },
+  {
+   "x": -0.04,
+   "y": -0.16,
+   "experiment": 1.157,
+   "engine": 1.139
+  },
+  {
+   "x": -0.02,
+   "y": -0.05,
+   "experiment": 0.223,
+   "engine": 0.36
+  },
+  {
+   "x": -0.02,
+   "y": -0.07,
+   "experiment": 1.332,
+   "engine": 0.925
+  },
+  {
+   "x": -0.02,
+   "y": -0.09,
+   "experiment": 1.222,
+   "engine": 1.148
+  },
+  {
+   "x": -0.02,
+   "y": -0.12,
+   "experiment": 1.195,
+   "engine": 1.205
+  },
+  {
+   "x": -0.02,
+   "y": -0.16,
+   "experiment": 1.2,
+   "engine": 1.171
+  },
+  {
+   "x": 0,
+   "y": -0.05,
+   "experiment": 0.297,
+   "engine": 0.267
+  },
+  {
+   "x": 0,
+   "y": -0.07,
+   "experiment": 1.161,
+   "engine": 0.769
+  },
+  {
+   "x": 0,
+   "y": -0.09,
+   "experiment": 1.267,
+   "engine": 1.076
+  },
+  {
+   "x": 0,
+   "y": -0.12,
+   "experiment": 1.227,
+   "engine": 1.214
+  },
+  {
+   "x": 0,
+   "y": -0.16,
+   "experiment": 1.226,
+   "engine": 1.194
+  },
+  {
+   "x": 0.04,
+   "y": -0.05,
+   "experiment": 0.501,
+   "engine": 0.238
+  },
+  {
+   "x": 0.04,
+   "y": -0.07,
+   "experiment": 1.022,
+   "engine": 0.615
+  },
+  {
+   "x": 0.04,
+   "y": -0.09,
+   "experiment": 1.229,
+   "engine": 0.921
+  },
+  {
+   "x": 0.04,
+   "y": -0.12,
+   "experiment": 1.268,
+   "engine": 1.166
+  },
+  {
+   "x": 0.04,
+   "y": -0.16,
+   "experiment": 1.243,
+   "engine": 1.212
+  },
+  {
+   "x": 0.06,
+   "y": -0.02,
+   "experiment": 0.208,
+   "engine": 0.005
+  },
+  {
+   "x": 0.06,
+   "y": -0.04,
+   "experiment": 0.201,
+   "engine": 0.125
+  },
+  {
+   "x": 0.06,
+   "y": -0.05,
+   "experiment": 0.61,
+   "engine": 0.254
+  },
+  {
+   "x": 0.06,
+   "y": -0.07,
+   "experiment": 1.003,
+   "engine": 0.57
+  },
+  {
+   "x": 0.06,
+   "y": -0.09,
+   "experiment": 1.188,
+   "engine": 0.859
+  },
+  {
+   "x": 0.06,
+   "y": -0.12,
+   "experiment": 1.259,
+   "engine": 1.127
+  },
+  {
+   "x": 0.06,
+   "y": -0.16,
+   "experiment": 1.246,
+   "engine": 1.207
+  },
+  {
+   "x": 0.1,
+   "y": -0.02,
+   "experiment": 0.093,
+   "engine": 0.049
+  },
+  {
+   "x": 0.1,
+   "y": -0.04,
+   "experiment": 0.396,
+   "engine": 0.19
+  },
+  {
+   "x": 0.1,
+   "y": -0.05,
+   "experiment": 0.608,
+   "engine": 0.291
+  },
+  {
+   "x": 0.1,
+   "y": -0.07,
+   "experiment": 0.967,
+   "engine": 0.532
+  },
+  {
+   "x": 0.1,
+   "y": -0.09,
+   "experiment": 1.112,
+   "engine": 0.779
+  },
+  {
+   "x": 0.1,
+   "y": -0.12,
+   "experiment": 1.224,
+   "engine": 1.051
+  },
+  {
+   "x": 0.1,
+   "y": -0.16,
+   "experiment": 1.241,
+   "engine": 1.18
+  },
+  {
+   "x": 0.16,
+   "y": -0.02,
+   "experiment": 0.193,
+   "engine": 0.14
+  },
+  {
+   "x": 0.16,
+   "y": -0.04,
+   "experiment": 0.439,
+   "engine": 0.266
+  },
+  {
+   "x": 0.16,
+   "y": -0.05,
+   "experiment": 0.543,
+   "engine": 0.349
+  },
+  {
+   "x": 0.16,
+   "y": -0.07,
+   "experiment": 0.793,
+   "engine": 0.54
+  },
+  {
+   "x": 0.16,
+   "y": -0.09,
+   "experiment": 0.957,
+   "engine": 0.737
+  },
+  {
+   "x": 0.16,
+   "y": -0.12,
+   "experiment": 1.116,
+   "engine": 0.974
+  },
+  {
+   "x": 0.16,
+   "y": -0.16,
+   "experiment": 1.209,
+   "engine": 1.128
+  },
+  {
+   "x": 0.26,
+   "y": -0.02,
+   "experiment": 0.498,
+   "engine": 0.342
+  },
+  {
+   "x": 0.26,
+   "y": -0.04,
+   "experiment": 0.572,
+   "engine": 0.431
+  },
+  {
+   "x": 0.26,
+   "y": -0.05,
+   "experiment": 0.615,
+   "engine": 0.49
+  },
+  {
+   "x": 0.26,
+   "y": -0.07,
+   "experiment": 0.72,
+   "engine": 0.623
+  },
+  {
+   "x": 0.26,
+   "y": -0.09,
+   "experiment": 0.84,
+   "engine": 0.758
+  },
+  {
+   "x": 0.26,
+   "y": -0.12,
+   "experiment": 0.979,
+   "engine": 0.928
+  },
+  {
+   "x": 0.26,
+   "y": -0.16,
+   "experiment": 1.107,
+   "engine": 1.058
+  }
+ ],
+ "passed": false
+}
