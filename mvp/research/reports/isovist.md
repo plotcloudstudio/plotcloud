@@ -73,6 +73,8 @@ In the end-to-end audit of 20 November 2026, a viewpoint in a 25 m² meeting roo
 
 **Reference tests (added 30 November 2026).** `tests/isovist-analytic.test.mjs` compares the blind-spot share behind a low obstacle with a direct three-dimensional count. A 10 × 10 m room, walls 2.7 m, viewpoint at (3, 6) m, a 1 × 1 × 0.9 m box centred at (6, 6) m; the reference counts target points on a 400 × 400 grid and calls one hidden when the straight segment from the eye to it passes through the box (slab test), over the same denominator as the engine (the room less the box's footprint). Eye 1.6 m, floor: reference 7.31 %, engine 7.25 %; eye 1.0 m, floor: 7.63 % and 7.57 %; eye 1.6 m, target 0.6 m: 2.40 % and 2.28 % (tolerance 0.5 points). The empty room gives no blind spot and an effective floor of 99.0 m² (the wall lines take the rest).
 
+**Turned furniture (30 November 2026).** Plan Studio sent each piece as the axis-aligned box round it, so a 2 × 0.6 m sofa at 45° blocked 3.4 m² instead of 1.2 m². The outline is now used. Test (tests/furn-rotated.test.mjs): with the sofa at 45°, from a 1.6 m eye, the floor hidden is 13.51 % against an exact reference of 13.40 % (each of 160,000 floor points tested by its 3D sight line against the turned sofa); the box round it gave 16.80 %. Pieces on the axes give identical results.
+
 ## 5. Discussion
 
 **What the geometry captures.** The study handles the case plan-based isovists miss: low furniture that an adult sees over and a child does not. That is the situation in nurseries, classrooms and shops, where shelf heights are a design decision. The strip rule shows directly how much difference a lower shelf or a raised viewpoint makes.

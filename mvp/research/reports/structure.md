@@ -118,6 +118,8 @@ In the end-to-end audit on the two-storey audit block (concrete flat plate, 8 of
 
 On the hospital example in the Workspace, the study without site values gives the same heaviest ground-floor column as before (1,623 kN factored). With S_s 2.0, S_r 0.4 and q 0.45 kPa it uses a roof snow of 2.0 kPa and a net wind pressure of 0.71 kPa, and the heaviest column becomes 1,693 kN.
 
+**Soil bearing (30 November 2026).** The soil bearing was 150 kPa by default and footing sizes followed from it. It is now "Not given" until the value from the geotechnical report (or an assumed one) is chosen; until then the pressure on the ground is shown without a verdict and no footing sizes are given. Column sizes and floor depths are labelled rules of thumb.
+
 ## 5. Discussion
 
 **Wind sway with bearing walls.** The audit's drift of h/2,762,239 means the frame barely moved, because bearing walls are modelled as supports that restrain the floors horizontally. Walls do provide lateral stiffness, but not infinite stiffness, and masonry walls need to be checked as shear walls. The study now suppresses the drift where bearing walls are supports and states that the walls carry the wind, and that their racking is not checked; the frame-only drift of h/292 in the test, before bracing, shows the order of magnitude when walls do not help. Modelling the walls as shear panels with their own stiffness would let the study report a real drift.

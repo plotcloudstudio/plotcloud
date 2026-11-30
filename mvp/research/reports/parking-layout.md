@@ -131,6 +131,8 @@ Table 1. Dimensions of the Parking layout study (all editable).
 - **Kept layout:** recalled with its 24 stalls.
 - **Stall schedule:** listed the 24 stalls of the edited layout.
 
+**Kept with the project (30 November 2026).** The parking area, its edits and the layouts kept were stored in the browser only; they are now part of the project (and its cloud copy), so they open on another device (tests/site-access-persist.cjs). The comparison figure "Stall area" was the 0–1 share of the area labelled m²; it is now the stall area in m² with the share in % beside it.
+
 ## 5. Discussion
 
 **Dimensions are local.** Stall and aisle sizes vary between countries, cities and operators; North American practice uses larger stalls and wider aisles than European practice [1, 4]. The defaults give more stalls than a typical US bylaw would allow and should be set to local requirements before counts are reported.

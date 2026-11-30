@@ -104,6 +104,8 @@ Two tests cover the snowfall-hours option (24 November 2026):
 
 In the end-to-end audit of 20 November 2026 (two-storey block, Chicago O'Hare TMY3 file, 30 cm fall), the study found 1,862 hours at or below 0 °C, a drifting wind from the north-north-west at 9.0 m/s at 10 m, 0.44 kPa on open ground (30 cm × 150 kg/m³ × g, checked by hand), 0.35 kPa on a flat roof, 837 m² drifted at least 30 % deeper, 1,656 m² scoured, a deepest drift of 49 cm and a mean of 43 cm against the facades.
 
+**Wording (30 November 2026).** The figure in kPa is the weight of the one snowfall chosen, an illustration, not a design snow load (NBC 4.1.6 or ASCE 7): the result rows, titles and the report now say so. The drift pattern comes from the 2D wind flow, which against the AIJ wind-tunnel benchmark has the right pattern but speeds about 13 % low (see Pedestrian wind).
+
 ## 5. Discussion
 
 **What it shows.** The rule ties deposition to low wind speed and erosion to high speed, which is the first-order mechanism described in the literature [2, 3]. Lee-side drifts and corner scour will appear in the right places for the given wind direction, within the limits of a two-dimensional flow.
