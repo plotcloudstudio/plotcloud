@@ -8,7 +8,7 @@
 import { studioMeshes } from './studio-bridge.js';
 import { MODELS } from '../../furniture/models.js';
 import { LAYER_COLORS } from './data.js';
-import { metricValue } from './compare-metrics.js?v=acc-20261130-1';
+import { metricValue } from './compare-metrics.js?v=acc-20261130-2';
 
 export const PS = /^ps:([a-z]+):(.*)$/;
 const ARR = { wall: 'walls', op: 'ops', furn: 'furn', floor: 'floors', void: 'voids', fence: 'fences', light: 'lights', ceil: 'ceil' };

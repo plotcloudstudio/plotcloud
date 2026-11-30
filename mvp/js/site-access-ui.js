@@ -3,10 +3,10 @@
 // the study sheet (2D plan and 3D ground), the timeline, stall editing, the link between the two, and the exports (JSON, SVG, DXF).
 // Everything drawn is computed geometry. Both are screenings for early design, not certified swept-path or bylaw studies.
 import * as G from './geom2d.js';
-import * as V from './vehicles.js?v=acc-20261130-1';
-import * as SP from './swept-path.js?v=acc-20261130-1';
-import * as RP from './route-plan.js?v=acc-20261130-1';
-import { planAsync } from './route-plan-async.js?v=acc-20261130-1';
+import * as V from './vehicles.js?v=acc-20261130-2';
+import * as SP from './swept-path.js?v=acc-20261130-2';
+import * as RP from './route-plan.js?v=acc-20261130-2';
+import { planAsync } from './route-plan-async.js?v=acc-20261130-2';
 import * as VM from './vehicle-mesh.js';
 import * as SR from './site-routes.js?v=semi-20261126-1';
 import * as PK from './parking.js?v=park3d-20261130-1';
