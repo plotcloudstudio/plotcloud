@@ -21,7 +21,7 @@ export const SIMS = [
     metrics: [['sda', 'sDA 300/50%', '%', 1, /^sda/i], ['ase', 'ASE 1000/250', '%', 1, /^ase/i], ['df', 'Average daylight factor', '%', 1, /avg df|daylight factor/i]] },
   { id: 'wind', group: 'Climate', name: 'Wind flow', tool: 'wind', view: 'shaded',
     blurb: 'Where wind speeds up, slows and turns around the massing; with a climate file, where people can sit, stand or walk comfortably (Lawson).', inputs: ['Site massing', 'Wind direction and speed', 'Climate file (EPW) for comfort'],
-    metrics: [['peak', 'Highest speed-up', '×', 2, /^highest/i], ['windy', 'Windy area', 'm²', 0, /^windy/i], ['sitting', 'Sitting area', '%', 1, /^sitting area/i], ['uncomf', 'Uncomfortable area', '%', 1, /^uncomfortable area/i], ['unsafe', 'Unsafe area', 'm²', 0, /^unsafe area/i]] },
+    metrics: [['peak', 'Highest speed-up (2D, relative)', '×', 2, /^highest|speed-up, windiest/i]] },
   { id: 'vent', group: 'Climate', name: 'Natural ventilation', tool: 'vent', view: 'shaded',
     blurb: 'Air changes from operable openings, wind and stack effect.', inputs: ['Rooms', 'Operable windows', 'Climate'],
     metrics: [['ach', 'Air changes per hour, first room', 'ACH', 1, /./]] },
@@ -74,7 +74,7 @@ SIMS.push(
 SIMS.push({id:'snow',group:'Climate',scope:'Exterior',name:'Snow accumulation',tool:'snow',view:'shaded',
  blurb:'Estimate a given snowfall on ground and roof/model surfaces, or open winter-wind drift screening with project weather.',
  inputs:['Saved surface geometry','Snowfall depth (cm) and new-snow density','Reviewed region and fallback ground elevation'],
- metrics:[['drift','Drifted deeper','m²',0,/drift/i],['roof','Roof snow load','kPa',2,/roof/i],['volumeM3','Total deposited snow','m³',2,/total deposited snow/i],['groundVolumeM3','Ground snow volume','m³',2,/ground snow volume/i],['surfaceVolumeM3','Roof / model-surface snow volume','m³',2,/surface snow volume/i],['massKg','Total snow mass','kg',1,/total snow mass/i],['waterEquivalentMm','Snow water equivalent','mm',1,/water equivalent/i]]});
+ metrics:[['drift','Drifted deeper','m²',0,/drift/i],['roof','This snowfall on a flat roof (illustration, not a design load)','kPa',2,/roof/i],['volumeM3','Total deposited snow','m³',2,/total deposited snow/i],['groundVolumeM3','Ground snow volume','m³',2,/ground snow volume/i],['surfaceVolumeM3','Roof / model-surface snow volume','m³',2,/surface snow volume/i],['massKg','Total snow mass','kg',1,/total snow mass/i],['waterEquivalentMm','Snow water equivalent','mm',1,/water equivalent/i]]});
 
 // Spatial scope is independent of discipline: Climate contains both indoor and outdoor studies.
 for(const sim of SIMS) sim.scope=sim.scope||(['sunhours','radiation','utci','wind','stormwater','noise'].includes(sim.id)?'Exterior':sim.id==='structure'?'Building':'Interior');

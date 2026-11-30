@@ -265,7 +265,7 @@ function summary() {
   RES.pts.forEach((p, k) => { const e = RES.ev[k], rk = R.room[p.ci], r = rk >= 0 ? rooms[rk] : null; if (r) { r.n++; r.x += p.x; r.y += p.y; r.sda += e.sda; r.ase += e.aseOver; r.o2 += e.o2ok; r.df += e.df; if (r.out) return; } t.n++; t.sda += e.sda; t.sdaOpen += e.sdaOpen ?? e.sda; t.ase += e.aseOver; t.o2 += e.o2ok; t.df += e.df; });
   rooms.forEach((r) => { if (r.n) { r.x /= r.n; r.y /= r.n; } r.area = r.n * RES.spacing * RES.spacing; });
   const f = (v) => (t.n ? v / t.n : 0), sda = f(t.sda), ase = f(t.ase), o2 = f(t.o2);
-  return { rooms: rooms.filter((r) => r.n), sda, sdaOpen: f(t.sdaOpen), blinds: RES.blinds || null, ase, o2, df: f(t.df), area: t.n * RES.spacing * RES.spacing, pts1: sda >= 0.75 ? 3 : sda >= 0.55 ? 2 : 0, pts2: o2 >= 0.9 ? 2 : o2 >= 0.75 ? 1 : 0 };
+  return { rooms: rooms.filter((r) => r.n), sda, sdaOpen: f(t.sdaOpen), blinds: RES.blinds || null, ase, o2, df: f(t.df), area: t.n * RES.spacing * RES.spacing };
 }
 function roomAt(p) { const G = GC.G, cx = Math.floor(p[0] / G.c), cy = Math.floor(p[1] / G.c); if (cx < 0 || cy < 0 || cx >= G.W || cy >= G.H) return -1; return GC.R.room[cy * G.W + cx]; }
 function luxAt(e, i) { if (!YEAR) buildYear(); if (YEAR.alt[i] <= 0.5) return 0; const L = Lof(i); return hourLux(e.sk, e.ir, L, i)[0]; }
