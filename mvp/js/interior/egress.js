@@ -36,6 +36,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const segDist = (px, py, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? clamp(((px - a[0]) * dx + (py - a[1]) * dy) / L, 0, 1) : 0; return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy); };
 const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 const polyDist = (x, y, P) => { if (inPoly(x, y, P)) return 0; let d = Infinity; for (let i = 0; i < P.length; i++) d = Math.min(d, segDist(x, y, P[i], P[(i + 1) % P.length])); return d; };
+// has the 90th percentile settled? (2026-11-30) The P90 of the first half of the runs against that of all of them: more than 3 %
+// apart, and more runs are needed before it is quoted (the accuracy note: at 20 runs it can sit 3 % off its 300-run value)
+export function settled(vals) { const n = vals.length, h = pct(vals.slice(0, Math.ceil(n / 2)), 0.9), a = pct(vals, 0.9), d = a > 0 ? Math.abs(h - a) / a : 0; return { ok: n >= 20 && d <= 0.03, diff: d, half: h, runs: n }; }
 const pct = (a, q) => { const s = a.filter(Number.isFinite).sort((x, y) => x - y); if (!s.length) return NaN; return s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))]; };
 
 // ---- the building, prepared once: grids, rooms, doors, compartments, stairs, fields --------------------------------------------
@@ -467,7 +470,7 @@ export async function run(building, o = {}, onProg = () => {}) {
   for (let i = 0; i < n; i++) { for (const d of B.doors) d.tokens = 0; runs.push(simulate(B, pop, seed0 + i * 7919, { ...o })); onProg((i + 1) / (n + 1)); if (i % 2 === 1) await new Promise((r) => setTimeout(r, 0)); }
   const key = o.strategy === 'down' ? 't2' : 't1', vals = runs.map((x) => x[key]), med = pct(vals, 0.5), rep = runs.reduce((b, x) => (Math.abs(x[key] - med) < Math.abs(b[key] - med) ? x : b), runs[0]);
   for (const d of B.doors) d.tokens = 0; const shown = simulate(B, pop, rep.seed, { ...o, record: true }); onProg(1);
-  return { B, pop, runs, rep: shown, key, med, p90: pct(vals, 0.9), p10: pct(vals, 0.1) };
+  return { B, pop, runs, rep: shown, key, med, p90: pct(vals, 0.9), p10: pct(vals, 0.1), settle: settled(vals) };
 }
 async function runAll(building, o, onProg) {
   const B = prepare(building, o), people = o.groups === false ? occupants(B) : populate(B, occupants(B), o);
@@ -480,6 +483,6 @@ async function runAll(building, o, onProg) {
   for (let i = 0; i < n; i++) { for (const d of B.doors) d.tokens = 0; runs.push(simulateAll(B, people, seed0 + i * 7919, { ...o })); onProg((i + 1) / (n + 1)); if (i % 2 === 1) await new Promise((r) => setTimeout(r, 0)); }
   const vals = runs.map((x) => x.t), med = pct(vals, 0.5), rep = runs.reduce((b, x) => (Math.abs(x.t - med) < Math.abs(b.t - med) ? x : b), runs[0]);
   for (const d of B.doors) d.tokens = 0; const shown = simulateAll(B, people, rep.seed, { ...o, record: true }); onProg(1);
-  return { B, people, runs, rep: shown, key: 't', med, p90: pct(vals, 0.9), p10: pct(vals, 0.1), all: true };
+  return { B, people, runs, rep: shown, key: 't', med, p90: pct(vals, 0.9), p10: pct(vals, 0.1), all: true, settle: settled(vals) };
 }
 export { pct };
