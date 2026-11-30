@@ -8,6 +8,7 @@
 import { studioMeshes } from './studio-bridge.js';
 import { MODELS } from '../../furniture/models.js';
 import { LAYER_COLORS } from './data.js';
+import { metricValue } from './compare-metrics.js?v=base-20261127-1';
 
 export const PS = /^ps:([a-z]+):(.*)$/;
 const ARR = { wall: 'walls', op: 'ops', furn: 'furn', floor: 'floors', void: 'voids', fence: 'fences', light: 'lights', ceil: 'ceil' };
@@ -102,7 +103,7 @@ export const COLORS = { modified: 0xf2c200, added: 0x2fa84f, removed: 0xd8402a }
 const num = (s) => { const m = String(s ?? '').replace(/,(?=\d{3}\b)/g, '').match(/-?\d+(\.\d+)?/); return m ? +m[0] : NaN; };
 export function figureRows(sim, ra, rb) {
   const rows = [], seen = new Set();
-  for (const [k, label, unit, d] of sim.metrics) { seen.add(label.toLowerCase()); rows.push({ label, unit, d, a: ra?.results?.[k], b: rb?.results?.[k] }); }
+  for (const [k, label, unit, d] of sim.metrics) { seen.add(label.toLowerCase()); rows.push({ label, unit, d, a: metricValue(sim.id, ra?.results, k), b: metricValue(sim.id, rb?.results, k) }); }
   const kp = (r) => new Map((r?.results?.kpis || []).map(([l, v]) => [l, v]));
   const KA = kp(ra), KB = kp(rb);
   for (const l of new Set([...KA.keys(), ...KB.keys()])) { if (seen.has(l.toLowerCase())) continue; const a = num(KA.get(l)), b = num(KB.get(l)); if (!Number.isFinite(a) && !Number.isFinite(b)) continue;

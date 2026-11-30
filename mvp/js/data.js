@@ -12,7 +12,7 @@ export const SIMS = [
   // Solar radiation and Outdoor comfort run in the Sun hours engine with the project's climate file (2026-10-25)
   { id: 'radiation', group: 'Climate', name: 'Solar radiation', tool: 'radiation', view: 'shaded',
     blurb: 'Sun and sky energy on ground, roofs and facades in kWh/m² from a climate file, and where roof panels are worth a look.', inputs: ['Model massing', 'Climate file (EPW) in project conditions'],
-    metrics: [['ground', 'Ground, mean', 'kWh/m²', 0, /^ground, mean/i], ['roofs', 'Roofs, mean', 'kWh/m²', 0, /^roofs, mean/i], ['facades', 'Facades, mean', 'kWh/m²', 0, /^facades, mean/i], ['pv', 'PV estimate', 'MWh', 1, /^pv estimate/i]] },
+    metrics: [['ground', 'Ground, mean', 'kWh/m²', 0, /^ground, mean/i], ['roofs', 'Roofs, mean', 'kWh/m²', 0, /^roofs, mean/i], ['facades', 'Facades, mean', 'kWh/m²', 0, /^facades, mean/i]] },
   { id: 'utci', group: 'Climate', name: 'Outdoor thermal comfort', tool: 'utci', view: 'shaded',
     blurb: 'How often the ground around the building is comfortable, too hot or too cold to stand on (UTCI), from sun, shade and a climate file.', inputs: ['Model massing and site', 'Climate file (EPW) in project conditions'],
     metrics: [['comfort', 'No thermal stress', '%', 1, /^no thermal stress/i], ['heat', 'Heat stress', '%', 1, /^heat stress/i], ['cold', 'Cold stress', '%', 1, /^cold stress/i]] },
@@ -35,9 +35,9 @@ export const SIMS = [
     blurb: 'Reverberation time of every room by frequency, against a target for its use, and what would fix it.', inputs: ['Floor plan with rooms', 'Finishes set in Plan Studio'],
     metrics: [['rtmean', 'Mean T 500–1k', 's', 2, /^mean t 500/i], ['ontarget', 'Rooms on target', '', 0, /^rooms on target/i]] },
   { id: 'spacesyntax', group: 'Space & movement', name: 'Space syntax', tool: 'spacesyntax', view: 'plan',
-    blurb: 'Integration and connectivity of the plan as a visibility graph.', inputs: ['Floor plan'], metrics: [['integration', 'Mean integration', '', 2, /^mean int/i], ['connectivity', 'Mean connectivity', '', 0, /^mean conn/i]] },
+    blurb: 'Integration and connectivity of the plan as a visibility graph.', inputs: ['Floor plan'], metrics: [['integration', 'Median integration [HH]', '', 2, /^(mean|median) int|visual integration/i], ['connectivity', 'Median connectivity', '', 0, /^(mean|median) conn/i]] },
   { id: 'movementdepth', group: 'Space & movement', name: 'Movement & spatial depth', tool: 'movementdepth', view: 'plan',
-    blurb: 'Steps of depth from the entrance and likely movement.', inputs: ['Floor plan', 'Entrances'], metrics: [['integration', 'Mean integration', '', 2, /^mean int/i], ['connectivity', 'Mean connectivity', '', 0, /^mean conn/i]] },
+    blurb: 'Steps of depth from the entrance and likely movement.', inputs: ['Floor plan', 'Entrances'], metrics: [['integration', 'Median integration [HH]', '', 2, /^(mean|median) int|visual integration/i], ['connectivity', 'Median connectivity', '', 0, /^(mean|median) conn/i]] },
   { id: 'evac', group: 'Space & movement', name: 'Everyday circulation', tool: 'evac', view: 'plan',
     blurb: 'Where people walk between the places they use.', inputs: ['Floor plan', 'Destinations and use'], metrics: [['walk', 'Average walk', 'm', 1, /^avg walk/i], ['pairs', 'Pairs', '', 0, /^pairs/i]] },
   { id: 'isovist', group: 'Space & movement', name: 'Isovist safety', tool: 'isovist', view: 'plan',
@@ -57,9 +57,9 @@ export const SIMS = [
     metrics: [['clear', 'Least clearance', 'm', 2, /least clearance/i], ['swept', 'Swept area', 'm²', 1, /swept area/i]] },
   { id: 'parking-layout', group: 'Site access', scope: 'Exterior', name: 'Parking layout', tool: 'parking-layout', view: 'plan', question: 'How many stalls fit, and how?', image: 'img/home/parking-layout.jpg?v=planned-20261104-1',
     blurb: 'Stall rows and aisles generated in a drawn area, surface or underground, with stall types, accessible stalls and options to compare.', inputs: ['Parking area and entrances', 'Stall and aisle dimensions'],
-    metrics: [['stalls', 'Stalls', '', 0, /^stalls/i], ['use', 'Stall area', 'm²', 0, /^stall area/i]] },
+    metrics: [['stalls', 'Stalls', '', 0, /^stalls/i], ['stallArea', 'Stall area', 'm²', 0, /^stall area/i], ['stallShare', 'Stall share of the area', '%', 1, /^stall share/i]] },
   { id: 'structure', group: 'Structure', name: 'Structural analysis', tool: 'structure', view: 'wire',
-    blurb: 'Confirmed steel and engineered-timber frame screening on your building, with source-linked issues and editable column schemes.', inputs: ['Confirmed member axes and sections', 'Structural materials, supports and load paths'], metrics: [['ratio', 'Stress ratio', '', 2, /stress ratio/i], ['disp', 'Displacement', 'mm', 1, /displacement/i]] },
+    blurb: 'Confirmed steel and engineered-timber frame screening on your building, with source-linked issues and editable column schemes.', inputs: ['Confirmed member axes and sections', 'Structural materials, supports and load paths'], metrics: [['ratio', 'Stress ratio', '', 2, /stress ratio/i], ['disp', 'Displacement', 'mm', 1, /displacement/i], ['colMax', 'Heaviest column load', 'kN', 0, /heaviest column/i], ['pressure', 'Highest pressure on the ground', 'kPa', 0, /pressure on the ground/i]] },
 ];
 
 // Environmental design workflows share the existing source model and project EPW.

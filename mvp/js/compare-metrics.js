@@ -56,9 +56,15 @@ export function fieldDiff(fa, fb) {
   const d = out.map((x) => x[2]);
   return { status: 'ok', unit: fa.unit === '%' ? 'pp' : fa.unit, matched, onlyA, onlyB, mean: d.reduce((s, v) => s + v, 0) / matched, min: Math.min(...d), max: Math.max(...d), pts: out.flat() };
 }
+// The keys a study's figure is saved under (2026-11-30): the Workspace saved some figures under other names than data.js lists
+// (meanRT for rtmean…), so a comparison read nothing for them. A figure is read from its data.js key, then from these names.
+export const METRIC_ALIASES = { 'acoustics.rtmean': ['meanRT'], 'acoustics.ontarget': ['onTarget'], 'spacesyntax.integration': ['integ'], 'movementdepth.integration': ['integ'],
+  'views.view': ['los'], 'privacy.seen': ['floor'], 'privacy.private': ['priv'], 'cameras.cover': ['covered'], 'cameras.cams': ['cameras'], 'vehicle-swept-path.clear': ['minClear'],
+  'wayfinding.signs': ['recommended'], 'wayfinding.decide': ['points'], 'snow.drift': ['deep'], 'stormwater.peak': ['pondMax'] };
+export function metricValue(simId, results, key) { if (!results) return undefined; if (results[key] != null) return results[key]; for (const k of METRIC_ALIASES[simId + '.' + key] || []) if (results[k] != null) return results[k]; return undefined; }
 // Rows for a study's metrics (data.js SIMS metrics: [key, label, unit, decimals]).
 export function metricRows(sim, A, B, targets = {}) {
-  return (sim.metrics || []).map(([key, label, unit, dec]) => { const d = delta(A?.results?.[key], B?.results?.[key], { unit }); return { key, label, unit, dec, ...d, judge: judge(d, targets[sim.id + '.' + key]) }; });
+  return (sim.metrics || []).map(([key, label, unit, dec]) => { const d = delta(metricValue(sim.id, A?.results, key), metricValue(sim.id, B?.results, key), { unit }); return { key, label, unit, dec, ...d, judge: judge(d, targets[sim.id + '.' + key]) }; });
 }
 export const fmt = (v, dec = 1) => (finite(v) ? (Math.round(v * 10 ** dec) / 10 ** dec).toFixed(dec) : '—');
 export function describe(row) {
