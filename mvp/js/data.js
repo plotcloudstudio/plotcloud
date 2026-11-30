@@ -59,7 +59,7 @@ export const SIMS = [
     blurb: 'Stall rows and aisles generated in a drawn area, surface or underground, with stall types, accessible stalls and options to compare.', inputs: ['Parking area and entrances', 'Stall and aisle dimensions'],
     metrics: [['stalls', 'Stalls', '', 0, /^stalls/i], ['stallArea', 'Stall area', 'm²', 0, /^stall area/i], ['stallShare', 'Stall share of the area', '%', 1, /^stall share/i]] },
   { id: 'structure', group: 'Structure', name: 'Structural analysis', tool: 'structure', view: 'wire',
-    blurb: 'Confirmed steel and engineered-timber frame screening on your building, with source-linked issues and editable column schemes.', inputs: ['Confirmed member axes and sections', 'Structural materials, supports and load paths'], metrics: [['ratio', 'Stress ratio', '', 2, /stress ratio/i], ['disp', 'Displacement', 'mm', 1, /displacement/i], ['colMax', 'Heaviest column load', 'kN', 0, /heaviest column/i], ['pressure', 'Highest pressure on the ground', 'kPa', 0, /pressure on the ground/i]] },
+    blurb: 'A first column grid from the walls by rules of thumb, and a linear frame screening (steel, timber, concrete) for early design: loads, member forces and sizes to check with a structural engineer.', inputs: ['Confirmed member axes and sections', 'Structural materials, supports and load paths'], metrics: [['ratio', 'Stress ratio', '', 2, /stress ratio/i], ['disp', 'Displacement', 'mm', 1, /displacement/i], ['colMax', 'Heaviest column load', 'kN', 0, /heaviest column/i], ['pressure', 'Highest pressure on the ground', 'kPa', 0, /pressure on the ground/i]] },
 ];
 
 // Environmental design workflows share the existing source model and project EPW.
