@@ -11,6 +11,7 @@
 // Stairs join the levels in order; on the way down each flight is a queue, and people from the floors above merge at each landing.
 // Random in each run: where the fire starts (or a chosen room), each patient's mobility, reaction times and walking speeds.
 // Default values are assumptions to edit, with sources named in the study card; CSA Z8000 and the NBC set the design context.
+import { furnPoly, furnCells, furnInside } from './furn-shape.js';
 
 const NB8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
 const CIRC = /corridor|hall|lobby|passage|circulation|走廊|过道|大厅/i;
@@ -60,7 +61,7 @@ export function prepare(building, o = {}) {
       if (d.cells.length) doors.push(d); }
     // furniture blocks (stairs are handled as stairs)
     for (const f of sc.furn || []) { if (stairIds.has(f.id) || !(f.h > 0.3)) continue; const i0 = Math.max(0, Math.floor(f.x / c)), i1 = Math.min(W - 1, Math.floor((f.x + f.w) / c)), j0 = Math.max(0, Math.floor(f.y / c)), j1 = Math.min(H - 1, Math.floor((f.y + f.d) / c));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * W + i, [px, py] = ctr(k); if (px > f.x && px < f.x + f.w && py > f.y && py < f.y + f.d && door[k] < 0) walk[k] = 0; } }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * W + i, [px, py] = ctr(k); if (furnInside(f, px, py) && door[k] < 0) walk[k] = 0; } }
     levels.push({ li, id: Lv.id, name: Lv.name, z: Lv.z, h: Lv.h || 3, rooms, room, walk, door, furn: sc.furn || [], walls: sc.walls || [] });
   }
   // stairs: their footprint is closed on the levels they join; the cells round it (0.9 m) are where people get on and off

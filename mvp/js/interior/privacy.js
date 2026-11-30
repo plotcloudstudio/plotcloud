@@ -5,6 +5,7 @@
 // an outside wall gets a risk score from the sight lines that pass through it (see windowRisk). A geometric screening: straight sight
 // lines only; curtains, frosting, planting, reflections, glare and how people behave are not modelled.
 import { clamp, r1, raster, centre, sliced, keep, ROOM_SKIP, sceneBounds, wallBox, segCross, dist } from '../../../emb/lib/plansim.js?v=sims-20261121-1';
+import { furnPoly, furnCells, furnInside } from './furn-shape.js';
 let SC = null, RES = null, OPTS = null, IMG = null;   // IMG: the study page's picture cache, unused here
  const opts = () => OPTS, setKey = () => '';
 const EXP = [[0, [255, 255, 255]], [0.02, [255, 238, 170]], [0.3, [250, 170, 70]], [0.65, [220, 70, 50]], [1, [140, 20, 40]]];
@@ -81,9 +82,9 @@ function sees(ob, q, zq, o, z0) {
     if (op.kind === 'win') { if (zX < op.sill || zX > op.head) return null; if (op.ext && !win) win = op; } }
   if (!win) return null;
   if ((SC.ctx && SC.ctx.length || TER) && blockedOutside(ob, q, z0 + zq)) return null;
-  for (const f of SC.furn || []) { if (f.h < 0.9) continue; const E = [[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w, f.y + f.d], [f.x, f.y + f.d]]; let tin = Infinity;
-    for (let i = 0; i < 4; i++) { const t = segCross(ob.p, q, E[i], E[(i + 1) % 4]); if (t >= 0) tin = Math.min(tin, t); }
-    if (q[0] > f.x && q[0] < f.x + f.w && q[1] > f.y && q[1] < f.y + f.d) continue;   // the spot is on the piece itself
+  for (const f of SC.furn || []) { if (f.h < 0.9) continue; const E = furnPoly(f); let tin = Infinity;
+    for (let i = 0; i < E.length; i++) { const t = segCross(ob.p, q, E[i], E[(i + 1) % E.length]); if (t >= 0) tin = Math.min(tin, t); }
+    if (furnInside(f, q[0], q[1])) continue;   // the spot is on the piece itself
     if (tin < Infinity && ob.z + (z0 + zq - ob.z) * tin - z0 < f.h) return null; }
   return win;
 }

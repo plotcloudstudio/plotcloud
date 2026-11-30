@@ -10,6 +10,7 @@
 //   and the destinations each way, from the walker's own direction (never the screen's left and right)
 // Pure functions over plan scenes (planScene(…, 'wayfinding')): no DOM, so the Node tests run the same code.
 import { raster, paintSeg, paintRect, cellOf, centre, los, wallPieces, ROOM_SKIP, sceneBounds } from '../../../emb/lib/plansim.js?v=sims-20261121-1';
+import { furnPoly, furnCells, furnInside } from './furn-shape.js';
 
 export const LIFT = /elevator|\blifts?\b|电梯/i, STAIR = /stair|楼梯/i, LOBBY = /lobby|vestibule|foyer|landing|\bhall\b|厅/i;
 export const STAFF_ONLY = /\bstaff\b|clean (?:utility|linen|supply)|soiled|dirty utility|\butility\b|mechanical|electrical|\bplant\b|server|housekeeping|janitor|\bstores?\b|storage|nourishment|\bmail\b|linen/i;
@@ -46,7 +47,7 @@ export function prepare(sc, o = {}) {
   for (const d of doors) paintSeg(R, d.o.a, d.o.b, 0.3, F_IN);   // a doorway lies in the wall's thickness, in no room: its floor is inside
   for (let k = 0; k < R.a.length; k++) if (!(R.a[k] & F_IN)) R.a[k] |= F_OUT;
   for (const w of SC.walls) { for (const [a, b] of wallPieces(w, SC.open, ['door', 'hole'])) { paintSeg(R, a, b, (w.t || 0.2) / 2 + 0.12, F_WALL); paintSeg(SR, a, b, (w.t || 0.2) / 2, S_OPQ); } }
-  for (const f of SC.furn) { if (o.furn && f.h > 0.3) paintRect(R, f.x, f.y, f.w, f.d, F_FURN, 0.05); if (f.h >= eye) paintRect(SR, f.x, f.y, f.w, f.d, S_FURN); }
+  for (const f of SC.furn) { if (o.furn && f.h > 0.3) furnCells(f, R.c, R.W, R.H, (k) => { R.a[k] |= F_FURN; }, R.x0, R.y0, 0.05); if (f.h >= eye) furnCells(f, SR.c, SR.W, SR.H, (k) => { SR.a[k] |= S_FURN; }, SR.x0, SR.y0); }
   // rooms with no public access cannot be walked through; with "accessible route only", doors narrower than the minimum are shut
   for (const r of SC.rooms) if (r.staff) for (const [x, y, w, d] of r.rects) paintRect(R, x + c, y + c, Math.max(0, w - 2 * c), Math.max(0, d - 2 * c), F_BLOCK);
   if (o.accessible) for (const d of doors) if (d.w < (o.minDoor || 0.85)) paintSeg(R, d.o.a, d.o.b, 0.35, F_WALL);

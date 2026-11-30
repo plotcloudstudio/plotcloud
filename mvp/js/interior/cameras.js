@@ -3,6 +3,7 @@
 // from the camera height to the watched height; candidate positions on the walls (dome, bullet: 16 directions) and the ceiling
 // (fisheye); greedy picks plus swaps find the cameras that cover the most floor, for a number of cameras or a coverage target.
 import { clamp } from '../../../emb/lib/plansim.js?v=sims-20261121-1';
+import { furnPoly, furnCells, furnInside, furnKey } from './furn-shape.js';
 const SC = { bounds: { w: 16, h: 12 }, walls: [], furn: [], cams: [], hm: null };
 const window = { __isoCmin: 0, __isoCells: 350000 };   // the page's tuning hooks, at their defaults
 let STOP = false;
@@ -35,7 +36,7 @@ const NR = 720, DA = 2 * Math.PI / NR;
 function obstacles() {
   const S = [];
   for (const w of SC.walls) { if (!(w.h > 0) && !w.glass) continue; const full = !w.glass && !w.furnline && w.h >= 2.0; S.push({ ax: w.a[0], ay: w.a[1], bx: w.b[0], by: w.b[1], h: full ? 99 : w.h, room: w.glass || full }); }
-  for (const f of SC.furn) { if (!(f.h > 0)) continue; const P = [[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w, f.y + f.d], [f.x, f.y + f.d]]; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; S.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], h: f.h, room: false }); } }
+  for (const f of SC.furn) { if (!(f.h > 0)) continue; const P = furnPoly(f); for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; S.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], h: f.h, room: false }); } }
   return S;
 }
 function rayHit(ox, oy, dx, dy, s) {   // distance along the ray to segment s, or -1
@@ -80,7 +81,7 @@ function buildGrid(S) {
   const B = SC.bounds, c = Math.max(window.__isoCmin || 0.05, Math.sqrt(B.w * B.h / (window.__isoCells || 350000))), W = Math.ceil(B.w / c), H = Math.ceil(B.h / c), solid = new Uint8Array(W * H), room = new Uint8Array(W * H);
   const line = (m, ax, ay, bx, by) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (c / 3))); for (let i = 0; i <= n; i++) { const x = Math.floor((ax + (bx - ax) * i / n) / c), y = Math.floor((ay + (by - ay) * i / n) / c); if (x >= 0 && y >= 0 && x < W && y < H) m[y * W + x] = 1; } };
   for (const s of S) { line(solid, s.ax, s.ay, s.bx, s.by); if (s.room) line(room, s.ax, s.ay, s.bx, s.by); }
-  for (const f of SC.furn) { const x0 = clamp(Math.floor(f.x / c), 0, W), x1 = clamp(Math.ceil((f.x + f.w) / c), 0, W), y0 = clamp(Math.floor(f.y / c), 0, H), y1 = clamp(Math.ceil((f.y + f.d) / c), 0, H); for (let y = y0; y < y1; y++) solid.fill(1, y * W + x0, y * W + x1); }
+  for (const f of SC.furn) furnCells(f, c, W, H, (k) => { solid[k] = 1; });
   const M = SC.hm; if (M && M.W === W && M.H === H) for (let i = 0; i < W * H; i++) { const v = M.h[i]; if (v > 5) solid[i] = 1; if (v === 255 || (M.g && M.g[i])) room[i] = 1; }
   return { c, W, H, solid, room };
 }
@@ -127,7 +128,7 @@ function camMask(cam) {
 // ================= analysis =================
 let GC = { key: '' }, COV = null;
 function analyse() {
-  const S = obstacles(), gkey = JSON.stringify([SC.hm ? SC.hm.id : 0, SC.bounds, SC.walls.map((w) => [w.a, w.b, w.h, w.glass, w.furnline]), SC.furn.map((f) => [f.x, f.y, f.w, f.d, f.h])]);
+  const S = obstacles(), gkey = JSON.stringify([SC.hm ? SC.hm.id : 0, SC.bounds, SC.walls.map((w) => [w.a, w.b, w.h, w.glass, w.furnline]), furnKey(SC.furn)]);
   if (GC.key !== gkey) { const G = buildGrid(S); GC = { key: gkey, G, S, R: coverRegion(G) }; MASKS.clear(); }
   coverage();
 }
