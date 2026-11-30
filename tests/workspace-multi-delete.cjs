@@ -1,6 +1,8 @@
 // Deleting a selection of many objects at once (2026-11-18), hospital example, 3D view: 20 walls and the furniture of the ground floor
 // (about 40 objects) selected, Delete: every one is gone in one step, the screen updates (time printed), the rooms and the 3D follow;
 // one Undo brings every one back, Redo removes them again; no page errors.
+// The clock starts once the page draws frames at its normal pace (2026-11-30): right after loading, a software GPU (the test
+// browser's SwiftShader) takes several seconds to present its first frames; that is the browser warming up, not the delete.
 const { chromium } = require('playwright'), assert = require('node:assert/strict');
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -15,6 +17,7 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
       return [...st.walls.filter((x) => x.lv === lv).slice(0, 20).map((x) => 'ps:wall:' + x.id), ...(st.furn || []).filter((x) => x.lv === lv).slice(0, 20).map((x) => 'ps:furn:' + x.id)]; });
     const left = () => p.evaluate((ids) => ids.filter((c) => { const [, k, i] = c.split(':'); return (__ws2.model().studio[k === 'wall' ? 'walls' : 'furn'] || []).some((o) => o.id === i); }).length, ids);
     assert.equal(await left(), ids.length); const n0 = await p.evaluate(() => ({ w: __ws2.model().studio.walls.length, f: (__ws2.model().studio.furn || []).length }));
+    await p.evaluate(() => new Promise((res) => { const t0 = performance.now(); let ok = 0, last = t0; requestAnimationFrame(function f() { const n = performance.now(); ok = n - last < 100 ? ok + 1 : 0; last = n; if (ok >= 10 || n - t0 > 60000) res(); else requestAnimationFrame(f); }); }));   // ten frames in a row under 100 ms
     await p.evaluate((ids) => { __ws2.UI.sels = ids; }, ids); await p.evaluate(() => { document.activeElement?.blur?.(); document.body.focus(); });
     // timed in the page (2026-11-19): Delete → the first frame after the 3D view hid them (what the person sees), and how long the page is busy
     await p.evaluate(() => { const T = window.__delT = { key: 0, hid: 0, shown: 0, busy: 0, gap: 0 }, ws = __ws2.inst.persp.ws, h = ws.hideNow; let last = 0;
