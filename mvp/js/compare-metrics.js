@@ -19,7 +19,7 @@ export function judge(d, target) {
   const verdict = gb < ga ? 'better' : gb > ga ? 'worse' : meets(d.b) ? 'meets-both' : 'unchanged';
   return { verdict, aMeets: meets(d.a), bMeets: meets(d.b), text: { better: 'Closer to target', worse: 'Further from target', 'meets-both': 'Meets target in A and B', unchanged: 'No change against target' }[verdict], source: target.source || 'not recorded' };
 }
-const SPATIAL = ['grid', 'gridSize', 'resolution', 'step', 'level', 'room', 'plane', 'sensorHeight', 'quality'];
+const SPATIAL = ['grid', 'gridSize', 'resolution', 'step', 'level', 'room', 'plane', 'sensorHeight', 'quality', 'spacing'];
 // Is this a design comparison (same conditions), a scenario comparison (conditions changed) or not comparable?
 export function comparability(A, B) {
   const diffs = [], add = (key, a, b, kind) => diffs.push({ key, a, b, kind });
@@ -35,6 +35,8 @@ export function comparability(A, B) {
   if (!ia || !ib) add('inputs', !!ia, !!ib, 'unrecorded');
   else for (const k of new Set([...Object.keys(ia), ...Object.keys(ib)])) if (JSON.stringify(ia[k]) !== JSON.stringify(ib[k])) add(k, ia[k], ib[k], k === 'weather.epw' ? 'weather' : 'condition');
   for (const k of SPATIAL) { const a = A.settings?.[k], b = B.settings?.[k]; if (a !== undefined && b !== undefined && JSON.stringify(a) !== JSON.stringify(b)) add('settings.' + k, a, b, 'grid'); }
+  // a headline worked out a different way (e.g. Space syntax's median since 2026-11-30, the mean before) is not like for like
+  { const ma = A.settings?.metric, mb = B.settings?.metric; if ((ma || mb) && ma !== mb) add('settings.metric', ma || 'earlier method', mb || 'earlier method', 'grid'); }
   const fa = A.results?.field, fb = B.results?.field; if (fa && fb && fa.step !== fb.step) add('field.step', fa.step, fb.step, 'grid');
   if (A.results?.mediaDropped || B.results?.mediaDropped) add('field', 'kept', 'dropped', 'note');
   const blocking = diffs.some((d) => d.kind === 'blocking'), scenario = diffs.some((d) => ['weather', 'condition', 'grid'].includes(d.kind));
