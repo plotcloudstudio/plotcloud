@@ -116,7 +116,8 @@ export function generate(o) {
     while (dirs.length < Q.angles) addDir(R() * 180); }
   const cands = [];
   for (const deg of dirs.slice(0, o.fixed ? 1 : Q.angles)) { const offs = new Set();
-    if (o.fixed) offs.add(+o.fixed.offset || 0); else { for (let k = 0; k < Q.offsets; k++) offs.add(+(M * k / Q.offsets).toFixed(3));
+    // a fixed direction with no offset (rows turned by hand): the offsets are searched at it
+    if (o.fixed && o.fixed.offset != null) offs.add(+o.fixed.offset || 0); else { for (let k = 0; k < Q.offsets; k++) offs.add(+(M * k / Q.offsets).toFixed(3));
       if (o.underground && o.grid) { const F = frame(deg * DEG), lines = [...new Set([...(o.grid.pts || []).map((q) => +F.V(q).toFixed(1)), ...(o.grid.xs || []).map((x) => F.V([x, 0])), ...(o.grid.ys || []).map((y) => F.V([0, y]))])].sort((p, q) => p - q), vmin = Math.min(...region.outer.map(F.V)); for (const v of lines.slice(0, 3)) offs.add(+((((v - vmin) % M) + M) % M).toFixed(3)); } }
     for (const off of offs) cands.push({ deg, off }); }
 
@@ -124,9 +125,13 @@ export function generate(o) {
   const build = (cd) => {
     const F = frame(cd.deg * DEG), us = region.outer.map(F.U), vs = region.outer.map(F.V), umin = Math.min(...us), umax = Math.max(...us), vmin = Math.min(...vs), vmax = Math.max(...vs);
     const lines = []; for (let v = vmin + cd.off; v + M <= vmax + 1e-9; v += M) lines.push(v + D + A / 2);
+    // (2026-11-30) edits by hand: an aisle line moved across (the lines beyond it on that side move with it, so no two stall bands
+    // ever overlap) and a line's extent along the rows trimmed (a row end dragged)
+    for (const [k0, dv] of Object.entries(o.lineShift || {})) { const k = +k0, d = +dv || 0; if (!(k >= 0 && k < lines.length) || !d) continue; for (let j = 0; j < lines.length; j++) if (d > 0 ? j >= k : j <= k) lines[j] += d; }
     // aisle pieces: free runs of the aisle strip, at least two stalls long
     const minRun = Math.max(5, 2 * Math.min(...cats.map((c) => fits.get(c.id).pitch)));
-    const pieces = []; lines.forEach((c, k) => { for (const [u0, u1] of runs(F, c - A / 2, c + A / 2, umin, umax, [])) if (u1 - u0 >= minRun) pieces.push({ id: pieces.length, k, c, u0, u1, poly: rectUV(F, u0, u1, c - A / 2, c + A / 2) }); });
+    const pieces = []; lines.forEach((c, k) => { const T = (o.trims || {})[k] || {}, a0 = Math.max(umin, Number.isFinite(+T.u0) ? +T.u0 : -Infinity), a1 = Math.min(umax, Number.isFinite(+T.u1) ? +T.u1 : Infinity); if (a1 - a0 < minRun) return;
+      for (const [u0, u1] of runs(F, c - A / 2, c + A / 2, a0, a1, [])) if (u1 - u0 >= minRun) pieces.push({ id: pieces.length, k, c, u0, u1, poly: rectUV(F, u0, u1, c - A / 2, c + A / 2) }); });
     pieces.forEach((p) => { p.bb = bbox(p.poly); });
     // cross aisles: between pieces on neighbouring lines, at both ends of their overlap (moved inwards until the strip is free)
     const spines = [], link = pieces.map(() => new Set());
@@ -173,7 +178,9 @@ export function generate(o) {
       if (IS.ends && u1 - u0 >= 2 * iL + 2 * pS) { islands.push({ poly: rectUV(F, u0, u0 + iL, r.v0, r.v1), kind: 'end' }, { poly: rectUV(F, u1 - iL, u1, r.v0, r.v1), kind: 'end' }); u0 += iL; u1 -= iL; }
       if (every > 0) { const chunk = every * pS; while (u1 - u0 > chunk + iL + pS) { rows.push({ ...r, u0, u1: u0 + chunk, len: chunk, ...nearEnd(u0, u0 + chunk, r.ve) }); islands.push({ poly: rectUV(F, u0 + chunk, u0 + chunk + iL, r.v0, r.v1), kind: 'interior' }); u0 += chunk + iL; } }
       rows.push({ ...r, u0, u1, len: u1 - u0, ...nearEnd(u0, u1, r.ve) }); }
-    return { F, pieces, spines, connectors, turns, islands, reach, rows, circ, lines, deadEnds, oneWayOpen };
+    // the handles of each aisle line for editing: its middle and both ends, in plan metres, and its extent along the rows
+    const handles = lines.map((c, k) => { const P2 = pieces.filter((p) => p.k === k); if (!P2.length) return null; const u0 = Math.min(...P2.map((p) => p.u0)), u1 = Math.max(...P2.map((p) => p.u1)); return { k, c, u0, u1, a: F.P(u0, c), b: F.P(u1, c), mid: F.P((u0 + u1) / 2, c) }; }).filter(Boolean);
+    return { F, pieces, spines, connectors, turns, islands, reach, rows, circ, lines, deadEnds, oneWayOpen, handles };
   };
 
   // the stall types in one run: how many of each fit (the sequence's length: the pitches of all but the last, plus the last's extent)
@@ -276,7 +283,7 @@ export function generate(o) {
     return [...(have < need.accessible ? [`The 2010 ADA Standards (208.2) ask for ${need.accessible} accessible space${need.accessible === 1 ? '' : 's'} in a lot of ${r.total}: ${have} placed`] : []), ...(vans < need.van ? [`${need.van} of them van accessible (208.2.4): ${vans} placed`] : [])]; };
   const out = opts.map((r, i) => ({ label: String.fromCharCode(65 + i), angle: r.cand.deg, offset: r.cand.off, total: r.total, byCat: r.by, invalid: r.invalid, gross, stallArea: r.stallArea, circArea: r.circArea, use: r.use, circShare: r.circShare,
     stalls: r.stalls.map(({ bb, row, ...s }) => ({ ...s, rowAt: [row.u0, row.u1], lean: row.lean, rowKey: row.key })), aisles: r.B.circ.map((x) => ({ poly: x.poly, kind: x.kind === 'turnaround' ? 'turnaround' : x.from != null ? 'cross' : x.k != null ? 'aisle' : 'connector', oneWay: !!o.oneWay, flow: x.flow || 0, dir: x.k != null ? r.B.F.d : x.from != null ? r.B.F.n : null })),
-    islands: r.B.islands, turnarounds: r.B.turns.map((x) => x.poly), deadEnds: r.B.deadEnds, oneWayOpen: r.B.oneWayOpen, accAsked: r.asg.accAsked,
+    islands: r.B.islands, turnarounds: r.B.turns.map((x) => x.poly), handles: r.B.handles, frame: { d: r.B.F.d, n: r.B.F.n }, edited: !!((o.lineShift && Object.keys(o.lineShift).length) || (o.trims && Object.keys(o.trims).length)), deadEnds: r.B.deadEnds, oneWayOpen: r.B.oneWayOpen, accAsked: r.asg.accAsked,
     schedule: r.stalls.filter((x) => x.valid).map((x) => ({ no: x.no, cat: x.cat, name: x.name, w: x.w, l: x.l, row: x.rowLabel, shared: !!(x.shared || x.sharedWith) })).sort((p, q) => p.no.localeCompare(q.no, 'en', { numeric: true })),
     rows: r.asg.rows.map((x) => ({ len: x.len, counts: x.counts, u0: x.u0, u1: x.u1, side: x.side, piece: x.piece })), unreachedAisles: r.unreached, notes: [...r.asg.note, ...(r.asg.accShort ? [`${r.asg.accShort} accessible stall${r.asg.accShort === 1 ? '' : 's'} could not be placed`] : []), ...adaNote(r), ...(o.deadEnds !== 'allow' && r.B.turns.length ? [`${r.B.turns.length} dead-end aisle${r.B.turns.length === 1 ? '' : 's'} end in a turnaround (one aisle wide across both stall rows)`] : []), ...(o.deadEnds === 'allow' && r.B.deadEnds ? [`${r.B.deadEnds} dead-end aisle${r.B.deadEnds === 1 ? '' : 's'} without a turnaround: drivers reverse out`] : []), ...(r.B.oneWayOpen ? [`${r.B.oneWayOpen} pair${r.B.oneWayOpen === 1 ? '' : 's'} of one-way aisles joined at one end only: no loop there (make those two-way or widen the lot)`] : [])], targets: r.asg.targets }));
   void firstLarge;

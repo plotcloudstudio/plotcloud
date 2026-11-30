@@ -72,3 +72,16 @@ const lot = { outer: rect(0, 0, 75, 48) }, ent = [[0, 24]];
   const pl = RP.planAround(V.byId('car'), { pts: [[1.5, 24], far] }, obs, { clearance: 0.2, startHeading: 0 });
   assert(pl.ok, 'a car reaches the far aisle: ' + pl.error);
   console.log(`PASS ${ok.length} stalls numbered ${nos[0]}…${nos.at(-1)}, the schedule lists ${b.schedule.length}; a car drives ${pl.length.toFixed(0)} m from the entrance to the far aisle between the stalls and islands`); }
+
+// 8 · edits by hand (2026-11-30): an aisle line moved across (the lines beyond it move with it), a row end trimmed; the same inputs
+// give the same layout; no stall overlaps another or an aisle, every stall inside and reached
+{ const base = { region: lot, entrances: ent, standard: 'na', angle: 90, fixed: { angle: 0, offset: 0 } }, b0 = P.generate(base).best;
+  assert(b0.handles.length >= 2, 'handles for each aisle line: ' + b0.handles.length);
+  const k = b0.handles[0].k, moved = P.generate({ ...base, lineShift: { [k]: -1.5 } }).best, h1 = moved.handles.find((h) => h.k === k);
+  assert(Math.abs((h1.c - b0.handles[0].c) + 1.5) < 1e-9, 'the line moved 1.5 m'); assert(moved.edited);
+  const ok = moved.stalls.filter((s) => s.valid); for (const s of ok) { for (const a of moved.aisles) assert(!overlap(s.footprint, a.poly)); assert(s.footprint.every((q) => G.inPoly(q, lot.outer) || Math.min(...lot.outer.map((r, i) => G.segDist(q, r, lot.outer[(i + 1) % 4]).d)) < 1e-6)); }
+  for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++) assert(!overlap(ok[i].footprint, ok[j].footprint), 'no two stalls overlap');
+  const h0 = b0.handles[0], trim = P.generate({ ...base, trims: { [h0.k]: { u0: h0.u0, u1: h0.u0 + (h0.u1 - h0.u0) * 0.5 } } }).best;
+  assert(trim.total < b0.total, `a row end trimmed: ${b0.total} → ${trim.total}`); assert(trim.handles.find((h) => h.k === h0.k).u1 <= h0.u0 + (h0.u1 - h0.u0) * 0.5 + 1e-6);
+  const again = P.generate({ ...base, lineShift: { [k]: -1.5 } }).best; assert.equal(again.total, moved.total); assert.deepEqual(again.stalls.map((s) => s.no), moved.stalls.map((s) => s.no), 'the same inputs, the same layout');
+  console.log(`PASS edits: aisle line ${k} moved 1.5 m (${b0.total} → ${moved.total} stalls, no overlap, all inside); a row trimmed to half its length (${b0.total} → ${trim.total}); the same inputs give the same layout`); }

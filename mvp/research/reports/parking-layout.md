@@ -66,6 +66,25 @@ The layout is now checked as a lot that drivers use, as parking design tools suc
   - The accessible route, slopes and signage are not checked.
 - **Numbers and schedule.** Each row (each side of each aisle line, in order across the lot) gets a letter, and its stalls are numbered along it (A1, A2, …). The stall schedule (CSV) lists every stall counted with its type, size, row and position.
 
+### 2.5. Editing the layout by hand, and the lot in 3D (added 30 November 2026)
+
+A generated layout is a starting point. As in ParkCAD and TestFit, where rows, row ends and access points stay editable and the count updates [5, 6], the chosen layout can be changed by hand in the 2D plan:
+
+- **Aisle lines.** Drag an aisle line across, or click it and press the arrow keys (0.1 m; 1 m with Shift). The stall rows on both sides follow it. Every line beyond it on that side moves with it, so neighbouring stall bands never overlap; a band left too thin holds no stalls.
+- **Row ends.** Drag the dot at either end of an aisle line along it. This shortens or lengthens the line and its rows, never to less than 6 m. Rows are still cut to the free floor, as before.
+- **Entrances.** Drag an entrance along the area's edge; it snaps to the nearest edge.
+- **Direction.** Turn the rows in 5° steps or type an angle. The offset is then searched again at that direction, and the edits to aisle lines and row ends are reset.
+
+Each change runs the same generator again on that one direction and offset, with the lines moved and trimmed. All the checks above still apply: reach from an entrance, dead ends, islands, accessible spaces and numbering. A change that breaks one is reported, not silently corrected. A change that leaves no aisle reached from an entrance says so, and Undo (Ctrl+Z) returns to the layout before it. Changes can be undone and redone. A layout can be kept with its count (Layout 1, 2, …) and recalled later, so edited versions can be compared. The stall schedule (CSV), DXF and SVG follow the layout shown.
+
+**In 3D,** islands are raised 0.15 m with a kerb, and parked cars are shown in the stalls. The cars are an illustration of a full lot, not a parking demand study:
+
+- **Occupancy** (85 % by default; 50 % or 100 % can be chosen) only decides how many stalls show a car.
+- **Which stalls** are empty is fixed by each stall's number, so the same layout always looks the same.
+- **Car size:** each car is drawn 0.4 m shorter and 0.5 m narrower than its stall.
+
+Turning the cars off, changing the occupancy, editing and keeping layouts do not count as changed settings.
+
 ## 3. Parameters and their sources
 
 Table 1. Dimensions of the Parking layout study (all editable).
@@ -98,6 +117,19 @@ Table 1. Dimensions of the Parking layout study (all editable).
 - Underground, 60 stalls avoid all 24 columns and the core.
 
 `tests/workspace-parking.cjs` passed its Workspace checks (43 stalls in 1,288 m² with 2 accessible, 30.0 m² per stall; three options; editing stall types; DXF layers; a delivery van driven down an aisle without hitting a stall; and 42 underground stalls clear of 66 columns). In the end-to-end audit on 20 November 2026, with no area drawn, the study asked the user to draw one, as intended.
+
+`tests/parking-network.test.mjs`, run on 30 November 2026, checks the hand edits in the generator. Moving aisle line 0 by 1.5 m gives 76 stalls instead of 104, with no overlap and every stall inside. Trimming a row to half its length gives 69. The same inputs give the same layout.
+
+`tests/parking-edit.cjs` (Workspace, hospital example, the 56 × 23 m lot) passed on 30 November 2026:
+
+- **3D:** 4 raised islands and 25 parked cars in 33 stalls; no cars when they are turned off.
+- **Aisle line:** dragged 2.5 m across. The count stayed 33 there; Undo restored the layout.
+- **Row end:** dragged 12 m in, from 33 to 24 stalls.
+- **Entrance:** dragged 4 m along the west edge.
+- **Selected line:** moved 0.1 m by the arrow key.
+- **Rows:** turned from 0° to 5°.
+- **Kept layout:** recalled with its 24 stalls.
+- **Stall schedule:** listed the 24 stalls of the edited layout.
 
 ## 5. Discussion
 

@@ -9,7 +9,7 @@ import * as RP from './route-plan.js?v=semi-20261126-1';
 import { planAsync } from './route-plan-async.js?v=semi-20261126-1';
 import * as VM from './vehicle-mesh.js';
 import * as SR from './site-routes.js?v=semi-20261126-1';
-import * as PK from './parking.js?v=draw-20261128-1';
+import * as PK from './parking.js?v=park3d-20261130-1';
 import * as CAD from './cad-export.js';
 
 export const VEH = 'vehicle-swept-path', PARK = 'parking-layout';
@@ -33,7 +33,7 @@ export function init(ST, pid) {
   ST.pk = { kind: 'surface', area: 'draw', poly: [], holes: [], ramps: [], ent: [], std: 'na', cats: PK.categoriesFor('na'), angle: 90, aisle: '', oneWay: false, setback: 0, wall: 0.3, mode: 'A', seed: 1, opt: 'A', edits: {}, sel: null, locked: [], islandEnds: true, islandEvery: 0, deadEnds: 'turnaround', adaAuto: true, ...(saved && saved.pk), ...(saved && saved.pk && !saved.pk.std ? { std: 'eu' } : {}) };   // (2026-11-28) North American sizes, islands, turnarounds and the ADA count by default; a lot saved before keeps its European sizes
   ST.sk = null; }
 export function save(ST) { try { localStorage.setItem('pc-site-access:' + ST._saPid, JSON.stringify({ va: { ...ST.va }, pk: { ...ST.pk, sel: null } })); } catch { } }
-export const sig = (ST, id) => (id === VEH ? [ST.va.routes, ST.va.prof, ST.va.clear, ST.va.obs, ST.va.drawn, ST.va.task, ST.va.ent, ST.va.thr, ST.va.jn, ST.va.tr, ST.va.stop, ST.va.rev, ST.va.obs.parking ? (ST.pkLast && ST.pkLast.sig) : 0] : [{ ...ST.pk, sel: null, edits: null, opt: null }]);
+export const sig = (ST, id) => (id === VEH ? [ST.va.routes, ST.va.prof, ST.va.clear, ST.va.obs, ST.va.drawn, ST.va.task, ST.va.ent, ST.va.thr, ST.va.jn, ST.va.tr, ST.va.stop, ST.va.rev, ST.va.obs.parking ? (ST.pkLast && ST.pkLast.sig) : 0] : [{ ...ST.pk, sel: null, edits: null, opt: null, cars: null, occ: null, editOn: null, saved: null, geoHist: null, geoFut: null }]);   // what only shows (cars, editing, kept layouts) does not ask for a new run
 const vehOf = (ST, i) => ST.va.prof[i] || JSON.parse(JSON.stringify(V.byId(ST.va.routes[i].veh) || V.CUSTOM_BASE));
 // ---- what the site offers for a route without drawing (2026-11-25): the doors to outside, the roads, their junctions ----
 export const TASKS = [['entrance', 'To an entrance'], ['through', 'Through the site'], ['junction', 'Turn at a junction'], ['turnround', 'Turn round'], ['draw', 'Draw it']];
@@ -170,6 +170,7 @@ function parkInputs(ctx) { const { ST, esc } = ctx, P = ST.pk, U = P.kind === 'u
     ${chk('data-pk="dead"', P.deadEnds !== 'allow', 'A turnaround at every dead-end aisle')}${chk('data-pk="islends"', P.islandEnds !== false, 'Islands at the ends of each row')}
     <div class="sp-kv"><span>Landscape island every</span><b><select class="sp-sel" data-pk="islevery">${[[0, 'none'], [10, '10 stalls'], [15, '15 stalls'], [20, '20 stalls']].map(([v, n]) => `<option value="${v}" ${+P.islandEvery === v ? 'selected' : ''}>${n}</option>`).join('')}</select></b></div>
     ${chk('data-pk="ada"', P.adaAuto !== false, 'Accessible spaces raised to the 2010 ADA count (208.2), nearest the building’s doors')}
+    ${chk('data-pk="cars"', P.cars !== false, 'Parked cars in 3D (an illustration)')}<div class="sp-kv"><span>Occupancy shown</span><b><select class="sp-sel" data-pk="occ">${[[0.5, '50 %'], [0.85, '85 %'], [1, '100 %']].map(([v, n]) => `<option value="${v}" ${Math.abs((Number.isFinite(+P.occ) ? +P.occ : 0.85) - v) < 1e-6 ? 'selected' : ''}>${n}</option>`).join('')}</select></b></div>
     <p class="sp-flabel">Goal</p><div class="sp-tabs" role="tablist">${[['A', 'Most stalls'], ['B', 'Large first'], ['C', 'Target mix'], ['D', 'Options']].map(([k, n]) => `<button type="button" role="tab" data-pk-mode="${k}" aria-selected="${P.mode === k}">${n}</button>`).join('')}</div>
     <p class="sp-note">${{ A: 'As many stalls as the rows hold, of the narrowest type enabled.', B: 'As many of the first type in the list as the rows hold, then the next in what is left.', C: 'The shares set above, each within one stall, with the most stalls that meets them.', D: 'Distinct layouts to compare, ranked by the number of stalls.' }[P.mode]}</p>
     <div class="sp-kv"><span>Seed</span><b>${num('data-pk="seed"', P.seed, 1, 1)}</b></div>${P.locked.length ? `<p class="sp-note">${P.locked.length} locked stall${P.locked.length === 1 ? '' : 's'} kept when the rest is generated.</p>` : ''}`; }
@@ -348,15 +349,77 @@ async function computePark(ctx) { const ST = ctx.ST, P = ST.pk, S = sceneOf(ctx)
   const cats = P.cats.map((c) => ({ ...c, w: +c.w, l: +c.l, count: c.count != null ? +c.count : c.count, share: c.share != null && c.share !== '' ? +c.share : null })).filter((c) => c.w > 0 && c.l > 0);
   await new Promise((res) => setTimeout(res, 0));
   const doors = (() => { try { return (doorsOf(ctx) || []).map((x) => x.p).filter(Boolean); } catch { return []; } })();
-  const R = PK.generate({ region, obstacles, entrances: P.ent, doors, standard: P.std, deadEnds: P.deadEnds, adaAuto: P.adaAuto !== false, islands: { ends: P.islandEnds !== false, every: +P.islandEvery || 0 }, categories: cats, angle: +P.angle, aisle: +P.aisle || null, oneWay: P.oneWay, setback: +P.setback || 0, wallClear: +P.wall || 0.3, underground: P.kind === 'underground', mode: P.mode, seed: +P.seed || 1, quality: QK(ctx.qualOf().k), grid: grid.length ? { angle: 0, pts: grid.map((c) => [c.x, c.y]) } : null, locked: P.locked.map((s) => ({ cat: s.cat, poly: s.footprint })) });
-  if (!R.ok) throw Error(R.error + '.');
-  ST.pkGen = R; P.edits = {}; P.sel = null; if (!R.options.some((o) => o.label === P.opt)) P.opt = 'A';
+  const R = PK.generate({ region, obstacles, entrances: P.ent, doors, standard: P.std, deadEnds: P.deadEnds, adaAuto: P.adaAuto !== false, islands: { ends: P.islandEnds !== false, every: +P.islandEvery || 0 }, categories: cats, angle: +P.angle, aisle: +P.aisle || null, oneWay: P.oneWay, setback: +P.setback || 0, wallClear: +P.wall || 0.3, underground: P.kind === 'underground', mode: P.mode, seed: +P.seed || 1, quality: QK(ctx.qualOf().k), grid: grid.length ? { angle: 0, pts: grid.map((c) => [c.x, c.y]) } : null, locked: P.locked.map((s) => ({ cat: s.cat, poly: s.footprint })), ...(P.geo ? { fixed: P.geo.fixed, lineShift: P.geo.lineShift, trims: P.geo.trims, options: 1 } : {}) });
+  if (!R.ok) throw Error(R.error + '.' + (P.geo ? ' Undo (Ctrl+Z) or Clear the edits to go back.' : ''));
+  if (P.geo && P.geo.fixed.offset == null && R.options[0]) P.geo.fixed.offset = R.options[0].offset;   // rows turned: the offset found at the new direction is kept, so the next drag moves from it
+  ST.pkGen = R; if (!P.geo) P.edits = {}; P.sel = null; if (!R.options.some((o) => o.label === P.opt)) P.opt = 'A';
   return parkResult(ctx, R, obstacles, src, S, region); }
 /** the chosen option with the edits (types changed, stalls removed) and the locked stalls */
 export function chosen(ST) { const R = ST.pkGen; if (!R) return null; const o = R.options.find((x) => x.label === ST.pk.opt) || R.best, E = ST.pk.edits || {}, cats = Object.fromEntries(ST.pk.cats.map((c) => [c.id, c]));
   const stalls = o.stalls.filter((s) => !(E[s.id] && E[s.id].del)).map((s) => (E[s.id] && E[s.id].cat ? { ...s, cat: E[s.id].cat, name: (cats[E[s.id].cat] || {}).name || s.name, edited: true } : s));
   const locked = ST.pk.locked.map((s, i) => ({ ...s, id: 'L' + (i + 1), valid: true, locked: true })), all = [...stalls, ...locked], ok = all.filter((s) => s.valid), by = {}; for (const s of ok) by[s.cat] = (by[s.cat] || 0) + 1;
   return { ...o, stalls: all, total: ok.length, byCat: by, sig: JSON.stringify([o.label, o.angle, o.offset, o.total, E, ST.pk.locked.length]) }; }
+// (2026-11-30) the layout in 3D: raised islands, and parked cars in a share of the stalls (which ones: by a hash of the stall's number,
+// so the same layout always looks the same); an illustration of occupancy, not a demand estimate
+const CARCOL = ['#e5e7eb', '#9ca3af', '#1f2937', '#991b1b', '#1e3a8a', '#f8fafc', '#6b7280', '#065f46'];
+const hash = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
+export function parkCars(o, P) { if (!o || P.cars === false) return []; const occ = Number.isFinite(+P.occ) ? +P.occ : 0.85, out = [];
+  for (const s of o.stalls) { if (!s.valid || !s.no) continue; const k = hash(s.no + ':' + s.cat); if (k >= occ) continue; const B = s.poly, c = G.centroid(B);
+    // the stall's long axis: its longest pair of opposite sides, pointing into the stall from the aisle
+    const e = [0, 1, 2, 3].map((i) => [B[i], B[(i + 1) % B.length]]).map(([a, b]) => ({ a, b, L: G.dist(a, b) })), long = e.reduce((m, x) => (x.L > m.L ? x : m), e[0]), th = Math.atan2(long.b[1] - long.a[1], long.b[0] - long.a[0]);
+    out.push({ x: c[0], y: c[1], th, l: Math.max(3.6, (s.l || 5) - 0.4), w: Math.max(1.6, Math.min(2.0, (s.w || 2.5) - 0.5)), col: CARCOL[Math.floor(hash(s.no) * CARCOL.length) % CARCOL.length], no: s.no }); }
+  return out; }
+function park3d(ctx, o) { const P = ctx.ST.pk; try { ctx.views2().forEach((w) => w.parkShow?.({ islands: (o.islands || []).map((x) => ({ pts: x.poly, h: 0.15 })), cars: parkCars(o, P) })); } catch (e) { console.warn(e); } }
+// ---- editing the layout by hand (2026-11-30), as ParkCAD and TestFit allow: drag an aisle line across, a row end along, an
+// entrance along the area's edge; turn the rows; each drop solves that one layout again (P.geo: the fixed direction and offset,
+// the lines moved, the ends trimmed). Undo and redo; layouts kept by name. Plan pane only: capture listeners on its stage.
+const ED = { ctx: null, win: null, off: null, sel: null, drag: null, ghost: null, t: 0 };
+const planPane = () => { try { const I = window.__ws2 && window.__ws2.inst && window.__ws2.inst.plan; return I && I.ready ? I : null; } catch { return null; } };
+// the plan ↔ frame-client mapping is affine in the 2D plan: three points of screenOf give it, and its inverse
+function screenMap(ws) { const o = ws.screenOf([0, 0]), ex = ws.screenOf([1, 0]), ey = ws.screenOf([0, 1]), a = ex[0] - o[0], b = ey[0] - o[0], c = ex[1] - o[1], d = ey[1] - o[1], det = a * d - b * c || 1e-12;
+  return { to: (p) => ws.screenOf(p), from: (x, y) => { const X = x - o[0], Y = y - o[1]; return [(d * X - b * Y) / det, (-c * X + a * Y) / det]; }, mPerPx: 1 / Math.hypot(a, c) }; }
+// the lot framed in the part of the plan pane the study card and the results panel leave clear, so every handle can be reached
+function editFrame(I, ST) { try { const fr = [...document.querySelectorAll('iframe')].find((f) => f.contentWindow === I.win); if (!fr || !I.ws.frame2d || !ST.pkRegion) return;
+  const R = fr.getBoundingClientRect(); let x0 = R.left, x1 = R.right; const y0 = R.top + 70, y1 = R.bottom - 60;
+  for (const el of document.querySelectorAll('.sp-studycard, .sp-studyres')) { const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue; if (r.left + r.width / 2 < (R.left + R.right) / 2) x0 = Math.max(x0, r.right); else x1 = Math.min(x1, r.left); }
+  if (x1 - x0 < 200) return; const pad = 36; I.ws.frame2d(G.bbox(ST.pkRegion.outer), { x0: x0 - R.left + pad, y0: y0 - R.top, x1: x1 - R.left - pad, y1: y1 - R.top }); } catch { } }
+function geoPush(P) { P.geoHist = [...(P.geoHist || []), JSON.stringify(P.geo)].slice(-60); P.geoFut = []; }
+export function parkEdit(ctx, on) { const ST = ctx.ST, P = ST.pk; editOff();
+  if (!on) { P.editOn = false; save(ST); ctx.drawStudy(); return; }
+  const o = ST.pkLast; if (!o) return; if (!P.geo) P.geo = { fixed: { angle: o.angle, offset: o.offset }, lineShift: {}, trims: {} };
+  P.editOn = true; save(ST); const I = planPane(); if (!I) { ST.pkMsg = 'Open the 2D plan to edit the layout by hand.'; ctx.drawStudy(); return; }
+  ED.ctx = ctx; ED.win = I.win; const st = I.win.document.getElementById('stage') || I.win.document.body, ws = I.ws;
+  const hit = (p) => { const o2 = ST.pkLast; if (!o2) return null; const M = screenMap(ws), tol = Math.max(1.2, 10 * M.mPerPx);
+    for (let i = 0; i < P.ent.length; i++) if (G.dist(P.ent[i], p) < tol * 1.4) return { k: 'ent', i };
+    for (const h of o2.handles || []) { for (const [end, q] of [['u0', h.a], ['u1', h.b]]) if (G.dist(q, p) < tol * 1.4) return { k: 'end', line: h.k, end, h }; }
+    for (const h of o2.handles || []) if (G.segDist(p, h.a, h.b).d < tol) return { k: 'line', line: h.k, h };
+    return null; };
+  const down = (e) => { if (e.button !== 0 || !P.editOn || ST.id !== PARK || !st.contains(e.target)) return; const M = screenMap(ws), p = M.from(e.clientX, e.clientY), t = hit(p); if (!t) return;
+    e.preventDefault(); e.stopImmediatePropagation(); ED.drag = { ...t, p0: p, p, M }; ED.sel = t.k === 'line' ? t.line : ED.sel; try { st.setPointerCapture(e.pointerId); } catch { } };
+  const move = (e) => { if (!ED.drag) return; e.preventDefault(); e.stopImmediatePropagation(); ED.drag.p = ED.drag.M.from(e.clientX, e.clientY); const now = performance.now(); if (now - ED.t > 60) { ED.t = now; ghost(ctx); } };
+  const up = (e) => { const D = ED.drag; if (!D) return; e.preventDefault(); e.stopImmediatePropagation(); ED.drag = null; ED.ghost = null;
+    const o2 = ST.pkLast, F = o2.frame, dv = G.dot(G.sub(D.p, D.p0), F.n), du = G.dot(G.sub(D.p, D.p0), F.d), r1 = (x) => Math.round(x * 10) / 10;
+    if (Math.hypot(...G.sub(D.p, D.p0)) < 0.15) { ctx.drawStudy(); if (ST.res) ctx.paintRes(ST.res); return; }   // a click: the line is selected
+    geoPush(P);
+    if (D.k === 'line') P.geo.lineShift[D.line] = r1((P.geo.lineShift[D.line] || 0) + dv);
+    else if (D.k === 'end') { const T = { ...(P.geo.trims[D.line] || {}) }; T[D.end] = r1(D.h[D.end] + du); if (T.u1 != null && T.u0 != null && T.u1 - T.u0 < 6) T[D.end] = D.end === 'u1' ? T.u0 + 6 : T.u1 - 6; P.geo.trims[D.line] = T; }
+    else if (D.k === 'ent') { const R2 = ST.pkRegion.outer; let best = null; R2.forEach((a, i) => { const q = G.segDist(D.p, a, R2[(i + 1) % R2.length]); if (!best || q.d < best.d) best = q; }); P.ent[D.i] = best && best.q ? [r1(best.q[0]), r1(best.q[1])] : [r1(D.p[0]), r1(D.p[1])]; }
+    save(ST); ctx.run?.(); };
+  const key = (e) => { if (!P.editOn || ST.id !== PARK) return; const z = (e.ctrlKey || e.metaKey) && !e.altKey;
+    if (z && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); parkUndo(ctx, e.shiftKey ? 1 : -1); return; } if (z && e.key.toLowerCase() === 'y') { e.preventDefault(); e.stopImmediatePropagation(); parkUndo(ctx, 1); return; }
+    if (e.key === 'Escape') { e.preventDefault(); parkEdit(ctx, false); return; }
+    const ar = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (ar == null || ED.sel == null) return; e.preventDefault(); e.stopImmediatePropagation();
+    geoPush(P); const st2 = (e.shiftKey ? 1 : 0.1) * ar; P.geo.lineShift[ED.sel] = Math.round(((P.geo.lineShift[ED.sel] || 0) + st2) * 10) / 10; save(ST); ctx.run?.(); };
+  // on the pane's window, in the capture phase: before Plan Studio's own selection and gizmo handlers (on its document, also capturing)
+  const W = I.win; W.addEventListener('pointerdown', down, true); W.addEventListener('pointermove', move, true); W.addEventListener('pointerup', up, true); W.addEventListener('keydown', key, true); window.addEventListener('keydown', key, true);
+  ED.off = () => { W.removeEventListener('pointerdown', down, true); W.removeEventListener('pointermove', move, true); W.removeEventListener('pointerup', up, true); I.win.removeEventListener('keydown', key, true); window.removeEventListener('keydown', key, true); };
+  ctx.drawStudy(); if (ST.res) ctx.paintRes(ST.res); editFrame(I, ST); }
+function editOff() { if (ED.off) ED.off(); ED.off = null; ED.drag = null; ED.ghost = null; }
+export function parkUndo(ctx, dir) { const P = ctx.ST.pk, from = dir < 0 ? 'geoHist' : 'geoFut', to = dir < 0 ? 'geoFut' : 'geoHist'; const a = P[from] || []; if (!a.length) return; P[to] = [...(P[to] || []), JSON.stringify(P.geo)]; P.geo = JSON.parse(a.at(-1)); P[from] = a.slice(0, -1); save(ctx.ST); ctx.run?.(); }
+// while dragging: the plan drawn again with the dragged line, end or entrance where it would go
+function ghost(ctx) { const D = ED.drag, ST = ctx.ST, o = ST.pkLast; if (!D || !o || !ST.res) return; const F = o.frame, dv = G.dot(G.sub(D.p, D.p0), F.n), du = G.dot(G.sub(D.p, D.p0), F.d);
+  ED.ghost = D.k === 'line' ? { a: G.add(D.h.a, G.mul(F.n, dv)), b: G.add(D.h.b, G.mul(F.n, dv)), text: `${dv >= 0 ? '+' : ''}${dv.toFixed(1)} m` } : D.k === 'end' ? { a: D.end === 'u0' ? G.add(D.h.a, G.mul(F.d, du)) : D.h.a, b: D.end === 'u1' ? G.add(D.h.b, G.mul(F.d, du)) : D.h.b, text: `${du >= 0 ? '+' : ''}${du.toFixed(1)} m` } : { p: D.p, text: 'entrance' };
+  ctx.paintRes(ST.res); }
 function parkMarks(ctx, o, S, box, view) { const ST = ctx.ST, P = ST.pk, m = merge(siteMarks(ST, S, box), {}), cats = Object.fromEntries(P.cats.map((c) => [c.id, c])), hitIds = new Set(ST.vehLast && ST.vehLast.pk === o.sig ? ST.vehLast.runs.flatMap((r) => r.stalls) : []);
   m.paths.push({ pts: ctx.ST.pkRegion.outer, closed: true, col: '#111827', w: 0.14, al: 1, tag: 'parea' });
   for (const h of ctx.ST.pkRegion.holes) m.polys.push({ pts: h, fill: '#f3f4f6', fal: 0.9, hatch: '#9ca3af', col: '#6b7280', w: 0.05, tag: 'hole' });
@@ -377,9 +440,13 @@ function parkMarks(ctx, o, S, box, view) { const ST = ctx.ST, P = ST.pk, m = mer
     if (!dimDone && s.valid && !acc) { dimDone = true; const c = G.centroid(s.poly); m.labels.push({ p: [c[0], c[1] - 0.9], text: `${s.w} × ${s.l} m`, size: 0.34, col: '#111827' }); } }
   const aisle0 = o.aisles.find((a) => a.kind === 'aisle'); if (aisle0) m.labels.push({ p: G.centroid(aisle0.poly), text: `${ctx.fmt(ST.pkGen.module.aisle, 1)} m aisle`, size: 0.5, col: '#475569' });
   P.ent.forEach((p) => m.dots.push({ p, col: '#16a34a', r: 0.7, label: 'E', al: 1, ring: true, tag: 'entrance' }));
+  // editing by hand: each aisle line's handles (drag the line across, its ends along), the one selected, and the drag in progress
+  if (P.editOn) { for (const h of o.handles || []) { const sel = ED.sel === h.k; m.paths.push({ pts: [h.a, h.b], col: sel ? '#f97316' : '#2563eb', w: sel ? 0.22 : 0.12, dash: [0.8, 0.5], al: 0.95, tag: 'edline' });
+      m.dots.push({ p: h.mid, col: sel ? '#f97316' : '#2563eb', r: 0.55, label: '↕', al: 1, ring: true, tag: 'edmid' }); for (const q of [h.a, h.b]) m.dots.push({ p: q, col: '#2563eb', r: 0.45, label: '', al: 1, ring: true, tag: 'edend' }); }
+    const g = ED.ghost; if (g && g.a) { m.paths.push({ pts: [g.a, g.b], col: '#f97316', w: 0.3, al: 0.9, tag: 'edghost' }); m.labels.push({ p: g.b, text: g.text, size: 0.6, col: '#c2410c' }); } else if (g && g.p) m.dots.push({ p: g.p, col: '#f97316', r: 0.8, label: 'E', al: 0.9, ring: true, tag: 'edghost' }); }
   return m; }
 function parkResult(ctx, R, obstacles, src, S, region) { const { ST, esc, fmt } = ctx; ST.pkRegion = region; ST.pkObs = obstacles; const box = (() => { const b = G.bbox(region.outer), pad = 10; return { x0: b.x0 - pad, y0: b.y0 - pad, x1: b.x1 + pad, y1: b.y1 + pad }; })();
-  const cur = () => chosen(ST), paint = (r, fit) => { const o = cur(); ST.pkLast = o; show(ctx, box, parkMarks(ctx, o, S, box, r.view), fit); };
+  const cur = () => chosen(ST), paint = (r, fit) => { const o = cur(); ST.pkLast = o; show(ctx, box, parkMarks(ctx, o, S, box, r.view), fit && !ST.pk.editOn); park3d(ctx, o); };   // while editing by hand the plan keeps its framing
   const cats = Object.fromEntries(ST.pk.cats.map((c) => [c.id, c])), pct = (x) => `${fmt(x * 100, 0)} %`;
   const rowsOf = (o) => [['Stalls', `${o.total} in option ${o.label}`], ...Object.entries(o.byCat).map(([k, n]) => [`· ${esc((cats[k] || { name: k }).name)}`, `${n} (${pct(n / Math.max(1, o.total))})`]), ['Gross area', `${fmt(o.gross)} m²`], ['Stall area', `${fmt(o.stallArea)} m² (${pct(o.use)} of the area)`], ['Circulation', `${fmt(o.circArea)} m² (${pct(o.circShare)})`], ['Area per stall', `${fmt(o.gross / Math.max(1, o.total), 1)} m²`], ['Not reached', o.unreachedAisles ? `<span class="sp-bad">${o.unreachedAisles} aisle${o.unreachedAisles === 1 ? '' : 's'}</span> with no way from an entrance (no stalls there)` : 'every aisle reached from an entrance'], ['Invalid stalls', o.invalid ? `<span class="sp-bad">${o.invalid}</span> (hatched red, not counted)` : 'none'],
     // (2026-11-28) the circulation and the accessible spaces as a reviewer reads them
@@ -391,6 +458,11 @@ function parkResult(ctx, R, obstacles, src, S, region) { const { ST, esc, fmt } 
   const sections = () => { const o = cur(), sel = o.stalls.find((s) => s.id === ST.pk.sel), hit = ST.vehLast && ST.vehLast.pk === o.sig ? ST.vehLast.runs : null;
     return `<p class="sp-flabel">Options (${R.options.length} of ${R.candidates} layouts tried)</p><div class="sp-pkopts">${R.options.map((x) => `<button type="button" class="sp-pkopt" data-pk-opt="${x.label}" aria-pressed="${x.label === o.label}"><b>${x.label}</b><span>${x.total} stalls</span><small>${fmt(x.angle, 0)}° rows · use ${pct(x.use)} · aisles ${pct(x.circShare)}</small></button>`).join('')}</div>
       ${o.notes.length ? `<ul class="sp-sflist">${o.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+      <p class="sp-flabel">Edit the layout</p>${ST.pk.editOn ? `<p class="sp-note">Editing in the 2D plan: drag an aisle line (blue, dashed) across, a dot at its end along, an entrance (E) along the edge; click a line, then the arrow keys move it 0.1 m (Shift: 1 m). Each change solves the layout again. Esc stops.</p>` : `<p class="sp-note">Move aisles, row ends and entrances by hand, turn the rows; the count updates.${ST.pk.geo ? ` <b>Edited by hand: ${Object.keys(ST.pk.geo.lineShift || {}).length + Object.keys(ST.pk.geo.trims || {}).length} change${Object.keys(ST.pk.geo.lineShift || {}).length + Object.keys(ST.pk.geo.trims || {}).length === 1 ? '' : 's'}</b>, rows at ${fmt(ST.pk.geo.fixed.angle, 0)}°.` : ''}</p>`}
+      <div class="sp-acts sp-acts1"><button type="button" class="btn sm ${ST.pk.editOn ? '' : 'primary'}" data-pk="edit">${ST.pk.editOn ? 'Stop editing' : 'Edit the layout'}</button>${ST.pk.geo ? `<button type="button" class="btn sm" data-pk="undo" ${(ST.pk.geoHist || []).length ? '' : 'disabled'} title="Undo (Ctrl+Z)">Undo</button><button type="button" class="btn sm" data-pk="redo" ${(ST.pk.geoFut || []).length ? '' : 'disabled'} title="Redo (Ctrl+Y)">Redo</button>` : ''}</div>
+      ${ST.pk.geo ? `<p class="sp-flabel">Turn the rows</p><div class="sp-acts" style="display:flex;align-items:center;gap:6px"><button type="button" class="btn sm" data-pk="rot" data-d="-5">−5°</button><label class="sp-num" style="flex:1"><input type="number" step="1" data-pk="rotto" value="${fmt(ST.pk.geo.fixed.angle, 0)}" aria-label="Row direction, degrees"> °</label><button type="button" class="btn sm" data-pk="rot" data-d="5">+5°</button></div>
+      <div class="sp-acts sp-acts1"><button type="button" class="btn sm" data-pk="keep">Keep this layout</button><button type="button" class="btn sm" data-pk="cleargeo">Clear the edits</button></div>` : ''}
+      ${(ST.pk.saved || []).length ? `<div class="sp-pkopts">${ST.pk.saved.map((x, i) => `<button type="button" class="sp-pkopt" data-pk-saved="${i}"><b>${esc(x.name)}</b><span>${x.total} stalls</span><small>${fmt(x.geo ? x.geo.fixed.angle : 0, 0)}° rows · ${x.geo ? 'edited' : 'generated'}</small></button>`).join('')}</div>` : ''}
       <p class="sp-flabel">Edit stalls</p><p class="sp-note">${ST.pkMsg ? esc(ST.pkMsg) : 'Pick a stall on the plan to change its type, remove it or lock it; locked stalls stay when the rest is generated again.'}</p>
       <div class="sp-acts sp-acts1"><button type="button" class="btn sm" data-pk="pickstall">Pick a stall</button>${ST.pk.locked.length ? `<button type="button" class="btn sm primary" data-pk="regen">Regenerate the unlocked</button><button type="button" class="btn sm" data-pk="unlockall">Unlock all</button>` : ''}</div>
       ${sel ? `<div class="sp-sfpick"><b>Stall ${esc(sel.id)} · ${esc(sel.name)}${sel.locked ? ' · locked' : ''}</b><div class="sp-kv"><span>Type</span><b><select class="sp-sel" data-pk="selcat" ${sel.locked ? 'disabled' : ''}>${ST.pk.cats.map((c) => `<option value="${c.id}" ${c.id === sel.cat ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></b></div><div class="sp-acts sp-acts1">${sel.locked ? '' : '<button type="button" class="btn sm" data-pk="lock">Lock</button><button type="button" class="btn sm" data-pk="del">Remove</button>'}</div><p class="sp-note">A changed type keeps the stall's size: check the row still fits it.</p></div>` : ''}
@@ -420,7 +492,7 @@ function parkResult(ctx, R, obstacles, src, S, region) { const { ST, esc, fmt } 
 export function refreshPark(ctx) { const ST = ctx.ST; if (!ST.res || !ST.res.saRowsOf) return; const o = chosen(ST); ST.pkLast = o; ST.res.rows = ST.res.saRowsOf(); ST.res.results = { stalls: o.total, byCat: o.byCat, use: +o.use.toFixed(3), option: o.label }; ST.res.settings.label = `Parking layout, option ${o.label} (Workspace)`; ctx.paintRes(ST.res); ctx.drawStudy(); }
 
 // ---- the card's buttons and fields ----
-export function onClick(e, ctx) { const ST = ctx.ST; if (ST.id !== VEH && ST.id !== PARK) return false; const b = e.target.closest('[data-sa], [data-va], [data-va-task], [data-va-route], [data-va-zoom], [data-pk], [data-pk-kind], [data-pk-area], [data-pk-mode], [data-pk-opt], [data-sa-exp]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT' || ST.busy) return false; const d = b.dataset;
+export function onClick(e, ctx) { const ST = ctx.ST; if (ST.id !== VEH && ST.id !== PARK) return false; const b = e.target.closest('[data-sa], [data-va], [data-va-task], [data-va-route], [data-va-zoom], [data-pk], [data-pk-kind], [data-pk-area], [data-pk-mode], [data-pk-opt], [data-pk-saved], [data-sa-exp]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT' || ST.busy) return false; const d = b.dataset;
   if (d.sa === 'finish') { sketchEnd(ctx, true); return true; } if (d.sa === 'cancel') { sketchEnd(ctx, false); return true; } if (d.sa === 'undo') { if (ST.sk) { ST.sk.pts.pop(); ctx.drawStudy(); preview(ctx); } return true; }
   if (d.saExp) { exportAs(ctx, d.saExp); return true; }
   if (d.vaRoute != null) { ST.va.cur = +d.vaRoute; ctx.drawStudy(); return true; }
@@ -447,6 +519,12 @@ export function onClick(e, ctx) { const ST = ctx.ST; if (ST.id !== VEH && ST.id 
   if (d.pk === 'del' || d.pk === 'lock') { const o = chosen(ST), s = o && o.stalls.find((x) => x.id === P.sel); if (!s) return true; if (d.pk === 'lock') P.locked.push({ cat: s.cat, name: s.name, w: s.w, l: s.l, poly: s.poly, footprint: s.footprint, access: s.access }); P.edits[s.id] = { del: true }; P.sel = null; save(ST); refreshPark(ctx); return true; }
   if (d.pk === 'unlockall') { P.locked = []; save(ST); refreshPark(ctx); return true; }
   if (d.pk === 'regen') { ctx.run(); return true; }
+  if (d.pk === 'edit') { parkEdit(ctx, !P.editOn); return true; }
+  if (d.pk === 'undo' || d.pk === 'redo') { parkUndo(ctx, d.pk === 'undo' ? -1 : 1); return true; }
+  if (d.pk === 'rot' && P.geo) { geoPush(P); P.geo = { ...P.geo, fixed: { angle: (((P.geo.fixed.angle + (+b.dataset.d || 0)) % 180) + 180) % 180, offset: null }, lineShift: {}, trims: {} }; save(ST); ctx.run(); return true; }
+  if (d.pk === 'cleargeo') { P.geo = null; P.geoHist = []; P.geoFut = []; editOff(); P.editOn = false; save(ST); ctx.run(); return true; }
+  if (d.pk === 'keep') { const o = ST.pkLast; if (!o) return true; P.saved = [...(P.saved || []), { name: 'Layout ' + ((P.saved || []).length + 1), total: o.total, geo: P.geo ? JSON.parse(JSON.stringify(P.geo)) : null, ent: P.ent.map((q) => q.slice()), opt: P.opt, edits: { ...P.edits } }]; save(ST); ctx.drawStudy(); return true; }
+  if (d.pkSaved != null) { const x = (P.saved || [])[+d.pkSaved]; if (!x) return true; P.geo = x.geo ? JSON.parse(JSON.stringify(x.geo)) : null; P.ent = x.ent.map((q) => q.slice()); P.opt = x.opt || 'A'; P.edits = { ...(x.edits || {}) }; save(ST); ctx.run(); return true; }
   if (d.pk === 'checkveh') { ST.va.obs.parking = true; save(ST); ctx.openStudy(VEH); return true; }
   return false; }
 export function onChange(e, ctx) { const ST = ctx.ST; if (ST.id !== VEH && ST.id !== PARK) return false; const t = e.target, d = t.dataset, A = ST.va, P = ST.pk, i = A.cur, val = t.type === 'checkbox' ? t.checked : t.value;
@@ -458,7 +536,8 @@ export function onChange(e, ctx) { const ST = ctx.ST; if (ST.id !== VEH && ST.id
   else if (d.vaObs) A.obs[d.vaObs] = !!val; else if (d.vaRev != null) A.routes[i].rev[+d.vaRev] = !!val; else if (d.vaRad != null) A.routes[i].radii[+d.vaRad] = t.value === '' ? null : +t.value;
   else if (d.pkCat != null) { const c = P.cats[+d.pkCat], k = d.k; c[k] = k === 'enabled' ? !!val : k === 'share' ? (t.value === '' ? null : +t.value / 100) : +t.value; }
   else if (d.pk === 'std') { P.std = t.value; const fresh = PK.categoriesFor(P.std); P.cats = fresh.map((c) => { const old = P.cats.find((x) => x.id === c.id); return old ? { ...c, enabled: old.enabled, count: old.count, share: old.share } : c; }); P.aisle = ''; }
-  else if (d.pk === 'dead') P.deadEnds = val ? 'turnaround' : 'allow'; else if (d.pk === 'islends') P.islandEnds = !!val; else if (d.pk === 'islevery') P.islandEvery = +t.value || 0; else if (d.pk === 'ada') P.adaAuto = !!val;
+  else if (d.pk === 'dead') P.deadEnds = val ? 'turnaround' : 'allow'; else if (d.pk === 'islends') P.islandEnds = !!val; else if (d.pk === 'islevery') P.islandEvery = +t.value || 0; else if (d.pk === 'ada') P.adaAuto = !!val; else if (d.pk === 'cars' || d.pk === 'occ') { if (d.pk === 'cars') P.cars = !!val; else P.occ = +t.value; save(ST); if (ST.pkLast) park3d(ctx, ST.pkLast); ctx.drawStudy(); return true; }
+  else if (d.pk === 'rotto' && P.geo) { geoPush(P); P.geo = { ...P.geo, fixed: { angle: ((((+t.value || 0) % 180) + 180) % 180), offset: null }, lineShift: {}, trims: {} }; save(ST); ctx.run(); return true; }
   else if (d.pk === 'angle') { P.angle = +t.value; } else if (d.pk === 'aisle') P.aisle = t.value; else if (d.pk === 'oneway') P.oneWay = !!val; else if (d.pk === 'setback') P.setback = +t.value || 0; else if (d.pk === 'wall') P.wall = +t.value || 0;
   else if (d.pk === 'seed') P.seed = Math.max(1, Math.round(+t.value || 1));
   else if (d.pk === 'selcat') { if (P.sel) { P.edits[P.sel] = { cat: t.value }; save(ST); refreshPark(ctx); } return true; }
