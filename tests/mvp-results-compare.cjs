@@ -91,8 +91,6 @@ await p.click('#ma [data-runnow]');for(let i=0;i<60;i++){await p.waitForTimeout(
 for(let i=0;i<30&&await p.evaluate(()=>document.querySelectorAll('.fcv').length)<2;i++)await p.waitForTimeout(1000);   /* the compare view redraws once the new run's field is loaded */
 const sim=await p.evaluate(()=>({cv:document.querySelectorAll('.fcv').length,rows:document.querySelectorAll('.cw-tab tbody tr').length,chg:document.querySelectorAll('.cw-tab td.chg').length,n:+document.getElementById('fCount')?.dataset.changed}));
 console.log('  sim compare:',JSON.stringify(sim));
-console.log('  page errors so far:',JSON.stringify(errs.slice(-5)));
-console.log('  daylight runs:',JSON.stringify(await p.evaluate(async()=>{const pr=(await import('./js/store.js')).projects()[0];return {items:__res.batch.items().filter(i=>i.simId==='daylight').map(i=>[i.status,i.versionId,i.err||i.why||'']),runs:pr.runs.filter(r=>r.simId==='daylight').map(r=>[r.versionId,!!r.results.field,r.results.field?.pts?.length]),vers:pr.versions.map(v=>v.id),ma:document.getElementById('ma')?.textContent.slice(0,200)};})));
 ok(sim.cv===2&&sim.rows>=3,'both result maps and the figure table (v2 | v3 | B − A)');
 const thrMax=await p.evaluate(()=>+document.getElementById('thr').max);
 await p.evaluate(()=>{const t=document.getElementById('thr');t.value='0';t.dispatchEvent(new Event('input'));});const n0=await p.evaluate(()=>+document.getElementById('fCount').dataset.changed);
