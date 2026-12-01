@@ -785,7 +785,7 @@
    }
   },
   {
-   "case": "hold-out: room facing north, darker walls (0.3), wider window",
+   "case": "room facing north, darker walls (0.3), wider window",
    "points": 120,
    "grid": {
     "spacing": 0.5,

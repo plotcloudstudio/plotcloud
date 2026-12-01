@@ -243,11 +243,11 @@ function glassAng(c) {
 const sunGlass = (sk, alt, az) => sk.sunc ? glassAng(Math.cos(alt * D2R) * sk.sunc[Math.floor(((az % 360) + 360) % 360)] / 255) : 1;
 const sunSeen = (sk, alt, az) => { const k = Math.floor(((az % 360) + 360) % 360) * 2, a = alt * 2; return sk.sun[k] !== 255 && a >= sk.sun[k] && a <= sk.sun[k + 1]; };
 // light reflected inside each room (2026-12-01). The daylight factor keeps the BRE split flux under the CIE overcast sky (its C
-// table, checked against Radiance in tests/validation/daylight_df.py). The hours of the year use the general split flux
-// (Hopkinson, Petherbridge and Longmore, Daylighting, 1966; BRE IP 23/93): E = (Φdown·Rfw + Φup·Rcw) / (A·(1 − Rm)), with the
-// light that comes in through each pane in that hour: sky and sun from above the horizon (to the floor and the lower walls),
-// the ground from below it (to the ceiling and the upper walls). The C table had no sun: the sunlight that lands on the floor and
-// lights the room again was left out, and the year's sDA came out 8 points low against Radiance where the sun gets in.
+// table, checked against Radiance in tests/validation/daylight_df.py). The hours of the year use the room radiosity below
+// (buildReflect); the general split flux here (Hopkinson, Petherbridge and Longmore, Daylighting, 1966; BRE IP 23/93),
+// E = (Φdown·Rfw + Φup·Rcw) / (A·(1 − Rm)) with the light that comes in through each pane in that hour, is kept for a spot whose
+// room has no radiosity and for the tests. The C table had no sun: the sunlight that lands on the floor and lights the room again
+// was left out, and the year's sDA came out 8 points low against Radiance where the sun gets in.
 // roomIRC() → per room { t: the overcast share for the daylight factor, wins: the panes to the outdoors, K, Rfw, Rcw }
 const RHO_G = 0.15;   // the ground outside, as the outside reflections of spotSky (erc)
 function paneCoef(azn, ob) {   // a vertical pane facing compass bearing azn, obstructed up to altitude ob (rad): per sky patch, the illuminance on the pane per unit luminance through the glass (cd → lux), the same for the obstruction below ob, and for the ground below the horizon
