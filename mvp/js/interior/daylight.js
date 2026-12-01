@@ -126,25 +126,66 @@ function buildYear() {
   let cloud = 0.5;
   for (let dd = 0; dd < 365; dd++) { const [m, d] = dayMD(dd); if (!EPW.rows) cloud = clamp(0.55 * cloud + 0.45 * rnd() * 1.05, 0, 1);
     for (let h = 0; h < 24; h++) { const i = dd * 24 + h, sp = sunPos(2026, m, d, h + 0.5, LOC.lat, LOC.lon, LOC.tz); alt[i] = sp.alt; az[i] = sp.az; if (sp.alt <= 0.5) continue;
-      if (EPW.rows) { const r = EPW.rows[i]; Eb[i] = r.dni > 0 ? r.dni : 0; Ed[i] = r.dhi > 0 ? r.dhi : 0; continue; }
+      if (EPW.rows) { const r = EPW.rows[i]; if (Number.isFinite(r.dnw) && Number.isFinite(r.dhw)) { const v = perezIllum(sp.alt, r.dnw, r.dhw, dd + 1); Eb[i] = v[0]; Ed[i] = v[1]; continue; } Eb[i] = r.dni > 0 ? r.dni : 0; Ed[i] = r.dhi > 0 ? r.dhi : 0; continue; }
       const cs = clearSky(sp.alt), oc = overcastSky(sp.alt); Eb[i] = (1 - cloud) ** 1.4 * cs.Eb; Ed[i] = (1 - cloud) * cs.Ed + cloud * oc.Ed; } }
-  YEAR = { alt, az, Eb, Ed, epw: !!EPW.rows };
+  YEAR = { alt, az, Eb, Ed, epw: !!EPW.rows }; OBSC.clear();
 }
 // ---- the sky in 145 patches (Tregenza): luminance shares from a clear-to-overcast blend ----
 const PATCH = (() => { const bands = [[0, 12, 30], [12, 24, 30], [24, 36, 24], [36, 48, 24], [48, 60, 18], [60, 72, 12], [72, 84, 6], [84, 90, 1]], P = [];
   for (const [a0, a1, n] of bands) for (let k = 0; k < n; k++) { const w = 360 / n, z0 = n === 1 ? 0 : k * w - w / 2, z1 = n === 1 ? 360 : z0 + w; P.push({ a0: a0 * D2R, a1: a1 * D2R, z0, z1, alt: (a0 + a1) / 2 * D2R, az: n === 1 ? 0 : k * w, om: (Math.sin(a1 * D2R) - Math.sin(a0 * D2R)) * (z1 - z0) * D2R }); }
   return P; })();
 const NP = PATCH.length;
-const Lof = (i) => { if (!YEAR.L) YEAR.L = []; return YEAR.L[i] || (YEAR.L[i] = skyLum(YEAR.alt[i], YEAR.az[i], YEAR.Eb[i], YEAR.Ed[i], new Float32Array(NP))); };
-function skyLum(alt, az, Eb, Ed, out) {   // luminance (cd/m²) of each patch so that the sky gives Ed on the ground
-  const Z = (90 - alt) * D2R, eps = Ed > 1 ? ((Ed + Eb) / Ed + 1.041 * Z ** 3) / (1 + 1.041 * Z ** 3) : 1, wc = clamp((eps - 1) / 5.2, 0, 1);
-  const sx = Math.cos(alt * D2R) * Math.sin(az * D2R), sy = Math.cos(alt * D2R) * Math.cos(az * D2R), sz = Math.sin(alt * D2R), fz = (0.91 + 10 * Math.exp(-3 * Z) + 0.45 * Math.cos(Z) ** 2) * (1 - Math.exp(-0.32));
-  let sc = 0, so = 0; const cl = new Float64Array(NP), ov = new Float64Array(NP);
-  for (let p = 0; p < NP; p++) { const P = PATCH[p], ca = Math.cos(P.alt), px = ca * Math.sin(P.az * D2R), py = ca * Math.cos(P.az * D2R), pz = Math.sin(P.alt), g = Math.acos(clamp(px * sx + py * sy + pz * sz, -1, 1)), zeta = Math.PI / 2 - P.alt;
-    cl[p] = (0.91 + 10 * Math.exp(-3 * g) + 0.45 * Math.cos(g) ** 2) * (1 - Math.exp(-0.32 / Math.max(0.05, Math.cos(zeta)))) / fz; ov[p] = (1 + 2 * pz) / 3; sc += cl[p] * P.om * pz; so += ov[p] * P.om * pz; }
-  for (let p = 0; p < NP; p++) out[p] = Ed * (wc * cl[p] / sc + (1 - wc) * ov[p] / so);
+const Lof = (i) => { if (!YEAR.L) YEAR.L = []; return YEAR.L[i] || (YEAR.L[i] = skyLum(YEAR.alt[i], YEAR.az[i], YEAR.Eb[i], YEAR.Ed[i], new Float32Array(NP), Math.floor(i / 24) + 1)); };
+// the sky (2026-12-01): the Perez all-weather sky luminance distribution (Perez, Seals and Michalsky, 1993, Solar Energy 50(3),
+// 235-245, table 1 and eqns 1, 6-8), with its clearness and brightness from the hour's direct and diffuse illuminance as
+// Radiance's gendaymtx does from illuminance (Perez et al. 1990, Solar Energy 44(5), eqns 1-2 and the luminous efficacy of table
+// 4; precipitable water from a dew point of 11 °C, gendaymtx's default). It replaces a blend of the CIE clear and overcast skies,
+// which put too little light low in the sky: under a bright overcast sky the window spot got 63 % of what Radiance gives.
+// The daylight factor keeps the CIE overcast sky (cieOvercast), as its definition asks.
+const PEREZ = [[1.3525, -0.2576, -0.2690, -1.4366, -0.7670, 0.0007, 1.2734, -0.1233, 2.8000, 0.6004, 1.2375, 1.0000, 1.8734, 0.6297, 0.9738, 0.2809, 0.0356, -0.1246, -0.5718, 0.9938],
+  [-1.2219, -0.7730, 1.4148, 1.1016, -0.2054, 0.0367, -3.9128, 0.9156, 6.9750, 0.1774, 6.4477, -0.1239, -1.5798, -0.5081, -1.7812, 0.1080, 0.2624, 0.0672, -0.2190, -0.4285],
+  [-1.1000, -0.2515, 0.8952, 0.0156, 0.2782, -0.1812, -4.5000, 1.1766, 24.7219, -13.0812, -37.7000, 34.8438, -5.0000, 1.5218, 3.9229, -2.6204, -0.0156, 0.1597, 0.4199, -0.5562],
+  [-0.5484, -0.6654, -0.2672, 0.7117, 0.7234, -0.6219, -5.6812, 2.6297, 33.3389, -18.3000, -62.2500, 52.0781, -3.5000, 0.0016, 1.1477, 0.1062, 0.4659, -0.3296, -0.0876, -0.0329],
+  [-0.6000, -0.3566, -2.5000, 2.3250, 0.2937, 0.0496, -5.6812, 1.8415, 21.0000, -4.7656, -21.5906, 7.2492, -3.5000, -0.1554, 1.4062, 0.3988, 0.0032, 0.0766, -0.0656, -0.1294],
+  [-1.0156, -0.3670, 1.0078, 1.4051, 0.2875, -0.5328, -3.8500, 3.3750, 14.0000, -0.9999, -7.1406, 7.5469, -3.4000, -0.1078, -1.0750, 1.5702, -0.0672, 0.4016, 0.3017, -0.4844],
+  [-1.0000, 0.0211, 0.5025, -0.5119, -0.3000, 0.1922, 0.7023, -1.6317, 19.0000, -5.0000, 1.2438, -1.9094, -4.0000, 0.0250, 0.3844, 0.2656, 1.0468, -0.3788, -2.4517, 1.4656],
+  [-1.0500, 0.0289, 0.4260, 0.3590, -0.3250, 0.1156, 0.7781, 0.0025, 31.0625, -14.5000, -46.1148, 55.3750, -7.2312, 0.4050, 13.3500, 0.6234, 1.5000, -0.6426, 1.8564, 0.5636]];
+const EPS_BIN = [1.065, 1.23, 1.5, 1.95, 2.8, 4.5, 6.2], DIFF_EFF = [[97.24, -0.46, 12.00, -8.91], [107.22, 1.15, 0.59, -3.95], [104.97, 2.96, -5.53, -8.77], [102.39, 5.59, -13.95, -13.90], [100.71, 5.94, -22.75, -23.74], [106.42, 3.83, -36.15, -28.83], [141.88, 1.90, -53.24, -14.03], [152.23, 0.35, -45.27, -7.98]],
+  DIR_EFF = [[57.20, -4.55, -2.98, 117.12], [98.99, -3.46, -1.21, 12.38], [109.83, -4.90, -1.71, -8.81], [110.34, -5.84, -1.99, -4.56], [106.36, -3.97, -1.75, -6.16], [107.19, -1.25, -1.51, -26.73], [105.75, 0.77, -1.26, -34.44], [101.18, 1.58, -1.10, -8.29]];
+// the hour's illuminance from the weather file's irradiance (2026-12-01), as Radiance's gendaymtx does from a .wea: the luminous
+// efficacy of Perez et al. 1990 (table 4, eqns 7-8) in the sky's clearness and brightness bin, precipitable water from a dew point
+// of 11 °C. The weather file's own illuminance columns were used before: for a bright overcast hour of the Toronto file they give
+// 88 lm/W against 112 from the model, so the overcast hours came out a fifth darker than in Radiance or Honeybee.
+function perezIllum(alt, dnw, dhw, doy) {   // → [direct normal, diffuse horizontal] illuminance (lux)
+  if (!(dhw > 0) || alt <= 0) return [0, 0];
+  const sz = alt >= 87 ? 3 * D2R : (90 - alt) * D2R, am = 1 / (Math.cos(sz) + 0.15 * Math.pow(93.885 - sz / D2R, -1.253)), da = (doy - 1) * 2 * Math.PI / 365,
+    ecc = 1.00011 + 0.034221 * Math.cos(da) + 0.00128 * Math.sin(da) + 0.000719 * Math.cos(2 * da) + 0.000077 * Math.sin(2 * da), apwc = Math.exp(0.07 * 11 - 0.075), z3 = sz * sz * sz;
+  const D = Math.max(0.01, Math.min(0.6, dhw * am / (1367 * ecc))), E = Math.max(1, Math.min(11.9, ((dhw + dnw) / dhw + 1.041 * z3) / (1 + 1.041 * z3)));
+  let k = 0; while (k < 7 && E >= EPS_BIN[k]) k++; const f = DIFF_EFF[k], g = DIR_EFF[k];
+  return [dnw * Math.max(0, g[0] + g[1] * apwc + g[2] * Math.exp(5.73 * sz - 5) + g[3] * D), dhw * (f[0] + f[1] * apwc + f[2] * Math.cos(sz) + f[3] * Math.log(D))];
+}
+function perezParams(alt, Eb, Ed, doy) {   // → [a, b, c, d, e] for the sun at altitude alt (deg) with direct normal Eb and diffuse horizontal Ed (lux)
+  const sz = alt >= 87 ? 3 * D2R : (90 - Math.max(alt, 0)) * D2R, am = 1 / (Math.cos(sz) + 0.15 * Math.pow(93.885 - sz / D2R, -1.253)), da = (doy - 1) * 2 * Math.PI / 365,
+    ecc = 1.00011 + 0.034221 * Math.cos(da) + 0.00128 * Math.sin(da) + 0.000719 * Math.cos(2 * da) + 0.000077 * Math.sin(2 * da), apwc = Math.exp(0.07 * 11 - 0.075), z3 = sz * sz * sz;
+  const bin = (e) => { let k = 0; while (k < 7 && e >= EPS_BIN[k]) k++; return k; }, lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  let di = Ed * 1367 / 127500, bi = Eb * 1367 / 127500, D = lim(di * am / (1367 * ecc), 0.01, 0.6), E = lim(((di + bi) / Math.max(di, 1e-9) + 1.041 * z3) / (1 + 1.041 * z3), 1, 12);
+  for (let n = 0, t1 = 0.1, t2 = 0.1; n < 5 && (Math.abs(di - t1) > 10 || Math.abs(bi - t2) > 10); n++) { t1 = di; t2 = bi; const k = bin(E), f = DIFF_EFF[k], g = DIR_EFF[k];
+    di = Ed / (f[0] + f[1] * apwc + f[2] * Math.cos(sz) + f[3] * Math.log(D)); const r = Math.max(0, g[0] + g[1] * apwc + g[2] * Math.exp(5.73 * sz - 5) + g[3] * D); if (r > 0.1) bi = Eb / r;
+    D = lim(di * am / (1367 * ecc), 0.01, 0.6); E = lim(((di + bi) / Math.max(di, 1e-9) + 1.041 * z3) / (1 + 1.041 * z3), 1, 12); }
+  const k = bin(E), x = PEREZ[k], q = (i) => x[4 * i] + x[4 * i + 1] * sz + D * (x[4 * i + 2] + x[4 * i + 3] * sz); if (E > 1.065 && E < 2.8 && D < 0.2) D = 0.2;
+  if (k) return [0, 1, 2, 3, 4].map(q);
+  return [q(0), q(1), Math.exp(Math.pow(D * (x[8] + x[9] * sz), x[10])) - x[11], -Math.exp(D * (x[12] + x[13] * sz)) + x[14] + D * x[15], q(4)];
+}
+function skyLum(alt, az, Eb, Ed, out, doy = 80) {   // luminance (cd/m²) of each patch so that the sky gives Ed on the ground
+  const [a, b, c, d, e] = perezParams(alt, Eb, Ed, doy), sz = alt >= 87 ? 3 * D2R : (90 - Math.max(alt, 0)) * D2R, sx = Math.sin(sz) * Math.sin(az * D2R), sy = Math.sin(sz) * Math.cos(az * D2R), szz = Math.cos(sz);
+  let h = 0; for (let p = 0; p < NP; p++) { const P = PATCH[p], ca = Math.cos(P.alt), px = ca * Math.sin(P.az * D2R), py = ca * Math.cos(P.az * D2R), pz = Math.sin(P.alt), g = Math.acos(clamp(px * sx + py * sy + pz * szz, -1, 1)), zeta = Math.PI / 2 - P.alt;
+    out[p] = Math.max(0, (1 + a * Math.exp(b / Math.cos(zeta))) * (1 + c * Math.exp(d * g) + e * Math.cos(g) ** 2)); h += out[p] * P.om * pz; }
+  if (!(h > 1e-12)) { out.fill(1); h = 0; for (let p = 0; p < NP; p++) h += PATCH[p].om * Math.sin(PATCH[p].alt); }
+  for (let p = 0; p < NP; p++) out[p] *= Ed / h;
   return out;
 }
+// the CIE standard overcast sky giving Ed on the ground (for the daylight factor)
+function cieOvercast(out, Ed = 1) { let h = 0; for (let p = 0; p < NP; p++) { const P = PATCH[p]; out[p] = (1 + 2 * Math.sin(P.alt)) / 3; h += out[p] * P.om * Math.sin(P.alt); } for (let p = 0; p < NP; p++) out[p] *= Ed / h; return out; }
 
 // ================= what each spot sees of the sky =================
 // From the work plane, one horizontal ray per compass bearing runs through the plan. Walls of 2 m or more stop it; glass
@@ -201,21 +242,186 @@ function glassAng(c) {
 // the sun through the glass at its own angle of incidence
 const sunGlass = (sk, alt, az) => sk.sunc ? glassAng(Math.cos(alt * D2R) * sk.sunc[Math.floor(((az % 360) + 360) % 360)] / 255) : 1;
 const sunSeen = (sk, alt, az) => { const k = Math.floor(((az % 360) + 360) % 360) * 2, a = alt * 2; return sk.sun[k] !== 255 && a >= sk.sun[k] && a <= sk.sun[k + 1]; };
-// light reflected inside each room (BRE split flux), as a share of the outdoor horizontal illuminance
+// light reflected inside each room (2026-12-01). The daylight factor keeps the BRE split flux under the CIE overcast sky (its C
+// table, checked against Radiance in tests/validation/daylight_df.py). The hours of the year use the room radiosity below
+// (buildReflect); the general split flux here (Hopkinson, Petherbridge and Longmore, Daylighting, 1966; BRE IP 23/93),
+// E = (Φdown·Rfw + Φup·Rcw) / (A·(1 − Rm)) with the light that comes in through each pane in that hour, is kept for a spot whose
+// room has no radiosity and for the tests. The C table had no sun: the sunlight that lands on the floor and lights the room again
+// was left out, and the year's sDA came out 8 points low against Radiance where the sun gets in.
+// roomIRC() → per room { t: the overcast share for the daylight factor, wins: the panes to the outdoors, K, Rfw, Rcw }
+const RHO_G = 0.15;   // the ground outside, as the outside reflections of spotSky (erc)
+function paneCoef(azn, ob) {   // a vertical pane facing compass bearing azn, obstructed up to altitude ob (rad): per sky patch, the illuminance on the pane per unit luminance through the glass (cd → lux), the same for the obstruction below ob, and for the ground below the horizon
+  const cp = new Float32Array(NP); let cObs = 0, cGr = 0; const st = (a0, a1, z0, z1, f) => { const na = 6, nz = 8, da = (a1 - a0) / na, dz = (z1 - z0) / nz * D2R; let v = 0;
+    for (let ia = 0; ia < na; ia++) { const al = a0 + (ia + 0.5) * da; for (let iz = 0; iz < nz; iz++) { const z = z0 + (iz + 0.5) * (z1 - z0) / nz, c = Math.cos(al) * Math.cos((z - azn) * D2R); if (c > 0 && f(al)) v += c * glassAng(c) * Math.cos(al) * da * dz; } } return v; };
+  for (let q = 0; q < NP; q++) { const P = PATCH[q]; cp[q] = st(P.a0, P.a1, P.z0, P.z1, (al) => al >= ob); if (ob > 0 && P.a0 < ob) cObs += st(P.a0, Math.min(P.a1, ob), P.z0, P.z1, () => true); }
+  cGr = st(-Math.PI / 2, 0, azn - 90, azn + 90, () => true); return { cp, cObs, cGr };
+}
 function roomIRC() {
-  const G = GC.G, R = GC.R, N = R.nRooms, c = G.c, F = new Float64Array(N), P = new Float64Array(N), Wg = new Float64Array(N), ob = new Float64Array(N), nob = new Float64Array(N);
+  const G = GC.G, R = GC.R, N = R.nRooms, c = G.c, wins = Array.from({ length: N }, () => []), F = new Float64Array(N), P = new Float64Array(N), Wg = new Float64Array(N), ob = new Float64Array(N), nob = new Float64Array(N);
   for (let i = 0; i < R.room.length; i++) { const k = R.room[i]; if (k < 0) continue; F[k] += c * c; const x = i % G.W, y = (i / G.W) | 0; for (const j of [x ? i - 1 : -1, x < G.W - 1 ? i + 1 : -1, y ? i - G.W : -1, y < G.H - 1 ? i + G.W : -1]) if (j < 0 || R.room[j] !== k) { P[k] += c; break; } }
   const cell = (x, y) => { const cx = Math.floor(x / c), cy = Math.floor(y / c); return cx < 0 || cy < 0 || cx >= G.W || cy >= G.H ? -2 : R.out[cy * G.W + cx] ? -1 : R.room[cy * G.W + cx]; };
   for (const w of SC.walls) { if (!w.glass) continue; const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); if (L < 0.05) continue; const nx = -(w.b[1] - w.a[1]) / L, ny = (w.b[0] - w.a[0]) / L, mx = (w.a[0] + w.b[0]) / 2, my = (w.a[1] + w.b[1]) / 2;
     const s1 = cell(mx + nx * 0.35, my + ny * 0.35), s2 = cell(mx - nx * 0.35, my - ny * 0.35), area = L * Math.max(0, Math.min(HEAD, CEIL) - w.h);
     for (const [k, o, sg] of [[s1, s2, -1], [s2, s1, 1]]) { if (k < 0 || o >= 0) continue; Wg[k] += area;   // a pane between a room and the outdoors
-      const dx = nx * sg, dy = ny * sg, end = boxExit(mx, my, dx, dy, SC.bounds); let a = 0; for (const s of GC.S) { if (s.glass || s.h < 2) continue; const d = rayHit(mx + dx * 0.1, my + dy * 0.1, dx, dy, s); if (d > 0 && d < end) a = Math.max(a, Math.atan2(s.h - (w.h + HEAD) / 2, d)); } ob[k] += a * area; nob[k] += area; } }
-  const CT = [39, 35, 31, 25, 20, 14, 10, 7, 5], out = new Float32Array(N);
+      if (area > 0) { const dxo = nx * sg, dyo = ny * sg; wins[k].push({ area, azn: Math.atan2(dxo, dyo) / D2R - NORTH, oa: 0, dx: dxo, dy: dyo, a: w.a, b: w.b, sill: w.h }); }
+      const dx = nx * sg, dy = ny * sg, end = boxExit(mx, my, dx, dy, SC.bounds); let a = 0; for (const s of GC.S) { if (s.glass || s.h < 2) continue; const d = rayHit(mx + dx * 0.1, my + dy * 0.1, dx, dy, s); if (d > 0 && d < end) a = Math.max(a, Math.atan2(s.h - (w.h + HEAD) / 2, d)); } ob[k] += a * area; nob[k] += area; if (area > 0) wins[k].at(-1).oa = a; } }
+  const CT = [39, 35, 31, 25, 20, 14, 10, 7, 5], out = Array.from({ length: N }, () => ({ t: 0, wins: [] }));
   for (let k = 0; k < N; k++) { if (!Wg[k] || !F[k]) continue; const hm = (0.75 + HEAD) / 2, A = 2 * F[k] + P[k] * CEIL, Rm = (F[k] * RF + F[k] * RC + P[k] * CEIL * RW) / A;
     const Rfw = (F[k] * RF + P[k] * hm * RW) / (F[k] + P[k] * hm), Rcw = (F[k] * RC + P[k] * (CEIL - hm) * RW) / (F[k] + P[k] * (CEIL - hm)), oa = nob[k] ? ob[k] / nob[k] / D2R : 0, ci = clamp(oa / 10, 0, 8), Cc = CT[Math.floor(ci)] + (CT[Math.min(8, Math.floor(ci) + 1)] - CT[Math.floor(ci)]) * (ci - Math.floor(ci));
-    out[k] = TAU * Wg[k] / (A * (1 - Rm)) * (Cc * Rfw + 5 * Rcw) / 100; }
+    // the panes of the room: ±0.35 m either side of the wall, the outward side the one with the outdoors
+    const vx = wins[k].reduce((a, w) => a + w.dx * w.area, 0), vy = wins[k].reduce((a, w) => a + w.dy * w.area, 0);
+    out[k] = { t: TAU * Wg[k] / (A * (1 - Rm)) * (Cc * Rfw + 5 * Rcw) / 100, wins: wins[k].map((w) => ({ ...w, ...paneCoef(w.azn, Math.max(0, w.oa)) })), K: TAU / (A * (1 - Rm)), Rfw, Rcw, h: null, azn: Math.atan2(vx, vy) / D2R - NORTH }; }
   return out;
 }
+// the light reflected inside the room at one hour (lux): sun at alt/az (deg), direct normal Eb and diffuse horizontal Ed (lux),
+// sky patch luminances L
+function irFlux(ir, alt, az, Eb, Ed, L) {
+  if (!ir || !ir.wins.length || alt <= 0.5) return 0; const Eo = Ed + Eb * Math.sin(alt * D2R), Lo = RHO_G * Eo / Math.PI; let dn = 0, up = 0;
+  for (const w of ir.wins) { let e = 0; for (let q = 0; q < NP; q++) e += w.cp[q] * L[q]; e += w.cObs * obsLum(w.azn, L, alt, az, Eb, Ed);
+    const c = Math.cos(alt * D2R) * Math.cos((az - w.azn) * D2R); if (Eb > 0 && c > 0 && alt * D2R >= w.oa) e += Eb * c * glassAng(c);
+    dn += w.area * e; up += w.area * w.cGr * Lo; }
+  return ir.K * (dn * ir.Rfw + up * ir.Rcw);
+}
+function irLux(ir, i, L) { if (!ir || !ir.wins.length) return 0; if (!ir.h) ir.h = new Float32Array(8760).fill(-1); if (ir.h[i] < 0) ir.h[i] = irFlux(ir, YEAR.alt[i], YEAR.az[i], YEAR.Eb[i], YEAR.Ed[i], L); return ir.h[i]; }
+// a building opposite (2026-12-01): its face towards the window (facing bearing azn + 180) is lit by the sky in front of it,
+// the ground and the sun only when the sun is on that side; its luminance is RHO_G times that over π. It was RHO_G·Eo/π, as
+// if lit like the open ground: a face in its own shadow came out several times too bright.
+function obsLum(azn, L, alt, az, Eb, Ed) {
+  const af = (azn + 180) * D2R, Eo = Ed + Eb * Math.sin(alt * D2R); let ev = 0;
+  for (let q = 0; q < NP; q++) { const P = PATCH[q], c = Math.cos(P.alt) * Math.cos(P.az * D2R - af); if (c > 0) ev += L[q] * P.om * c; }
+  const cs = Math.cos(alt * D2R) * Math.cos(az * D2R - af); if (cs > 0) ev += Eb * cs;
+  return RHO_G * (ev + 0.5 * RHO_G * Eo) / Math.PI;
+}
+// ---- light reflected inside, by room (2026-12-01): a coarse radiosity of the floor, ceiling and walls ----
+// The split flux gives one value for the whole room; Radiance shows the reflected light falling off away from the window, so the
+// back of a deep room came out too bright and the middle too dark. Per room: floor and ceiling cells (about 60 each) and the
+// walls in four bands (below the work plane and three above it). First light per basis (145 sky patches, ground, obstruction):
+// on the floor, what a spot at floor level in each cell sees through the panes; on the walls, the rest of what comes in through
+// the panes (the light that passes over the floor), followed from the panes to the wall and the height it reaches; on the
+// ceiling, the ground's light, spread as each cell sees the panes. The inter-reflections are solved once per basis:
+// B = (I − ρF)⁻¹ ρE₀, with view factors between the elements (no shading inside the room, rows closed to 1). A spot gets
+// Σ F·B from the ceiling and walls above it (elements near it cut into pieces). The sun is put into the sky patch it is in for
+// its reflections, as Radiance's two-phase method does. Source: Cohen and Wallace, Radiosity and Realistic Image Synthesis (1993).
+const NBASIS = NP + 2;
+function segDist(w, x, y) { const ax = w.a[0], ay = w.a[1], dx = w.b[0] - ax, dy = w.b[1] - ay, L2 = dx * dx + dy * dy, t = L2 ? clamp(((x - ax) * dx + (y - ay) * dy) / L2, 0, 1) : 0; return Math.hypot(ax + t * dx - x, ay + t * dy - y); }
+function buildReflect(irc, samples) {
+  const G = GC.G, Rg = GC.R, c = G.c, N = Rg.nRooms, out = new Array(N).fill(null), byRoom = Array.from({ length: N }, () => []), cells = Array.from({ length: N }, () => []);
+  for (const sm of samples) { const k = Rg.room[sm.ci]; if (k >= 0 && irc[k] && irc[k].wins.length) byRoom[k].push(sm); }
+  for (let i = 0; i < Rg.room.length; i++) { const k = Rg.room[i]; if (k >= 0 && byRoom[k].length) cells[k].push(i); }
+  const glass = SC.walls.filter((w) => w.glass), head = Math.min(HEAD, CEIL);
+  for (let k = 0; k < N; k++) { if (!byRoom[k].length || !cells[k].length) continue; const ir = irc[k], F0 = cells[k].length * c * c, cr = Math.max(c, Math.min(2.5, Math.max(0.4, Math.sqrt(F0 / 60))));
+    const sill = ir.wins.reduce((a, w) => a + w.sill * w.area, 0) / Math.max(1e-9, ir.wins.reduce((a, w) => a + w.area, 0));
+    const fl = new Map(), wl = new Map();
+    for (const i of cells[k]) { const gx = i % G.W, gy = (i / G.W) | 0, x = (gx + 0.5) * c, y = (gy + 0.5) * c, key = Math.floor(x / cr) + ',' + Math.floor(y / cr); let e = fl.get(key); if (!e) fl.set(key, (e = { x: 0, y: 0, a: 0, s: [] })); e.x += x * c * c; e.y += y * c * c; e.a += c * c;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = gx + dx, ny = gy + dy, off = nx < 0 || ny < 0 || nx >= G.W || ny >= G.H, j = ny * G.W + nx; if (!off && Rg.room[j] === k) continue;
+        const ex = x + dx * c / 2, ey = y + dy * c / 2, wk = key + ',' + dx + ',' + dy; let w = wl.get(wk); if (!w) wl.set(wk, (w = { x: 0, y: 0, len: 0, nx: -dx, ny: -dy, gl: 0 })); w.x += ex * c; w.y += ey * c; w.len += c;
+        if (glass.some((g) => segDist(g, ex, ey) < Math.max(0.35, 2 * c))) w.gl += c; } }
+    const el = []; for (const e of fl.values()) { e.x /= e.a; e.y /= e.a; }
+    const FL = [...fl.values()]; FL.forEach((e) => el.push({ x: e.x, y: e.y, z: 0, nx: 0, ny: 0, nz: 1, A: e.a, rho: RF, kind: 0, hu: Math.sqrt(e.a) / 2, hv: Math.sqrt(e.a) / 2 })); FL.forEach((e) => el.push({ x: e.x, y: e.y, z: CEIL, nx: 0, ny: 0, nz: -1, A: e.a, rho: RC, kind: 1, hu: Math.sqrt(e.a) / 2, hv: Math.sqrt(e.a) / 2 }));
+    const ov = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+    const zw = Math.min(Math.max(WP, 0.1), CEIL - 0.3), BANDS = [[0, zw], ...[0, 1, 2].map((t) => [zw + (CEIL - zw) * t / 3, zw + (CEIL - zw) * (t + 1) / 3])];   // the walls in bands: below the work plane, and three above it
+    for (const w of wl.values()) { w.x /= w.len; w.y /= w.len; const gf = w.gl / w.len; for (const [z0, z1] of BANDS) { const g = gf * ov(z0, z1, sill, head) / (z1 - z0); el.push({ x: w.x, y: w.y, z: (z0 + z1) / 2, z0, z1, nx: w.nx, ny: w.ny, nz: 0, A: w.len * (z1 - z0), rho: RW * (1 - g) + 0.08 * g, kind: 2, g, hu: w.len / 2, hv: (z1 - z0) / 2 }); } }
+    const K = el.length, Fm = new Float64Array(K * K);
+    for (let i = 0; i < K; i++) { const a = el[i]; let sum = 0; for (let j = 0; j < K; j++) { if (i === j) continue; const b = el[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, r2 = dx * dx + dy * dy + dz * dz, r = Math.sqrt(r2); if (r < 1e-6) continue;
+        const ci = (a.nx * dx + a.ny * dy + a.nz * dz) / r, cj = -(b.nx * dx + b.ny * dy + b.nz * dz) / r; if (ci <= 0 || cj <= 0) continue; const f = ci * cj * b.A / (Math.PI * r2 + b.A); Fm[i * K + j] = f; sum += f; }
+      if (sum > 0) for (let j = 0; j < K; j++) Fm[i * K + j] /= sum; }
+    // first light on each element per basis (lux per unit luminance of the basis)
+    const E0 = new Float64Array(K * NBASIS), smp = byRoom[k];
+    // the first light on the floor: what the floor itself sees (a spot at each cell's centre, at floor level, 180 bearings), not the
+    // study's spots on the work plane, whose light lands nearer the window and which depend on the study's grid
+    const wp0 = WP; WP = 0; try { FL.forEach((e, ii) => { const ci = Math.floor(e.y / c) * G.W + Math.floor(e.x / c); if (Rg.room[ci] !== k) return; const sk = spotSky([e.x, e.y], 180, GC.S);
+      for (let q = 0; q < sk.idx.length; q++) E0[ii * NBASIS + sk.idx[q]] += sk.val[q]; E0[ii * NBASIS + NP + 1] += sk.erc; }); } finally { WP = wp0; }
+    // what comes in through the panes per unit luminance (lm): sky patches and obstruction downwards, ground upwards
+    const phi = new Float64Array(NBASIS); for (const w of ir.wins) { for (let q = 0; q < NP; q++) phi[q] += TAU * w.area * w.cp[q]; phi[NP] += TAU * w.area * w.cGr; phi[NP + 1] += TAU * w.area * w.cObs; }
+    // the light that comes in but does not land on the floor lands on the walls where its path does: rays from points on each pane
+    // (three heights between sill and head, five places along it) in the patch's directions (three bearings, two altitudes) are
+    // followed across the plan to the first wall they meet, at the height they have come down to (the floor's own share is what the floor sees, above)
+    const walls = el.map((e, i) => i).filter((i) => el[i].kind === 2 && el[i].g < 0.5);
+    const share = (w, q) => { const out = new Map(); let tot = 0; const P = q < NP ? PATCH[q] : null;
+      const alts = P ? [P.a0 + (P.a1 - P.a0) / 4, P.a0 + 3 * (P.a1 - P.a0) / 4] : [Math.max(0, w.oa) / 2], azs = P ? [0, 1, 2].map((t) => P.z0 + (P.z1 - P.z0) * (t + 0.5) / 3) : [w.azn - 30, w.azn, w.azn + 30];
+      for (let u = 0; u < 5; u++) { const px = w.a[0] + (w.b[0] - w.a[0]) * (u + 0.5) / 5, py = w.a[1] + (w.b[1] - w.a[1]) * (u + 0.5) / 5;
+        for (const az of azs) { const [sx, sy] = plDir(az), dx = -sx, dy = -sy; if (dx * w.dx + dy * w.dy >= 0) continue;
+          let best = Infinity; for (const i of walls) { const e = el[i]; if (e.z0 !== 0) continue; const tx = -e.ny, ty = e.nx, den = dx * e.nx + dy * e.ny; if (den >= -1e-9) continue;
+            const L = ((e.x - px) * e.nx + (e.y - py) * e.ny) / den; if (!(L > 0.05) || L >= best) continue; const hx = px + dx * L - e.x, hy = py + dy * L - e.y; if (Math.abs(hx * tx + hy * ty) <= e.hu + 1e-6) best = L; }
+          if (!Number.isFinite(best)) continue; const hx = px + dx * best, hy = py + dy * best;
+          for (const al of alts) for (let h = 0; h < 3; h++) { const z = w.sill + (head - w.sill) * (h + 0.5) / 3 - best * Math.tan(al); if (z < 0) continue;
+            for (const i of walls) { const e = el[i]; if (z < e.z0 || z >= e.z1 || Math.abs((hx - e.x) * e.nx + (hy - e.y) * e.ny) > 1e-3 || Math.abs((hx - e.x) * -e.ny + (hy - e.y) * e.nx) > e.hu + 1e-6) continue; out.set(i, (out.get(i) || 0) + 1); tot++; break; } } } }
+      return [[...out], tot]; };
+    for (const b of [...Array(NP).keys(), NP + 1]) { let sF = 0; FL.forEach((e, ii) => (sF += E0[ii * NBASIS + b] * e.a)); if (!(phi[b] > 0)) { FL.forEach((e, ii) => (E0[ii * NBASIS + b] = 0)); continue; }
+      if (sF >= phi[b]) { FL.forEach((e, ii) => (E0[ii * NBASIS + b] *= phi[b] / sF)); continue; }
+      const def = phi[b] - sF; let given = 0;
+      for (const w of ir.wins) { const pw = b < NP ? TAU * w.area * w.cp[b] : TAU * w.area * w.cObs, part = def * pw / phi[b]; if (!(part > 0)) continue; const [out, tot] = share(w, b);
+        if (tot > 0) for (const [i, v] of out) { E0[i * NBASIS + b] += part * (v / tot) / el[i].A; given += part * v / tot; } }
+      if (sF > 0 && given < def) FL.forEach((e, ii) => (E0[ii * NBASIS + b] *= (sF + def - given) / sF)); }
+    // the ground's light on the ceiling: as each ceiling cell sees the panes (pieces of about 0.5 m), scaled to what comes in
+    const nF = FL.length; let sC = 0; const wc = new Float64Array(nF);
+    for (const w of ir.wins) { const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), n = Math.max(1, Math.ceil(L / 0.5)), zc = (w.sill + head) / 2;
+      for (let t = 0; t < n; t++) { const px = w.a[0] + (w.b[0] - w.a[0]) * (t + 0.5) / n, py = w.a[1] + (w.b[1] - w.a[1]) * (t + 0.5) / n, dA = w.area / n;
+        for (let ii = 0; ii < nF; ii++) { const e = FL[ii], dx = px - e.x, dy = py - e.y, dz = zc - CEIL, r2 = dx * dx + dy * dy + dz * dz, r = Math.sqrt(r2), cc = -dz / r, cp = Math.abs(dx * w.dx + dy * w.dy) / r; if ((dx * w.dx + dy * w.dy) <= 0) continue; wc[ii] += cc * cp * dA / (Math.PI * r2 + dA); } } }
+    for (let ii = 0; ii < nF; ii++) sC += wc[ii] * FL[ii].a; if (sC > 0) for (let ii = 0; ii < nF; ii++) E0[(nF + ii) * NBASIS + NP] = phi[NP] * wc[ii] / sC;
+    // solve (I − ρF) B = ρE₀ for every basis (Gauss with partial pivoting)
+    const M = new Float64Array(K * K), Bm = new Float64Array(K * NBASIS);
+    for (let i = 0; i < K; i++) { for (let j = 0; j < K; j++) M[i * K + j] = (i === j ? 1 : 0) - el[i].rho * Fm[i * K + j]; for (let b = 0; b < NBASIS; b++) Bm[i * NBASIS + b] = el[i].rho * E0[i * NBASIS + b]; }
+    for (let col = 0; col < K; col++) { let pv = col, mv = Math.abs(M[col * K + col]); for (let r = col + 1; r < K; r++) { const v = Math.abs(M[r * K + col]); if (v > mv) { mv = v; pv = r; } }
+      if (pv !== col) { for (let j = 0; j < K; j++) { const t = M[col * K + j]; M[col * K + j] = M[pv * K + j]; M[pv * K + j] = t; } for (let b = 0; b < NBASIS; b++) { const t = Bm[col * NBASIS + b]; Bm[col * NBASIS + b] = Bm[pv * NBASIS + b]; Bm[pv * NBASIS + b] = t; } }
+      const d = M[col * K + col]; for (let r = 0; r < K; r++) { if (r === col) continue; const f = M[r * K + col] / d; if (!f) continue; for (let j = col; j < K; j++) M[r * K + j] -= f * M[col * K + j]; for (let b = 0; b < NBASIS; b++) Bm[r * NBASIS + b] -= f * Bm[col * NBASIS + b]; } }
+    for (let i = 0; i < K; i++) { const d = M[i * K + i]; for (let b = 0; b < NBASIS; b++) Bm[i * NBASIS + b] /= d; }
+    out[k] = { el, B: Bm, K, room: ir };
+  }
+  return out;
+}
+// the reflected light at a spot (x, y) of room k on a horizontal plane at height z, facing up: per basis
+function spotReflect(rf, x, y, z) {
+  if (!rf) return null; const { el, B, K } = rf, R = new Float32Array(NBASIS), f = new Float64Array(K); let sum = 0;
+  for (let j = 0; j < K; j++) { const b = el[j]; if (b.z <= z + 1e-3) continue; f[j] = ptView(b, x, y, z); sum += f[j]; }
+  if (!(sum > 0)) return null; for (let j = 0; j < K; j++) if (f[j]) { const w = f[j] / sum; for (let b = 0; b < NBASIS; b++) R[b] += w * B[j * NBASIS + b]; }
+  return { R, azn: rf.room.azn };
+}
+// the view factor from a point (x, y, z) facing up to an element: near it (closer than three times its size) the element is cut
+// into pieces, so a spot next to a wall does not see it as one bright point; walls are cut along and up, floor and ceiling cells
+// in x and y; the part of a wall below the point is not seen
+function ptView(b, x, y, z) {
+  const size = 2 * Math.max(b.hu || 0, b.hv || 0), dx0 = b.x - x, dy0 = b.y - y, dz0 = b.z - z, r0 = Math.hypot(dx0, dy0, dz0), m = r0 < 3 * size ? Math.min(12, Math.ceil(3 * size / Math.max(r0, 0.05))) : 1;
+  const wall = !b.nz, tx = wall ? -b.ny : 1, ty = wall ? b.nx : 0, ux = wall ? 0 : 0, uy = wall ? 0 : 1, dA = b.A / (m * m); let f = 0;
+  for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) { const s = ((i + 0.5) / m * 2 - 1) * b.hu, t = ((j + 0.5) / m * 2 - 1) * b.hv;
+    const px = b.x + tx * s + ux * t, py = b.y + ty * s + uy * t, pz = wall ? b.z + t : b.z, dx = px - x, dy = py - y, dz = pz - z; if (dz <= 0) continue;
+    const r2 = dx * dx + dy * dy + dz * dz, r = Math.sqrt(r2), cj = -(b.nx * dx + b.ny * dy + b.nz * dz) / r; if (cj <= 0) continue; f += (dz / r) * cj * dA / (Math.PI * r2 + (m > 1 ? 0 : dA)); }
+  return f;
+}
+function patchOf(alt, az) { const a = alt * D2R; for (let q = 0; q < NP; q++) { const P = PATCH[q]; if (a < P.a0 || a >= P.a1) continue; let z = ((az % 360) + 360) % 360; if (z < P.z0) z += 360; if (z >= P.z0 && z < P.z1) return q; } return NP - 1; }
+const OBSC = new Map();   // the obstruction luminance per hour and bearing, for the year (cleared with the year)
+function obsLumH(azn, L, i) { const key = i * 360 + (((Math.round(azn) % 360) + 360) % 360); let v = OBSC.get(key); if (v === undefined) { v = obsLum(azn, L, YEAR.alt[i], YEAR.az[i], YEAR.Eb[i], YEAR.Ed[i]); OBSC.set(key, v); } return v; }
+// the year's reflected light, faster (2026-12-01): per room, the spots' coefficients (n × 147) are reduced to their leading LR
+// directions (block power iteration on RᵀR); each hour then takes LR sums per room and LR per spot instead of 147 per spot
+const LR = 16;
+function lowRank(list) {   // list: the rr of one room's spots → sets rr.U (LR) and a shared room basis rr.lr = { V, vl }
+  const n = list.length, NB = NBASIS; if (n < 2 * LR) return; const M = new Float64Array(NB * NB);
+  for (const rr of list) { const R = rr.R; for (let a = 0; a < NB; a++) { const ra = R[a]; if (!ra) continue; for (let b = a; b < NB; b++) M[a * NB + b] += ra * R[b]; } }
+  for (let a = 0; a < NB; a++) for (let b = 0; b < a; b++) M[a * NB + b] = M[b * NB + a];
+  let V = Array.from({ length: LR }, (_, t) => { const v = new Float64Array(NB); for (let b = 0; b < NB; b++) v[b] = Math.sin(1 + t * 7.3 + b * 0.61 * (t + 1)); return v; });
+  for (let it = 0; it < 12; it++) { V = V.map((v) => { const w = new Float64Array(NB); for (let a = 0; a < NB; a++) { let s = 0; for (let b = 0; b < NB; b++) s += M[a * NB + b] * v[b]; w[a] = s; } return w; });
+    for (let t = 0; t < LR; t++) { const v = V[t]; for (let u = 0; u < t; u++) { let d = 0; for (let b = 0; b < NB; b++) d += v[b] * V[u][b]; for (let b = 0; b < NB; b++) v[b] -= d * V[u][b]; } let nn = 0; for (let b = 0; b < NB; b++) nn += v[b] * v[b]; nn = Math.sqrt(nn) || 1; for (let b = 0; b < NB; b++) v[b] /= nn; } }
+  const lr = { V: V.map((v) => Float32Array.from(v)), vl: new Map() };
+  for (const rr of list) { const U = new Float32Array(LR); for (let t = 0; t < LR; t++) { let s = 0; for (let b = 0; b < NB; b++) s += rr.R[b] * lr.V[t][b]; U[t] = s; } rr.U = U; rr.lr = lr; }
+}
+function basisH(rr, L, i) {   // the hour's luminance per basis: the sky patches with the sun put into its patch, the ground, the obstruction
+  const alt = YEAR.alt[i], Eb = YEAR.Eb[i], Eo = YEAR.Ed[i] + Eb * Math.sin(alt * D2R), Lb = new Float32Array(NBASIS); Lb.set(L);
+  if (Eb > 0) { if (!YEAR.sp) YEAR.sp = new Int16Array(8760).fill(-1); if (YEAR.sp[i] < 0) YEAR.sp[i] = patchOf(alt, YEAR.az[i]); const q = YEAR.sp[i]; Lb[q] += Eb / PATCH[q].om; }
+  Lb[NP] = RHO_G * Eo / Math.PI; Lb[NP + 1] = obsLumH(rr.azn, L, i); return Lb;
+}
+function refLuxH(rr, L, i) {   // refLux at hour i of the year, with the hour's sun patch and obstruction luminance kept
+  if (rr.U) { let v = rr.lr.vl.get(i); if (!v) { const Lb = basisH(rr, L, i); v = new Float32Array(LR); for (let t = 0; t < LR; t++) { const Vt = rr.lr.V[t]; let s = 0; for (let b = 0; b < NBASIS; b++) s += Vt[b] * Lb[b]; v[t] = s; } rr.lr.vl.set(i, v); }
+    let e = 0; for (let t = 0; t < LR; t++) e += rr.U[t] * v[t]; return Math.max(0, e); }
+  const R = rr.R, alt = YEAR.alt[i], Eb = YEAR.Eb[i], Eo = YEAR.Ed[i] + Eb * Math.sin(alt * D2R); let e = 0; for (let q = 0; q < NP; q++) e += R[q] * L[q];
+  if (Eb > 0) { if (!YEAR.sp) YEAR.sp = new Int16Array(8760).fill(-1); if (YEAR.sp[i] < 0) YEAR.sp[i] = patchOf(alt, YEAR.az[i]); const q = YEAR.sp[i]; e += R[q] * Eb / PATCH[q].om; }
+  return e + R[NP] * RHO_G * Eo / Math.PI + (R[NP + 1] ? R[NP + 1] * obsLumH(rr.azn, L, i) : 0);
+}
+function refLux(rr, L, alt, az, Eb, Ed) {   // the reflected light (lux) from its coefficients, at a sky L with the sun at alt/az
+  const R = rr.R, Eo = Ed + Eb * Math.sin(alt * D2R); let e = 0; for (let q = 0; q < NP; q++) e += R[q] * L[q];
+  if (Eb > 0) { const q = patchOf(alt, az); e += R[q] * Eb / PATCH[q].om; }
+  return e + R[NP] * RHO_G * Eo / Math.PI + R[NP + 1] * obsLum(rr.azn, L, alt, az, Eb, Ed);
+}
+export const _irc = { paneCoef, irFlux, obsLum, skyLum: (alt, az, Eb, Ed) => skyLum(alt, az, Eb, Ed, new Float32Array(NP)), cieOvercast: (Ed) => cieOvercast(new Float32Array(NP), Ed), setTau: (t) => { TAU = t; } };   // for the tests
 
 // ================= the year over the floor =================
 let RES = null, STOP = false;
@@ -228,36 +434,40 @@ function weatherIdentity(){if(wfWeatherRows!==EPW.rows){wfWeatherRows=EPW.rows;c
 const setKey = () => JSON.stringify([GC.key, LOC, EPW.name, weatherIdentity(), NORTH, TAU, RF, RW, RC, WP, HEAD, CEIL, OCC, BLIND]);
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const occ = (h) => h >= OCC[0] && h < OCC[1];
-function hourLux(sk, irc, L, i) {   // illuminance on the work plane at hour i (lux): sky + sun + outside reflections + inside reflections
+function hourLux(sk, irc, L, i, rr) {   // illuminance on the work plane at hour i (lux): sky + sun + outside reflections + inside reflections (rr: the spot's radiosity coefficients; without them the room's split flux)
   if (!YEAR) return [0, 0];   // the model changed while this was running
-  const Eb = YEAR.Eb[i], Ed = YEAR.Ed[i], alt = YEAR.alt[i]; if (alt <= 0.5 || Ed + Eb < 1) return [0, 0];
+  const Eb = YEAR.Eb[i], Ed = YEAR.Ed[i], alt = YEAR.alt[i], az = YEAR.az[i]; if (alt <= 0.5 || Ed + Eb < 1) return [0, 0];
   let e = 0; for (let q = 0; q < sk.idx.length; q++) e += sk.val[q] * L[sk.idx[q]];
-  const Eo = Ed + Eb * Math.sin(alt * D2R), sun = sunSeen(sk, alt, YEAR.az[i]) ? Eb * Math.sin(alt * D2R) * TAU * sunGlass(sk, alt, YEAR.az[i]) : 0;
-  return [e + sun + sk.erc * 0.15 * Eo / Math.PI + irc * Eo, sun];
+  const sun = sunSeen(sk, alt, az) ? Eb * Math.sin(alt * D2R) * TAU * sunGlass(sk, alt, az) : 0, ob = sk.erc > 0 ? sk.erc * obsLumH(rr ? rr.azn : irc ? irc.azn : 0, L, i) : 0;
+  return [e + sun + ob + (rr ? refLuxH(rr, L, i) : irLux(irc, i, L)), sun];
 }
 async function compute(spacing, nb, onProg) {
   analyse(); const runInputKey = setKey();
   analyse(); if (!YEAR) buildYear(); const G = GC.G, reg = GC.R.reg, B = SC.bounds, PW = Math.ceil(B.w / spacing), PH = Math.ceil(B.h / spacing), pts = [];
   for (let j = 0; j < PH; j++) for (let i = 0; i < PW; i++) { const x = (i + 0.5) * spacing, y = (j + 0.5) * spacing, cx = Math.floor(x / G.c), cy = Math.floor(y / G.c); if (cx >= G.W || cy >= G.H) continue; const ci = cy * G.W + cx; if (reg[ci]) pts.push({ i, j, x, y, ci }); }
   const irc = roomIRC(), Lh = new Array(8760), hours = []; for (let i = 0; i < 8760; i++) if (YEAR.alt[i] > 0.5 && YEAR.Ed[i] + YEAR.Eb[i] >= 1) { Lh[i] = Lof(i); hours.push(i); }
-  const nOcc = 365 * (OCC[1] - OCC[0]), over = new Uint32Array(8760), ov = new Float32Array(NP); skyLum(45, 180, 0, 1, ov);   // overcast sky giving 1 lux on the ground
+  const nOcc = 365 * (OCC[1] - OCC[0]), over = new Uint32Array(8760), ov = new Float32Array(NP); cieOvercast(ov);   // overcast sky giving 1 lux on the ground
   const opt2 = [[3, 21, 9], [3, 21, 15], [9, 21, 9], [9, 21, 15]].map(([m, d, h]) => { const sp = sunPos(2026, m, d, h, LOC.lat, LOC.lon, LOC.tz), cs = sp.alt > 0.5 ? clearSky(sp.alt) : { Eb: 0, Ed: 0 }; return { alt: sp.alt, az: sp.az, Eb: cs.Eb, Ed: cs.Ed, L: skyLum(Math.max(sp.alt, 0.6), sp.az, cs.Eb, Math.max(cs.Ed, 1), new Float32Array(NP)) }; });
   const ev = new Array(pts.length); let t0 = performance.now();
   const oh = hours.filter((i) => occ(i % 24)), nOh = oh.length, fl = new Uint8Array(pts.length * nOh), sunN = new Uint32Array(nOh);   // per spot and occupied hour: 1 lit open, 2 lit with blinds closed, 4 direct sun ≥ 1,000 lux
+  const sks = new Array(pts.length);   // first what each spot sees, then the reflections inside (they need the whole room), then the year
+  for (let k = 0; k < pts.length; k++) { const p = pts[k]; sks[k] = spotSky([p.x, p.y], nb, GC.S); if (performance.now() - t0 > 60) { onProg(0.3 * (k + 1) / pts.length); await tick(); t0 = performance.now(); if (STOP) return null; } }
+  const rfl = buildReflect(irc, pts.map((p, k) => ({ x: p.x, y: p.y, ci: p.ci, sk: sks[k] }))), rrs = pts.map((p) => { const rk = GC.R.room[p.ci]; return rk >= 0 ? spotReflect(rfl[rk], p.x, p.y, WP) : null; });
+  { const by = new Map(); pts.forEach((p, k) => { if (!rrs[k]) return; const rk = GC.R.room[p.ci]; if (!by.has(rk)) by.set(rk, []); by.get(rk).push(rrs[k]); }); for (const list of by.values()) lowRank(list); }
   for (let k = 0; k < pts.length; k++) {
-    const p = pts[k], sk = spotSky([p.x, p.y], nb, GC.S), rk = GC.R.room[p.ci], ir = rk >= 0 ? irc[rk] : 0; let lit = 0, sunH = 0, sum = 0, q = 0, base = k * nOh;
-    for (const i of hours) { const [e, s] = hourLux(sk, ir, Lh[i], i), h = i % 24; if (e >= 300) over[i]++; if (occ(h)) { if (e >= 300) lit++; if (s >= 1000) sunH++; sum += e; fl[base + q] = (e >= 300 ? 1 : 0) | (BLIND * (e - s) >= 300 ? 2 : 0) | (s >= 1000 ? 4 : 0); if (s >= 1000) sunN[q]++; q++; } }
-    let df = 0; for (let q = 0; q < sk.idx.length; q++) df += sk.val[q] * ov[sk.idx[q]]; df = 100 * (df + sk.erc * 0.15 / Math.PI + ir);
-    const o2 = opt2.map((o) => { if (o.alt <= 0.5) return 0; let e = 0; for (let q = 0; q < sk.idx.length; q++) e += sk.val[q] * o.L[sk.idx[q]]; const Eo = o.Ed + o.Eb * Math.sin(o.alt * D2R); return e + (sunSeen(sk, o.alt, o.az) ? o.Eb * Math.sin(o.alt * D2R) * TAU * sunGlass(sk, o.alt, o.az) : 0) + sk.erc * 0.15 * Eo / Math.PI + ir * Eo; });
+    const p = pts[k], sk = sks[k], rk = GC.R.room[p.ci], ir = rk >= 0 ? irc[rk] : null, rr = rrs[k]; let lit = 0, sunH = 0, sum = 0, q = 0, base = k * nOh;
+    for (const i of hours) { const [e, s] = hourLux(sk, ir, Lh[i], i, rr), h = i % 24; if (e >= 300) over[i]++; if (occ(h)) { if (e >= 300) lit++; if (s >= 1000) sunH++; sum += e; fl[base + q] = (e >= 300 ? 1 : 0) | (BLIND * (e - s) >= 300 ? 2 : 0) | (s >= 1000 ? 4 : 0); if (s >= 1000) sunN[q]++; q++; } }
+    let df = 0; for (let q = 0; q < sk.idx.length; q++) df += sk.val[q] * ov[sk.idx[q]]; df = 100 * (df + sk.erc * 0.15 / Math.PI + (ir ? ir.t : 0));
+    const o2 = opt2.map((o) => { if (o.alt <= 0.5) return 0; let e = 0; for (let q = 0; q < sk.idx.length; q++) e += sk.val[q] * o.L[sk.idx[q]]; return e + (sunSeen(sk, o.alt, o.az) ? o.Eb * Math.sin(o.alt * D2R) * TAU * sunGlass(sk, o.alt, o.az) : 0) + sk.erc * obsLum(rr ? rr.azn : ir ? ir.azn : 0, o.L, o.alt, o.az, o.Eb, o.Ed) + (rr ? refLux(rr, o.L, o.alt, o.az, o.Eb, o.Ed) : irFlux(ir, o.alt, o.az, o.Eb, o.Ed, o.L)); });
     const am = (o2[0] + o2[2]) / 2, pm = (o2[1] + o2[3]) / 2, inR = (v) => v >= 300 && v <= 3000;
     delete sk.lo; delete sk.hi; delete sk.dist;
-    ev[k] = { da: lit / nOcc, ase: sunH, sda: lit / nOcc >= 0.5, aseOver: sunH > 250, df, mean: sum / nOcc, o2: [am, pm], o2ok: inR(am) && inR(pm), sk, ir };
-    if (performance.now() - t0 > 60) { onProg((k + 1) / pts.length); await tick(); t0 = performance.now(); if (STOP) return null; }
+    ev[k] = { da: lit / nOcc, ase: sunH, sda: lit / nOcc >= 0.5, aseOver: sunH > 250, df, mean: sum / nOcc, o2: [am, pm], o2ok: inR(am) && inR(pm), sk, ir, rr };
+    if (performance.now() - t0 > 60) { onProg(0.3 + 0.7 * (k + 1) / pts.length); await tick(); t0 = performance.now(); if (STOP) return null; }
   }
   // the blinds: closed in the occupied hours where more than 2 % of the spots get direct sun (LM-83-12); sDA counted again with them
   const shut = new Uint8Array(nOh), lim = 0.02 * pts.length; let nShut = 0; if (BLIND > 0) for (let q = 0; q < nOh; q++) if (sunN[q] > lim) { shut[q] = 1; nShut++; }
   for (let k = 0; k < pts.length; k++) { const e = ev[k]; e.daOpen = e.da; e.sdaOpen = e.sda; if (!(BLIND > 0)) continue; let lit = 0; const base = k * nOh; for (let q = 0; q < nOh; q++) if (fl[base + q] & (shut[q] ? 2 : 1)) lit++; e.da = lit / nOcc; e.sda = e.da >= 0.5; }
-  return { key: runInputKey, spacing, nb, PW, PH, pts, ev, over, irc, img: null, blinds: { t: BLIND, shutHours: nShut, occHours: nOh } };
+  return { key: runInputKey, spacing, nb, PW, PH, pts, ev, over, irc: Float32Array.from(irc, (r) => r.t), img: null, blinds: { t: BLIND, shutHours: nShut, occHours: nOh } };
 }
 function summary() {
   if (!RES) return null; const R = GC.R, nR = R.nRooms, rooms = Array.from({ length: nR }, (_, k) => ({ k, n: 0, sda: 0, ase: 0, o2: 0, df: 0, x: 0, y: 0, out: false }));
@@ -269,7 +479,7 @@ function summary() {
   return { rooms: rooms.filter((r) => r.n), sda, sdaOpen: f(t.sdaOpen), blinds: RES.blinds || null, ase, o2, df: f(t.df), area: t.n * RES.spacing * RES.spacing };
 }
 function roomAt(p) { const G = GC.G, cx = Math.floor(p[0] / G.c), cy = Math.floor(p[1] / G.c); if (cx < 0 || cy < 0 || cx >= G.W || cy >= G.H) return -1; return GC.R.room[cy * G.W + cx]; }
-function luxAt(e, i) { if (!YEAR) buildYear(); if (YEAR.alt[i] <= 0.5) return 0; const L = Lof(i); return hourLux(e.sk, e.ir, L, i)[0]; }
+function luxAt(e, i) { if (!YEAR) buildYear(); if (YEAR.alt[i] <= 0.5) return 0; const L = Lof(i); return hourLux(e.sk, e.ir, L, i, e.rr)[0]; }
 // the illuminance at one hour of the project weather on every spot of the last run (2026-11-14), from the coefficients it kept: a frame
 // of the daylight played through the day and the year. m 1–12, d 1–31, h 0–23 (local standard time, the EPW's hour)
 export function luxFrame(m, d, h, res = RES) { if (!res || !res.ev) return null; const MD = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; let doy = d - 1; for (let k = 0; k < m - 1; k++) doy += MD[k]; const i = Math.max(0, Math.min(8759, doy * 24 + h));
@@ -282,7 +492,7 @@ export const LEVELS = {
 const RATEK = 'pc-day-rate', rate = () => { try { return +localStorage.getItem(RATEK) || 3e-7; } catch (e) { return 3e-7; } };
 // the project weather as the page read an EPW file: illuminance (lux), or irradiance × luminous efficacy where it is missing
 export function epwRows(text) { const lines = String(text || '').split(/\r?\n/), rows = [];
-  for (let i = 8; i < lines.length; i++) { const c = lines[i].split(','); if (c.length < 19) continue; const dni = +c[17], dhi = +c[18], dnr = +c[14], dhr = +c[15]; rows.push({ dni: dni > 0 && dni < 999990 ? dni : dnr > 0 ? dnr * 93 : 0, dhi: dhi > 0 && dhi < 999990 ? dhi : dhr > 0 ? dhr * 120 : 0 }); }
+  for (let i = 8; i < lines.length; i++) { const c = lines[i].split(','); if (c.length < 19) continue; const dni = +c[17], dhi = +c[18], dnr = +c[14], dhr = +c[15]; rows.push({ dni: dni > 0 && dni < 999990 ? dni : dnr > 0 ? dnr * 93 : 0, dhi: dhi > 0 && dhi < 999990 ? dhi : dhr > 0 ? dhr * 120 : 0, dnw: dnr >= 0 && dnr < 9999 ? dnr : NaN, dhw: dhr >= 0 && dhr < 9999 ? dhr : NaN }); }
   return rows.length >= 8760 ? rows.slice(0, 8760) : null; }
 // the scene is copied again whenever any wall or piece changes (2026-11-30): it was keyed on the counts only, so a moved wall or
 // piece of furniture with the same counts was analysed where it used to be
@@ -298,11 +508,15 @@ export function stop() { STOP = true; }
 // lux), mean (lux) } or null outside the rooms]. Each point is a horizontal sensor at its height (the work plane moved to z).
 export async function section(sc, o, pts, onProg = () => {}) { STOP = false; setup(sc, o); analyse(); if (!YEAR) buildYear(); const nb = o.nb || 180, irc = roomIRC(), G = GC.G, reg = GC.R.reg, wp0 = WP;
   const Lh = new Array(8760), hours = []; for (let i = 0; i < 8760; i++) if (YEAR.alt[i] > 0.5 && YEAR.Ed[i] + YEAR.Eb[i] >= 1) { Lh[i] = Lof(i); hours.push(i); }
-  const nOcc = 365 * (OCC[1] - OCC[0]), ov = new Float32Array(NP); skyLum(45, 180, 0, 1, ov); const out = new Array(pts.length).fill(null); let t0 = performance.now();
+  const nOcc = 365 * (OCC[1] - OCC[0]), ov = new Float32Array(NP); cieOvercast(ov); const out = new Array(pts.length).fill(null); let t0 = performance.now();
+  // the reflections inside the rooms the section crosses: the room's floor sampled every 0.5 m at the work plane, as the floor study
+  const rooms = new Set(); for (const p of pts) { const cx = Math.floor(p.x / G.c), cy = Math.floor(p.y / G.c); if (cx >= 0 && cy >= 0 && cx < G.W && cy < G.H && reg[cy * G.W + cx] && GC.R.room[cy * G.W + cx] >= 0) rooms.add(GC.R.room[cy * G.W + cx]); }
+  const smp = [], B = SC.bounds; for (let y = 0.25; y < B.h; y += 0.5) for (let x = 0.25; x < B.w; x += 0.5) { const cx = Math.floor(x / G.c), cy = Math.floor(y / G.c); if (cx >= G.W || cy >= G.H) continue; const ci = cy * G.W + cx; if (reg[ci] && rooms.has(GC.R.room[ci])) smp.push({ x, y, ci, sk: spotSky([x, y], nb, GC.S) }); }
+  const rfl = buildReflect(irc, smp);
   try { for (let k = 0; k < pts.length; k++) { const p = pts[k], cx = Math.floor(p.x / G.c), cy = Math.floor(p.y / G.c); if (cx < 0 || cy < 0 || cx >= G.W || cy >= G.H) continue; const ci = cy * G.W + cx; if (!reg[ci]) continue;
-      WP = p.z; const sk = spotSky([p.x, p.y], nb, GC.S), rk = GC.R.room[ci], ir = rk >= 0 ? irc[rk] : 0; let lit = 0, sum = 0;
-      for (const i of hours) { const h = i % 24; if (!occ(h)) continue; const [e] = hourLux(sk, ir, Lh[i], i); if (e >= 300) lit++; sum += e; }
-      let df = 0; for (let q = 0; q < sk.idx.length; q++) df += sk.val[q] * ov[sk.idx[q]]; df = 100 * (df + sk.erc * 0.15 / Math.PI + ir);
+      WP = p.z; const sk = spotSky([p.x, p.y], nb, GC.S), rk = GC.R.room[ci], ir = rk >= 0 ? irc[rk] : null, rr = rk >= 0 ? spotReflect(rfl[rk], p.x, p.y, p.z) : null; let lit = 0, sum = 0;
+      for (const i of hours) { const h = i % 24; if (!occ(h)) continue; const [e] = hourLux(sk, ir, Lh[i], i, rr); if (e >= 300) lit++; sum += e; }
+      let df = 0; for (let q = 0; q < sk.idx.length; q++) df += sk.val[q] * ov[sk.idx[q]]; df = 100 * (df + sk.erc * 0.15 / Math.PI + (ir ? ir.t : 0));
       out[k] = { df, da: lit / nOcc, mean: sum / nOcc };
       if (performance.now() - t0 > 60) { onProg((k + 1) / pts.length); await tick(); t0 = performance.now(); if (STOP) throw Error('Stopped.'); } } }
   finally { WP = wp0; }

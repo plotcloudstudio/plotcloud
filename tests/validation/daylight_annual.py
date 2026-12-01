@@ -30,12 +30,13 @@ the hours whose midpoint is in [08:00, 18:00): 10 a day, 3,650 a year.
 Needs pyradiance (with its Radiance binaries) and node; about 5 minutes on 4 cores. EPW: argument 1, or $DAYLIGHT_EPW, or
 ~/.cache/simusite/toronto_bishop_tmyx_2007-2021.epw, downloaded from climate.onebuilding.org when missing (Toronto, Billy
 Bishop City Airport, TMYx 2007-2021). The EPW is not committed."""
-import json, os, subprocess, sys, tempfile, pathlib, math, urllib.request, io, zipfile
+import json, os, subprocess, sys, tempfile, pathlib, math, urllib.request, io, zipfile, hashlib
 import numpy as np, pyradiance
 HERE = pathlib.Path(__file__).parent
 BIN = pathlib.Path(pyradiance.__file__).parent / 'bin'
 env = dict(os.environ, PATH=f"{BIN}:{os.environ['PATH']}", RAYPATH=str(pathlib.Path(pyradiance.__file__).parent / 'lib'))
 DEFAULT_EPW = pathlib.Path.home() / '.cache/simusite/toronto_bishop_tmyx_2007-2021.epw'
+CACHE = pathlib.Path(os.environ.get('DAYLIGHT_RADCACHE', pathlib.Path.home() / '.cache/simusite/radiance'))   # the Radiance results per case
 EPW_URL = 'https://climate.onebuilding.org/WMO_Region_4_North_and_Central_America/CAN_Canada/ON_Ontario/CAN_ON_Bishop-Toronto.City.AP.712650_TMYx.2007-2021.zip'
 OCC = [8, 18]
 TOL_SDA, TOL_ASE = 5.0, 5.0     # points of percent of the floor, fixed before running
@@ -101,8 +102,9 @@ def radiance(R, pts, wea, d):
     open(f'{d}/sky.rad', 'w').write(SKY_RECEIVER)
     for key, black in [('room', False), ('black', True)]: open(f'{d}/{key}.rad', 'w').write(scene(R, black))
     dcm = lambda key, ab, ad, lw: read_mtx(run(['rfluxmtx', '-I+', '-faa', '-y', str(len(pts)), '-ab', str(ab), '-ad', str(ad), '-lw', str(lw), '-n', str(os.cpu_count() or 1), '-', f'{d}/sky.rad', f'{d}/{key}.rad'], input=rays).stdout)  # (points, 146, 3)
-    S_tot = read_mtx(run(['gendaymtx', '-m', '1', '-g', '0.15', '0.15', '0.15', '-O0', wea]).stdout)            # (146, 8760, 3)
-    S_sun = read_mtx(run(['gendaymtx', '-m', '1', '-d', '-g', '0', '0', '0', '-O0', '-D', f'{d}/suns.rad', '-M', f'{d}/suns.mod', wea]).stdout)
+    rot = ['-r', str(R['rot'])] if R.get('rot') else []                           # the sky turned about the zenith (the room's window then faces another way)
+    S_tot = read_mtx(run(['gendaymtx', '-m', '1', *rot, '-g', '0.15', '0.15', '0.15', '-O0', wea]).stdout)            # (146, 8760, 3)
+    S_sun = read_mtx(run(['gendaymtx', '-m', '1', *rot, '-d', '-g', '0', '0', '0', '-O0', '-D', f'{d}/suns.rad', '-M', f'{d}/suns.mod', wea]).stdout)
     mods = open(f'{d}/suns.mod').read().split()
     open(f'{d}/sun.oct', 'wb').write(run(['oconv', f'{d}/suns.rad', f'{d}/black.rad']).stdout)
     o = run(['rcontrib', '-I+', '-faa', '-h', '-V+', '-ab', '0', '-lw', '1e-6', '-dj', '0', '-ds', '0', '-dc', '1', '-dt', '0', '-n', str(os.cpu_count() or 1), '-M', f'{d}/suns.mod', f'{d}/sun.oct'], input=rays).stdout
@@ -130,7 +132,15 @@ def main():
     # diagnostic hours: the sunniest occupied winter hour (Dec/Jan, by direct normal), the sunniest June hour, the brightest overcast hour
     doy = np.arange(8760) // 24; win = occ & ((doy < 31) | (doy >= 334)); jun = occ & (doy >= 151) & (doy < 181); ovc = occ & (np.nan_to_num(dni_epw) == 0)
     diag = {'clear winter': int(np.nanargmax(np.where(win, dni_epw, -1))), 'clear June': int(np.nanargmax(np.where(jun, dni_epw, -1))), 'overcast': int(np.nanargmax(np.where(ovc, dhi_epw, -1)))}
-    CASES = [('room, open view', {}), ('room, building 10 m opposite, 8 m high', {'opposite': {'d': 10.0, 'h': 8.0}})]
+    # the third case (2026-12-01), added with the hourly split flux to check it on a room it was not developed on: the window
+    # faces west (Radiance: the sky turned 90 degrees anticlockwise about the zenith, so the south-facing pane sees the west sky;
+    # the engine: plan north turned -90 degrees); its ASE agreeing is the check that both turned the same way
+    CASES = [('room, open view', {}), ('room, building 10 m opposite, 8 m high', {'opposite': {'d': 10.0, 'h': 8.0}}), ('room facing west, open view', {'rot': 90, 'north': -90}),
+             # the fourth (2026-12-01), set as a hold-out after the method was settled on the first three. Its first run (sDA +5.8, the back
+             # of the room too bright) was seen before the last changes (the floor's own first light, walls in four bands, the light over
+             # the work plane traced to the walls it reaches, view factors cut up near the spot), made for the grid dependence found then,
+             # so it is no longer a clean hold-out
+             ('room facing north, darker walls (0.3), wider window', {'rot': 180, 'north': 180, 'rw': 0.3, 'win': [0.5, 4.5], 'sill': 0.8, 'head': 2.3})]
     report, ok = [], True
     with tempfile.TemporaryDirectory() as d:
         run(['epw2wea', str(epw), f'{d}/w.wea']); wea = f'{d}/w.wea'
@@ -139,7 +149,12 @@ def main():
             args = dict(room=R, epw=str(epw), loc=dict(name=loc['name'], lat=loc['lat'], lon=loc['lon'], tz=loc['tz']), occ=OCC, spacing=0.5, bearings=720, hours=list(diag.values()))
             eng = json.loads(subprocess.run(['node', str(HERE / 'daylight_annual_engine.cjs'), json.dumps(args)], capture_output=True, text=True, check=True).stdout)
             pts = [(p['x'], p['y']) for p in eng['points']]
-            Es, E_sun, dni_rad, dhi_rad = radiance(R, pts, wea, d)
+            ck = CACHE / (hashlib.sha1(json.dumps([R, pts, SETTINGS, str(epw)], sort_keys=True).encode()).hexdigest()[:16] + '.npz')
+            if ck.exists():                                                   # the reference does not change with the engine: kept between runs
+                z = np.load(ck); Es = {k[2:]: z[k] for k in z.files if k.startswith('E:')}; E_sun, dni_rad, dhi_rad = z['sun'], z['dni'], z['dhi']
+            else:
+                Es, E_sun, dni_rad, dhi_rad = radiance(R, pts, wea, d); CACHE.mkdir(parents=True, exist_ok=True)
+                np.savez_compressed(ck, sun=E_sun, dni=dni_rad, dhi=dhi_rad, **{'E:' + k: v for k, v in Es.items()})
             da_e = np.array([p['da'] for p in eng['points']]); ase_h_e = np.array([p['ase_hours'] for p in eng['points']])
             sda_e, ase_e = 100 * (da_e >= 0.5).mean(), 100 * (ase_h_e > 250).mean()
             ase_h_r = (E_sun[:, occ] >= 1000).sum(1); ase_r = 100 * (ase_h_r > 250).mean()

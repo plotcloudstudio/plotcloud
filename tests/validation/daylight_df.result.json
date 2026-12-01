@@ -37,7 +37,7 @@
      ],
      "sky_through_glass": {
       "engine": 14.728,
-      "radiance": 14.756,
+      "radiance": 14.751,
       "error_pct": -0.2,
       "passed": true
      },
@@ -50,10 +50,10 @@
      },
      "reflected": {
       "engine": 0.628,
-      "radiance": 0.518
+      "radiance": 0.523
      },
      "references": {
-      "radiance_open": 29.587,
+      "radiance_open": 29.57,
       "integral_open": 29.561,
       "agree": true
      }
@@ -66,23 +66,23 @@
      ],
      "sky_through_glass": {
       "engine": 4.457,
-      "radiance": 4.469,
-      "error_pct": -0.3,
+      "radiance": 4.438,
+      "error_pct": 0.4,
       "passed": true
      },
      "df": {
       "engine": 5.085,
-      "radiance": 5.062,
-      "error_points": 0.023,
-      "error_pct": 0.5,
+      "radiance": 5.067,
+      "error_points": 0.018,
+      "error_pct": 0.3,
       "passed": true
      },
      "reflected": {
       "engine": 0.628,
-      "radiance": 0.593
+      "radiance": 0.63
      },
      "references": {
-      "radiance_open": 7.806,
+      "radiance_open": 7.794,
       "integral_open": 7.819,
       "agree": true
      }
@@ -95,23 +95,23 @@
      ],
      "sky_through_glass": {
       "engine": 1.417,
-      "radiance": 1.412,
-      "error_pct": 0.4,
+      "radiance": 1.418,
+      "error_pct": -0.0,
       "passed": true
      },
      "df": {
       "engine": 2.046,
-      "radiance": 1.969,
-      "error_points": 0.076,
-      "error_pct": 3.9,
+      "radiance": 1.965,
+      "error_points": 0.08,
+      "error_pct": 4.1,
       "passed": true
      },
      "reflected": {
       "engine": 0.628,
-      "radiance": 0.557
+      "radiance": 0.547
      },
      "references": {
-      "radiance_open": 2.406,
+      "radiance_open": 2.397,
       "integral_open": 2.422,
       "agree": true
      }
@@ -124,23 +124,23 @@
      ],
      "sky_through_glass": {
       "engine": 0.571,
-      "radiance": 0.56,
-      "error_pct": 2.0,
+      "radiance": 0.561,
+      "error_pct": 1.8,
       "passed": true
      },
      "df": {
       "engine": 1.2,
-      "radiance": 1.036,
-      "error_points": 0.164,
-      "error_pct": 15.8,
+      "radiance": 1.007,
+      "error_points": 0.193,
+      "error_pct": 19.1,
       "passed": true
      },
      "reflected": {
       "engine": 0.628,
-      "radiance": 0.476
+      "radiance": 0.446
      },
      "references": {
-      "radiance_open": 0.95,
+      "radiance_open": 0.942,
       "integral_open": 0.961,
       "agree": true
      }
@@ -153,23 +153,23 @@
      ],
      "sky_through_glass": {
       "engine": 0.274,
-      "radiance": 0.268,
-      "error_pct": 2.2,
+      "radiance": 0.265,
+      "error_pct": 3.4,
       "passed": true
      },
      "df": {
       "engine": 0.903,
-      "radiance": 0.67,
-      "error_points": 0.233,
-      "error_pct": 34.7,
+      "radiance": 0.666,
+      "error_points": 0.236,
+      "error_pct": 35.5,
       "passed": true
      },
      "reflected": {
       "engine": 0.628,
-      "radiance": 0.402
+      "radiance": 0.401
      },
      "references": {
-      "radiance_open": 0.45,
+      "radiance_open": 0.447,
       "integral_open": 0.46,
       "agree": true
      }
@@ -182,23 +182,23 @@
      ],
      "sky_through_glass": {
       "engine": 0.147,
-      "radiance": 0.142,
-      "error_pct": 3.8,
+      "radiance": 0.144,
+      "error_pct": 2.5,
       "passed": true
      },
      "df": {
       "engine": 0.776,
-      "radiance": 0.54,
-      "error_points": 0.236,
-      "error_pct": 43.7,
+      "radiance": 0.506,
+      "error_points": 0.269,
+      "error_pct": 53.1,
       "passed": true
      },
      "reflected": {
       "engine": 0.628,
-      "radiance": 0.398
+      "radiance": 0.363
      },
      "references": {
-      "radiance_open": 0.239,
+      "radiance_open": 0.24,
       "integral_open": 0.251,
       "agree": true
      }
@@ -241,23 +241,23 @@
      ],
      "sky_through_glass": {
       "engine": 11.645,
-      "radiance": 11.695,
-      "error_pct": -0.4,
+      "radiance": 11.654,
+      "error_pct": -0.1,
       "passed": true
      },
      "df": {
       "engine": 12.726,
-      "radiance": 12.284,
-      "error_points": 0.442,
-      "error_pct": 3.6,
+      "radiance": 12.322,
+      "error_points": 0.404,
+      "error_pct": 3.3,
       "passed": true
      },
      "reflected": {
       "engine": 1.081,
-      "radiance": 0.589
+      "radiance": 0.668
      },
      "references": {
-      "radiance_open": 24.035,
+      "radiance_open": 24.028,
       "integral_open": 23.996,
       "agree": true
      }
@@ -270,23 +270,23 @@
      ],
      "sky_through_glass": {
       "engine": 1.948,
-      "radiance": 1.97,
-      "error_pct": -1.1,
+      "radiance": 1.962,
+      "error_pct": -0.7,
       "passed": true
      },
      "df": {
       "engine": 2.918,
-      "radiance": 2.64,
-      "error_points": 0.278,
-      "error_pct": 10.5,
+      "radiance": 2.608,
+      "error_points": 0.31,
+      "error_pct": 11.9,
       "passed": true
      },
      "reflected": {
       "engine": 0.97,
-      "radiance": 0.67
+      "radiance": 0.646
      },
      "references": {
-      "radiance_open": 3.5,
+      "radiance_open": 3.487,
       "integral_open": 3.481,
       "agree": true
      }
@@ -298,21 +298,21 @@
       2.45
      ],
      "sky_through_glass": {
-      "engine": 0.0,
+      "engine": -0.0,
       "radiance": 0.0,
       "error_pct": null,
       "passed": true
      },
      "df": {
       "engine": 0.741,
-      "radiance": 0.522,
-      "error_points": 0.219,
-      "error_pct": 42.0,
+      "radiance": 0.506,
+      "error_points": 0.235,
+      "error_pct": 46.5,
       "passed": true
      },
      "reflected": {
       "engine": 0.741,
-      "radiance": 0.522
+      "radiance": 0.506
      },
      "references": {
       "radiance_open": 0.0,
@@ -334,14 +334,14 @@
      },
      "df": {
       "engine": 0.562,
-      "radiance": 0.331,
-      "error_points": 0.231,
-      "error_pct": 69.7,
+      "radiance": 0.347,
+      "error_points": 0.215,
+      "error_pct": 62.0,
       "passed": true
      },
      "reflected": {
       "engine": 0.562,
-      "radiance": 0.331
+      "radiance": 0.347
      },
      "references": {
       "radiance_open": 0.0,
@@ -363,14 +363,14 @@
      },
      "df": {
       "engine": 0.494,
-      "radiance": 0.243,
-      "error_points": 0.251,
-      "error_pct": 103.2,
+      "radiance": 0.248,
+      "error_points": 0.246,
+      "error_pct": 99.0,
       "passed": true
      },
      "reflected": {
       "engine": 0.494,
-      "radiance": 0.243
+      "radiance": 0.248
      },
      "references": {
       "radiance_open": 0.0,
@@ -385,21 +385,21 @@
       5.45
      ],
      "sky_through_glass": {
-      "engine": 0,
+      "engine": 0.0,
       "radiance": 0.0,
       "error_pct": null,
       "passed": true
      },
      "df": {
       "engine": 0.465,
-      "radiance": 0.181,
-      "error_points": 0.283,
-      "error_pct": 156.4,
+      "radiance": 0.183,
+      "error_points": 0.282,
+      "error_pct": 153.7,
       "passed": true
      },
      "reflected": {
       "engine": 0.465,
-      "radiance": 0.181
+      "radiance": 0.183
      },
      "references": {
       "radiance_open": 0.0,

@@ -87,19 +87,23 @@ Clear glass now transmits by angle of incidence (Fresnel reflection at both face
 
 After the change every point is within the tolerances: **passed** (before it, the points nearest the window failed in both cases). What remains is one-sided: the reflected part reads **high**, by 0.13–0.29 points at the back of the room.
 
-**Annual sDA and ASE (`daylight_annual.py`, 2026-11-30).** Same room, window south, Toronto TMYx weather, 120 points on a 0.5 m
-grid, 08:00–18:00, no blinds, against Radiance two-phase daylight coefficients with exact suns (the Honeybee-Radiance annual
-recipe; reference -ab 12 -ad 150000). Tolerance fixed in advance: room sDA and ASE within ±5 points.
+**Annual sDA and ASE (`daylight_annual.py`, 2026-11-30, revised 2026-12-01).** Same room (window south; from 2026-12-01 also
+west, and north with walls of 0.3 and a 4 m window), Toronto TMYx weather, 120 points on a 0.5 m grid, 08:00–18:00, no blinds,
+against Radiance two-phase daylight coefficients with exact suns (the Honeybee-Radiance annual recipe; reference -ab 12 -ad
+150000). Tolerance fixed in advance: room sDA and ASE within ±5 points. Engine before → after the changes of 2026-12-01 (Perez
+all-weather sky and luminous efficacy as gendaymtx, a radiosity of each room for the reflections inside, the obstruction lit as it
+faces).
 
-| Case | sDA engine / Radiance | ASE engine / Radiance | Mean abs. ΔDA per point (max) | Result |
+| Case | sDA engine (before → after) / Radiance | ASE engine / Radiance | Mean abs. ΔDA per point, before → after (max) | Result |
 |---|---|---|---|---|
-| Open view | 78.3 / 86.7 % (−8.3) | 37.5 / 36.7 % (+0.8) | 6.4 (16.0) points | **sDA fails**, ASE passes |
-| Building 10 m opposite, 8 m high | 31.7 / 30.8 % (+0.8) | 17.5 / 16.7 % (+0.8) | 10.9 (20.3) points | passed |
+| Open view, window south | 78.3 → 80.0 / 86.7 % (-6.7) | 35.0 / 36.7 % (-1.7) | 6.4 → 1.4 (9.2) points | **sDA fails**, ASE passes |
+| Building 10 m opposite, 8 m high | 31.7 → 30.0 / 30.8 % (-0.8) | 17.5 / 16.7 % (+0.8) | 10.9 → 1.0 (5.8) points | passed |
+| Window west, open view | 78.3 → 65.8 / 64.2 % (+1.7) | 30.0 / 30.0 % (+0.0) | 7.2 → 1.4 (9.5) points | passed |
+| Window north, walls 0.3, 4 m window | 83.3 → 65.0 / 64.2 % (+0.8) | 0.0 / 0.0 % (+0.0) | 14.6 → 1.0 (11.0) points | passed |
 
-ASE (direct sun) matches. sDA is low in the sunny open room and the back of the obstructed room is too bright: the split-flux
-reflected light follows the outdoor horizontal illuminance, not the light that comes through the window (a winter sun patch is
-under-counted, the June sky over-counted), and the CIE overcast distribution under-counts bright overcast hours at a vertical
-window. Details: `mvp/research/reports/daylight.md`.
+ASE (direct sun) matches in all four. The daylight autonomy per point is now 1.0–1.4 points off on average (6.4–14.6 before).
+sDA fails in the open south room: its points are 0.7 points low on average, but many sit near the 50 % line. The north room was
+set as a hold-out but was seen once before the last changes, so it is not a clean one. Details: `mvp/research/reports/daylight.md`.
 
 ## 4. Sun preview in Plan Studio (`tests/mvp-massing.cjs`, part 3)
 

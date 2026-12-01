@@ -13,7 +13,7 @@ const A = JSON.parse(process.argv[2]), R = A.room;
   const wall = (a, b, h, glass = false) => ({ a: [a[0] + ox, a[1] + oy], b: [b[0] + ox, b[1] + oy], h, glass });
   const oy2 = R.opposite ? R.opposite.d + 1 : 0, scene = { name: 'validation room', bounds: { w: W + 2 * ox, h: Dp + 2 + oy2 }, walls: [wall([0, 0], [w0, 0], R.ceil), wall([w0, 0], [w1, 0], R.sill, true), wall([w1, 0], [W, 0], R.ceil), wall([W, 0], [W, Dp], R.ceil), wall([W, Dp], [0, Dp], R.ceil), wall([0, Dp], [0, 0], R.ceil), ...(R.opposite ? [wall([-20, -R.opposite.d], [W + 20, -R.opposite.d], R.opposite.h)] : [])], furn: [] };
   const epw = fs.readFileSync(A.epw, 'utf8');
-  const base = { head: R.head, ceil: R.ceil, wp: R.wp, tau: R.tau, rf: R.rf, rw: R.rw, rc: R.rc, north: 0, blind: 0, occ: A.occ, loc: A.loc, epw, epwName: path.basename(A.epw) };
+  const base = { head: R.head, ceil: R.ceil, wp: R.wp, tau: R.tau, rf: R.rf, rw: R.rw, rc: R.rc, north: R.north || 0, blind: 0, occ: A.occ, loc: A.loc, epw, epwName: path.basename(A.epw) };
   const inRoom = (q) => q.x > ox && q.x < ox + W && q.y > oy && q.y < oy + Dp;
   const pick = (res) => res.pts.map((q, k) => [q, res.ev[k]]).filter(([q]) => inRoom(q));
   const agg = (pp) => ({ n: pp.length, sdaOpen: pp.filter(([, e]) => e.daOpen >= 0.5).length / pp.length, ase: pp.filter(([, e]) => e.ase > 250).length / pp.length });
