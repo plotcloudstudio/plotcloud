@@ -1,37 +1,36 @@
 const assert=require('node:assert/strict'),{chromium}=require('playwright');
 const base=process.env.TEST_BASE||'http://127.0.0.1:8765';
-const reveal=require('./reveal-simulation-control.cjs');
+// 2026-12-01: Sun hours and Daylight run in the Workspace (b711c40, f1f206c). The old study pages' #pilotCharts canvas list, its
+// paging and its high-DPI bitmap checks went with them. Each Workspace result has one chart in its study card (an SVG histogram,
+// sp-hist); the chart pictures for reports come from figure sets (covered by workspace-figsets and workspace-export-list).
+// This checks that the chart is drawn from the real result and stays inside the card at common desktop sizes, and that the
+// Daylight map switch (formerly the chart hit test on #cCrit) still changes what is shown.
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--enable-unsafe-swiftshader']});
  try{
   const p=await browser.newPage({viewport:{width:1500,height:1000},deviceScaleFactor:2}),errors=[];
   p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'/mvp/');await p.waitForFunction(()=>document.querySelector('#app h1'));
-  await p.evaluate(async()=>{const S=await import('./js/store.js');S.reset();localStorage.setItem('pc-mvp-current',S.projects()[0].id);});
+  const pid=await p.evaluate(async()=>{const S=await import('./js/store.js');S.reset();const id=S.projects()[0].id;localStorage.setItem('pc-mvp-current',id);return id;});
+  await p.goto(base+'/mvp/#/workspace/'+pid);await p.waitForFunction(()=>window.__ws2?.inst.persp.ready&&window.__ws2?.inst.plan.ready,null,{timeout:180000});
+  await p.evaluate(()=>document.querySelector('.pc-start .x')?.click());
   for(const id of ['sunhours','daylight']){
-   await p.goto(base+'/mvp/#/simulations/'+id);await p.locator('#eng[data-emb="'+id+'"][data-pc-settings-ready="true"]').waitFor();const f=p.frameLocator('#eng');
-   if(id==='sunhours'){
-    await f.locator('#pilotAdvanced').evaluate(e=>e.open=true);await f.locator('#lvlSeg [data-l=custom]').click();await f.locator('#grid').selectOption('4');await f.locator('#step').selectOption('30');await f.locator('#pilotAdvanced').evaluate(e=>e.open=false);
-   }
-   if(id==='daylight'){await reveal(f,'#lvSeg [data-l=draft]');await f.locator('#lvSeg [data-l=draft]').click();if(await f.locator('#lvStart').isVisible())await f.locator('#lvStart').click();}else{await reveal(f,'#run:not([disabled])');await f.locator('#run:not([disabled])').click();await require('./confirm-solar-inputs.cjs')(f);}
-   await p.waitForFunction(id=>{const w=document.querySelector('#eng').contentWindow;return id==='sunhours'?w.__sun.S.lastR&&!w.__sun.S.busy:w.__pcAnalysisState?.().ready;},id,{timeout:90000});
-   await f.locator('#panelR [role=tab]').getByText('Charts',{exact:true}).click();
-   for(const theme of ['light']){
+   await p.evaluate(id=>window.__wsStudy.open(id),id);await p.locator('.sp-studycard [data-st=run]').waitFor();
+   await p.click('.sp-studycard [data-st=run]');await p.waitForFunction(()=>{const s=window.__wsStudy.state();return !s.busy&&(s.res||s.err);},null,{timeout:300000});
+   assert.equal(await p.evaluate(()=>window.__wsStudy.state().err),'',id);
    for(const [width,height]of [[1280,720],[1366,768],[1920,1080]]){
     await p.setViewportSize({width,height});await p.waitForTimeout(400);
-    const layout=await f.locator('#pilotCharts').evaluate(el=>{
-     const v=el.closest('.pc-fit-window').getBoundingClientRect();return{height:v.height,charts:[...el.querySelectorAll('canvas')].map(c=>{const r=c.getBoundingClientRect();return{id:c.id,top:r.top-v.top,bottom:r.bottom-v.top,height:r.height,bitmap:c.height,dpr:devicePixelRatio,css:parseFloat(c.style.height),painted:c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((n,i)=>i%4===3&&n>0)};})};
-    });
-    console.log(id,theme,width,height,JSON.stringify(layout));
-    await p.screenshot({path:require('os').tmpdir()+'/charts-list-'+id+'-'+theme+'-'+width+'.png'});
-    assert.equal(await f.locator('#pilotChartSelect').count(),0);
-    assert.equal(await f.locator('#panelR .pc-fit-pages').isVisible(),false,'Charts must not require paging');
-    for(const c of layout.charts){await f.locator('#'+c.id).scrollIntoViewIfNeeded();const bounds=await f.locator('#'+c.id).evaluate(e=>{const r=e.getBoundingClientRect(),v=e.closest('.pc-fit-window').getBoundingClientRect();return {top:r.top-v.top,bottom:r.bottom-v.top,height:v.height};});assert(bounds.top>=-1&&bounds.bottom<=bounds.height+2,c.id+' remains reachable by native scrolling');assert(c.painted,c.id+' must draw actual data');assert(Math.abs(c.bitmap-c.css*c.dpr)<=1,c.id+' bitmap matches logical height at high DPI');}
-   }
+    const chart=p.locator('.sp-studycard svg.sp-hist').first();await chart.scrollIntoViewIfNeeded();
+    const layout=await chart.evaluate(svg=>{const r=svg.getBoundingClientRect(),c=svg.closest('.sp-studycard').getBoundingClientRect();return{w:r.width,h:r.height,inside:r.left>=c.left-1&&r.right<=c.right+1,bars:[...svg.querySelectorAll('rect')].filter(b=>parseFloat(b.getAttribute('height'))>0&&parseFloat(b.getAttribute('width'))>0).length};});
+    console.log(id,width,height,JSON.stringify(layout));
+    await p.screenshot({path:(process.env.SHOT_DIR||require('os').tmpdir())+'/charts-list-'+id+'-'+width+'.png'});
+    assert(await chart.isVisible(),id+' chart visible at '+width);assert(layout.w>100&&layout.h>40,id+' chart has a readable size');assert(layout.inside,id+' chart stays inside the study card');assert(layout.bars>0,id+' chart draws data from the result');
    }
    if(id==='daylight'){
-    await f.locator('#cCrit').click({position:{x:30,y:38}});assert.equal(await f.locator('[data-show=ase]').getAttribute('aria-pressed'),'true','Chart hit testing survives adaptive layout');
+    await p.setViewportSize({width:1500,height:1000});await p.click('.sp-studycard [data-st-view=ase]');
+    assert.equal(await p.evaluate(()=>window.__wsStudy.state().res.view),'ase','The map switch shows sunlight exposure');
+    assert.equal(await p.locator('.sp-studycard [data-st-view=ase]').getAttribute('aria-pressed'),'true');
    }
   }
-  assert.deepEqual(errors,[]);console.log('PASS: all charts listed together with real results, responsive sizing and high-DPI hit testing');
+  assert.deepEqual(errors,[]);console.log('PASS: Workspace result charts drawn from real Sun hours and Daylight runs, inside the card at 1280-1920 px; Daylight map switch works');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

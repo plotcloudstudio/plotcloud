@@ -15,7 +15,8 @@ function epw(){const lines=['LOCATION,QA Station,BC,CAN,TEST,000,49,-123,-8,70',
  assert.equal(await p.evaluate(async pid=>(await import('./js/store.js')).conditionsOf((await import('./js/store.js')).project(pid)).site.climate.hash,pid),saved.site.climate.hash,'Editing site must preserve shared climate');
  await p.locator('#projectEpw').setInputFiles({name:'bad.epw',mimeType:'text/plain',buffer:Buffer.from('invalid')});await p.locator('#projectClimateStatus').filter({hasText:'complete hourly EPW'}).waitFor();
  console.log('Project EPW saved and invalid replacement rejected');
- await p.goto(base+'/mvp/#/simulations/vent');let f=p.frameLocator('#eng');await f.locator('#projectClimateSummary').filter({hasText:'qa.epw'}).waitFor({state:'attached',timeout:90000});console.log('Ventilation EPW loaded');
+ // Ventilation's detail page is the one study page left that hosts #eng (2026-11-07, 638d401: plain #/simulations/vent opens the Workspace)
+ await p.goto(base+'/mvp/#/simulations/vent?detail=1');let f=p.frameLocator('#eng');await f.locator('#projectClimateSummary').filter({hasText:'qa.epw'}).waitFor({state:'attached',timeout:90000});console.log('Ventilation EPW loaded');
  await f.locator('.app[data-pc-unified="true"]').waitFor({state:'attached',timeout:30000});assert(await f.locator('#projectClimateSummary').isVisible(),'Shared conditions are visible in Settings by default');
  const actual=await p.evaluate(()=>{const w=document.querySelector('#eng').contentWindow;return {north:w.__vent.S.north,terrain:w.__vent.S.terrain,shelter:w.__vent.S.shelter,hours:w.__vent.EPW.rows.length};});assert.deepEqual(actual,{north:35,terrain:'city',shelter:'sheltered',hours:8760});assert.equal(await f.locator('#wxMore').isVisible(),false);assert(await f.locator('#north').isDisabled());assert.equal(await f.locator('#floorZ').count(),1);
  await f.locator('#panelL .pc-fit-tabs button').getByText('Settings',{exact:true}).click();await f.locator('#resBar [data-res=draft]').click();await f.locator('#run').click();
@@ -24,10 +25,21 @@ function epw(){const lines=['LOCATION,QA Station,BC,CAN,TEST,000,49,-123,-8,70',
  await f.locator('#panelR [role=tab]').getByText('Charts',{exact:true}).click();assert.equal(await f.locator('#panelR .pc-fit-pages').isVisible(),false);assert.equal(await p.evaluate(()=>document.querySelector('#eng').contentWindow.__vent.VIEW),'plan');
  await p.waitForTimeout(150);console.log('Charts layout',await f.locator('.app').evaluate(e=>({...e.dataset})));await p.screenshot({path:require('os').tmpdir()+'/unified-vent-climate.png'});
  for(const id of ['Rooms','Rose','Opening','Year']){const c=f.locator('#unifiedVent'+id);assert(await c.isVisible(),id+' visible');assert(await c.evaluate(c=>{const r=c.getBoundingClientRect(),v=c.closest('.pc-fit-window').getBoundingClientRect();return r.top>=v.top&&r.bottom<=v.bottom+2&&c.height===Math.round(parseFloat(c.style.height)*devicePixelRatio);}),'Real chart fits without scaling its bitmap');}
- await p.reload();f=p.frameLocator('#eng');await f.locator('#projectClimateSummary').filter({hasText:'qa.epw'}).waitFor({state:'attached',timeout:90000});
- await p.goto(base+'/mvp/#/simulations/daylight');f=p.frameLocator('#eng');await f.locator('#projectClimateSummary').filter({hasText:'qa.epw'}).waitFor({state:'attached',timeout:90000});assert.match(await f.locator('#epwInfo').textContent(),/QA Station/);assert.equal(await f.locator('#pilotOverrideEnabled').isChecked(),false,'Shared EPW is not a study-only override');
+ await p.goto(base+'/mvp/#/simulations/vent?detail=1');f=p.frameLocator('#eng');await f.locator('#projectClimateSummary').filter({hasText:'qa.epw'}).waitFor({state:'attached',timeout:90000});
+ // Daylight runs in the Workspace since f1f206c (its study page and emb/daylight.html are gone): the uploaded project EPW
+ // must reach the Workspace run, be named in its method, and be recorded with the saved result as shared (not a study-only override)
+ await p.goto(base+'/mvp/#/workspace/'+pid);await p.waitForFunction(()=>window.__ws2?.inst.persp.ready&&window.__ws2?.inst.plan.ready,null,{timeout:180000});
+ await p.evaluate(()=>document.querySelector('.pc-start .x')?.click());
+ await p.click('#addSimInt');await p.click('.w2-simmenu [data-addsim=daylight]');await p.locator('.sp-studycard [data-st=run]').waitFor();
+ await p.click('.sp-studycard [data-st=run]');await p.waitForFunction(()=>{const s=window.__wsStudy.state();return !s.busy&&(s.res||s.err);},null,{timeout:300000});
+ assert.equal(await p.evaluate(()=>window.__wsStudy.state().err),'');assert.match(await p.evaluate(()=>window.__wsStudy.state().res.method),/project weather \(QA Station/);
+ await p.click('[data-st=save]');await p.waitForTimeout(300);if(await p.evaluate(()=>/Save as version v\d+\?/.test(document.querySelector('.sp-studyres')?.innerText||'')))await p.click('[data-st=save]');
+ await p.waitForFunction(()=>window.__wsStudy.state().saved||window.__wsStudy.state().err,null,{timeout:60000});
+ const day=await p.evaluate(async pid=>{const S=await import('./js/store.js');return S.clone(S.project(pid).runs.filter(r=>r.simId==='daylight').at(-1));},pid);
+ assert.equal(day.settings.weather,'project EPW');assert.equal(day.settings.sharedConditions.site.climate.hash,saved.site.climate.hash);assert.equal(day.settings.sharedConditions.studyOnlyOverrides,false,'Shared EPW is not a study-only override');
+ console.log('Workspace Daylight used the project EPW');
  const snapshot=await p.evaluate(async pid=>{const S=await import('./js/store.js'),pr=S.project(pid),run={simId:'vent',settings:{sharedConditions:{signature:S.conditionsSignature(pr,'vent')}}};S.updateConditions(pr,{...S.conditionsOf(pr).site,north:45},S.conditionsOf(pr).defaults);return S.runConditionsStatus(pr,run);},pid);assert.match(snapshot,/rerun/);
  await p.evaluate(async pid=>{const S=await import('./js/store.js'),pr=S.project(pid),c=S.conditionsOf(pr);S.updateConditions(pr,{...c.site,climate:{...c.site.climate,hash:'missing-file'}},c.defaults);},pid);
- await p.goto(base+'/mvp/#/simulations/vent');await p.getByText('Restore the project weather file',{exact:true}).waitFor({timeout:90000});assert.equal(await p.locator('#eng').count(),0,'Missing shared file blocks engine creation instead of silently substituting weather');
+ await p.goto(base+'/mvp/#/simulations/vent?detail=1');await p.getByText('Restore the project weather file',{exact:true}).waitFor({timeout:90000});assert.equal(await p.locator('#eng').count(),0,'Missing shared file blocks engine creation instead of silently substituting weather');
  assert.deepEqual(errors,[]);console.log('PASS project climate: validated upload, persistent contents, project isolation, exposure/north inheritance, Ventilation + Daylight reuse, no false override, stale signature');
  }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
