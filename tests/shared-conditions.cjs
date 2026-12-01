@@ -31,7 +31,7 @@ try{
  await p.evaluate(()=>document.querySelector('.pc-start .x')?.click());
  for(const [id,menu] of [['daylight','#addSimInt']]){   // Sun hours on the ground needs a site picked on the map (workspace-in-view covers it); the sample project has none
   await p.click(menu);await p.click(`.w2-simmenu [data-addsim=${id}]`);await p.locator('.sp-studycard [data-st=run]').waitFor();
-  if(id==='daylight'){await p.click('[data-st-set="dlLevel:draft"]');assert.match(await p.locator('.sp-studycard').innerText(),/Occupied 9:00 to 17:00[\s\S]*Work plane 1 m/);}
+  if(id==='daylight'){/* the level buttons moved to Simulation quality above Add simulation (2275b43); the default is Draft */assert.match(await p.locator('.sp-studycard').innerText(),/Occupied 9:00 to 17:00[\s\S]*Work plane 1 m/);}
   await p.click('[data-st=run]');await p.waitForFunction(()=>{const s=window.__wsStudy.state();return !s.busy&&(s.res||s.err);},null,{timeout:300000});
   assert.equal(await p.evaluate(()=>window.__wsStudy.state().err),'',id);
   await p.click('[data-st=save]'); await p.waitForTimeout(300); if (await p.evaluate(() => /Save as version v\d+\?/.test(document.querySelector('.sp-studyres')?.innerText || ''))) await p.click('[data-st=save]');   /* Save asks first when the model has unsaved changes (2026-11-23) */await p.waitForFunction(()=>window.__wsStudy.state().saved||window.__wsStudy.state().err,null,{timeout:60000});
