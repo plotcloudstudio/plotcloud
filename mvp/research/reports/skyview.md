@@ -10,7 +10,7 @@ summary: The Sky exposure study computes the percentage of sky seen from ground 
 image: img/home/skyview.webp
 imageAlt: Sky view on the ground around buildings, darker where buildings hide more of the sky
 code: mvp/js/workspace-chrome.js, emb/modeler.html, mvp/js/environment/analysis.js
-tests: tests/validation/lb_sunhours.py, tests/environment-analysis.cjs
+tests: tests/validation/lb_sunhours.py, tests/environment-analysis.cjs, tests/skyview-canyon.test.mjs
 keywords:
 - Sky view factor
 - Sky exposure
@@ -67,6 +67,8 @@ Table 2. Sky view, SimuSite against ladybug-core.
 | 3 | 1,297 | 96.3462 / 96.3462 % | 3.8 × 10⁻⁶ pts | 49.0724 % | 1.1 × 10⁻¹² pts |
 
 The patch sets were also checked to be identical to Ladybug's `view_sphere`. The study ran without error in the end-to-end audit of 20 November 2026.
+
+**Reference tests (added 30 November 2026).** `tests/skyview-canyon.test.mjs` evaluates a long street canyon (two blocks of height H = 10 m facing across W = 10 m, length 40 W) at its centre line, 0.1 m above the ground, with the Workspace method replicated from its own code (Ladybug's dome patches and weights, Σ 2 z k / N over clear patches; the ray test is the Workspace's rayEnter on the blocks). The Workspace sky view is the cosine-weighted sky view factor; for an infinite canyon this is ψ = 1/√(1 + (2H/W)²) [1, 2], 0.4472 at ground level and 0.4508 at the 0.1 m offset (the finite length changes it by less than 0.0001). The uniform solid-angle share, 1 − (2/π) atan(2H/W), is 0.2952 (0.2977 at 0.1 m). The Workspace value at resolution 3 (1,297 patches) is 49.50 % against 45.08 %, and 47.90 % after dividing by its own open-ground value of 103.34 %; resolutions 1 and 2 give 46.74 % and 48.92 %. The difference exceeds the 1-point tolerance and is recorded, not hidden: part comes from classing each patch as clear or blocked by its centre ray only (even resolution 1, whose open ground reads 99.99 %, is 1.7 points high), and part from Ladybug's resolution-3 dome itself, whose patch vectors sit up to about 2.8° above the 4° bands their weights describe above about 50° altitude, which is why open ground reads 103.34 %. The Workspace keeps Ladybug's patches so that it matches LB View Percent; the comparisons stay in the test as documented `todo` checks. The environment module's 384 hemisphere rays give an exposure of 0.3021 against the solid-angle share 0.2981 (within 1 point) and a view factor of 0.4655 against 0.4508 (1.5 points high, sampling).
 
 ## 5. Discussion
 

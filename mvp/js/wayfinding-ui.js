@@ -2,8 +2,8 @@
 // weights), the drawing (routes with arrows, starts, decision points by sign priority with their facing, existing signs; sign panels
 // in 3D) and the results (points ranked by the Signage Priority Score, each with its reason and factors; routes with no valid way;
 // destination entrances and the Room Entrance View). The analysis is interior/wayfinding-signage.js; this module only presents it.
-import * as WS from './interior/wayfinding-signage.js?v=batch3-20261124-1';
-import { walkHTML } from './wayfinding-walk.js?v=batch3-20261124-1';
+import * as WS from './interior/wayfinding-signage.js?v=acc-20261130-2';
+import { walkHTML } from './wayfinding-walk.js?v=acc-20261130-2';
 
 export const VIEWS = [['signs', 'Sign priority'], ['routes', 'Routes'], ['depth', 'Visual depth']];
 const KIND = { lift: 'L', stair: 'S', entrance: 'E', manual: 'M' };
@@ -116,7 +116,7 @@ export function resultOf(A, depthRun, ctx) {
       ...(A.legs.length ? [['Other floors', `${A.legs.length} route${A.legs.length > 1 ? 's' : ''} by ${[...new Set(A.legs.map((l) => l.kind))].join(' and ')}`]] : [])],
     method: `From the lift lobbies, stair landings${A.ground ? ' and entrances' : ''} chosen: the shortest walk to each destination's door over real floor (${fmt(A.cell, 2)} m grid, 8 directions, no cutting corners; walls, doors and rooms with no public access as drawn${ST.wayAcc ? '; accessible: doors 0.85 m or wider, lifts between floors' : ''}). The public floor is thinned to its centre lines; junctions, turns and the exits of the starts are the candidate points. Each gets a Signage Priority Score from five factors (complexity, route importance, visibility at eye ${ST.wayEye} m, destination ambiguity, wrong-turn cost; the weights in the card) and existing signs in sight and facing the approach. ${ST.wayRead?.mode === 'ada' ? `A sign is read from as far as its letters (${+ST.wayRead.charMm || 75} mm, uppercase I) meet ADA 2010 Table 703.5.5 for its height (wall signs, letters about 1.5 m up: ${fmt(WS.adaMaxDistance(+ST.wayRead.charMm || 75, WS.SIGN_BASE_MM.wall), 1)} m; hung signs, about 2.3 m up: ${fmt(WS.adaMaxDistance(+ST.wayRead.charMm || 75, WS.SIGN_BASE_MM.hung), 1)} m): a compliance minimum turned into a distance, not a measured legibility limit.` : 'A sign is read from up to 15 m (an assumed reading distance).'} Groups are read from the room names. A screening for early design: it ranks where signs are most needed; it is not a measured navigation success rate.`,
     get layout() { const { plan, ev } = cur(); return plan && ev ? { option: plan.opt, signs: ev.total, guided: ev.guided, decisions: ev.events, routesOK: ev.routesOK, routes: ev.routes, issues: ev.issues.length } : null; },
-    results: { points: st.points, high: st.high, recommended: st.recommended, unresolved: st.unresolved, coverage: +st.coverage.toFixed(3), noRoute: st.noRoute },
+    results: { points: st.points, high: st.high, recommended: st.recommended, unresolved: st.unresolved, coverage: +st.coverage.toFixed(3), noRoute: st.noRoute, ...(depth ? (() => { const v = Array.from(depth.depth).filter(Number.isFinite); return v.length ? { depth: +(v.reduce((x, y) => x + y, 0) / v.length).toFixed(2) } : {}; })() : {}) },
     settings: { starts: A.chosen.map((s) => s.name), dest: ST.wayDest, accessible: !!ST.wayAcc, eye: +ST.wayEye, weights: A.weights, threshold: A.threshold, signs: A.signs.length, signRead: ST.wayRead?.mode === 'ada' ? { mode: 'ada', charMm: +ST.wayRead.charMm || 75 } : { mode: '15 m' }, label: `Wayfinding signage from ${A.chosen.length} start${A.chosen.length === 1 ? '' : 's'} (Workspace)` } };
 }
 

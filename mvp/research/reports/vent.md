@@ -10,7 +10,7 @@ summary: How the Natural ventilation study estimates the outdoor air each room r
 image: img/home/vent.webp
 imageAlt: Air change rate per room with arrows showing the airflow through windows and doors
 code: emb/modeler.html, emb/vent.html, mvp/js/workspace-chrome.js
-tests: tests/workspace-vent-acoustics.cjs, tests/vent-cp-swami.test.mjs
+tests: tests/workspace-vent-acoustics.cjs, tests/vent-cp-swami.test.mjs, tests/vent-analytic.test.mjs
 keywords:
 - Natural ventilation
 - Airflow network
@@ -92,6 +92,8 @@ The Workspace test `tests/workspace-vent-acoustics.cjs` checks that the network 
 In the end-to-end audit of 20 November 2026 on a two-storey, twenty-room block with a Chicago TMY3 file (wind from the south at 4.9 m/s), the study reported 13,485 L/s of outdoor air, 32.4 air changes per hour for the whole building and at least 5 air changes per hour in every room, and a neutral plane at −1.0 m. After the corrections of 21 November 2026 (AIVC table, suburban terrain, station-to-site wind, stack-only neutral plane) the same case gives 7,829 L/s, 18.8 air changes per hour, every room still at 5 or more, and a stack-only neutral plane 3.0 m above level 0, inside the two-storey building as expected. The lower flow comes mainly from the suburban wind at roof height, which is about 0.6 times the open-terrain wind at 10 m, and from the smaller sheltered pressure coefficients.
 
 **Swami–Chandra coefficients.** `tests/vent-cp-swami.test.mjs` runs the engine's function in Node and checks it against the printed formula. It gives 0.603 at 0°, −0.443 at 90° and −0.364 at 180° for a square plan, matches the formula at 25 combinations of angle (15–165°) and side-ratio log (−1 to ln 3), and treats ±α and α + 360° alike. For comparison with the AIVC exposed row at 0°, 45°, 90°, 135° and 180°, it gives 0.603, 0.323, −0.443, −0.535 and −0.364, against 0.7, 0.35, −0.5, −0.4 and −0.2. On the hospital example, with the wind from 225° and 20 °C outside and 22 °C inside, the network gave a mean of 2.54 air changes per hour at 2 m/s and 10.22 at 8 m/s with the AIVC suburban row, and 3.56 and 14.24 with Swami–Chandra. The difference is mostly the absence of shelter in the correlation. With the default AIVC option the Workspace result is unchanged from before (1.68 air changes per hour in the hospital example's default run).
+
+**Reference tests (added 30 November 2026).** `tests/vent-analytic.test.mjs` runs the engine's airflow network in Node on a single 4 × 4 m room and compares it with the closed-form two-opening solutions [1, 3]. Stack only: two 0.1 m² openings 5.2 m apart, 16 °C outside and 24 °C inside, no wind; Q = C_d A* √(2 g H ΔT / T̄) with C_d = 0.6 and T̄ the mean absolute temperature gives 70.8 L/s; the engine gives 69.8 L/s (−1.4 %; the engine uses ideal-gas densities at both temperatures rather than the mean-temperature form) and a neutral plane at 2.82 m, half-way between the openings. Wind only, isothermal, open terrain, wind 4 m/s at 10 m from the south onto two 0.1 m² openings on the south and north walls: with the ASHRAE power-law profile [7] (station 0.14/270 m, site 0.14/270 m) the reference speed at the 3 m building top is 3.380 m/s, and with the AIVC exposed coefficients 0.7 and −0.2 [2], Q = C_d A* U √ΔC_p gives 136.0 L/s; the engine gives 136.0 L/s. The same case in suburban terrain (0.22/370 m, C_p 0.4 and −0.2) gives 90.37 L/s in both. Tolerance 5 %. Note that the engine uses one reference speed for every opening, taken at the top of the highest level, not at each opening's height.
 
 ## 5. Discussion
 

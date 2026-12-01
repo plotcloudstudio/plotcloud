@@ -3,6 +3,7 @@
 // (a door to outside or a room), the shortest walk to every room's door, the decision points where routes split, whether each door
 // is in sight there (else a sign), and the visual depth of the floor: 0 where the start sees, 1 one look-around on, and so on.
 import { clamp, r1, ramp, raster, paintSeg, paintRect, cellOf, centre, los, march, sliced, wallPieces, ROOM_SKIP, sceneBounds, dist } from '../../../emb/lib/plansim.js?v=sims-20261121-1';
+import { furnPoly, furnCells, furnInside } from './furn-shape.js';
 let SC = null, RES = null, OPTS = { start: '', furn: false }, EYE = 1.6, IMG = null; const setKey = () => '';
 const F_WALL = 1, F_FURN = 2, F_IN = 4, F_OUT = 8, S_OPQ = 1, S_FURN = 2;
 const DEPTH = [[0, [46, 160, 90]], [0.34, [240, 205, 80]], [0.67, [240, 140, 60]], [1, [200, 50, 50]]];
@@ -27,7 +28,7 @@ async function analyse(ui) {
   for (const o of SC.open) if (o.kind === 'door' || o.kind === 'hole') paintSeg(R, o.a, o.b, 0.3, F_IN);
   for (let k = 0; k < R.a.length; k++) if (!(R.a[k] & F_IN)) R.a[k] |= F_OUT;
   for (const w of SC.walls) { for (const [a, b] of wallPieces(w, SC.open, ['door', 'hole'])) { paintSeg(R, a, b, (w.t || 0.2) / 2 + 0.12, F_WALL); paintSeg(SR, a, b, (w.t || 0.2) / 2, S_OPQ); } }
-  for (const f of SC.furn || []) { if (walkFurn && f.h > 0.3) paintRect(R, f.x, f.y, f.w, f.d, F_FURN, 0.05); if (f.h >= EYE) paintRect(SR, f.x, f.y, f.w, f.d, S_FURN); }
+  for (const f of SC.furn || []) { if (walkFurn && f.h > 0.3) furnCells(f, R.c, R.W, R.H, (k) => { R.a[k] |= F_FURN; }, R.x0, R.y0, 0.05); if (f.h >= EYE) furnCells(f, SR.c, SR.W, SR.H, (k) => { SR.a[k] |= S_FURN; }, SR.x0, SR.y0); }
   const free = (k) => k >= 0 && !(R.a[k] & (F_WALL | F_FURN | F_OUT)), N = R.W * R.H;
   const S = starts(), st = S.find((s) => s.id === OPTS.start) || S[0]; if (!st) throw new Error('No rooms on this level.');
   // the start cell: the free cell nearest the start point

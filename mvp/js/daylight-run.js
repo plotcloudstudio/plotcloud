@@ -3,7 +3,7 @@
 // plane, occupied hours, the project weather) and records it as the study page did: the conditions snapshot, the effective
 // parameters, provenance and the figures (sDA, ASE, mean daylight factor). Used by the Workspace and by batch runs.
 import * as S from './store.js';
-import * as DAY from './interior/daylight.js?v=muse-20261123-1';
+import * as DAY from './interior/daylight.js?v=acc-20261130-2';
 import { climateFile } from './project-climate.js';
 
 const num = (v, d) => (Number.isFinite(+v) && v !== '' && v != null ? +v : d);
@@ -18,7 +18,7 @@ export async function daylightInputs(p, ov = {}) {
 export function daylightRecord(p, v, shared, out, extra = {}) {
   const sm = out.sm, pc = (x) => (x * 100).toFixed(1) + '%', site = shared.site || {};
   // (2026-11-23) sDA with the LM-83 blinds of the run, and without them, both recorded, so two runs can be told apart
-  const bl = sm.blinds?.t ?? 0, results = { kpis: [['sDA 300/50%', pc(sm.sda) + (bl > 0 ? ` (blinds ${Math.round(bl * 100)}%)` : ' (no blinds)')], ...(bl > 0 ? [['sDA without blinds', pc(sm.sdaOpen ?? sm.sda)]] : []), ['ASE 1000/250', pc(sm.ase)], ['Avg DF', sm.df.toFixed(2) + '%'], ['LEED option 2', pc(sm.o2)], ['Floor', sm.area.toFixed(0) + ' m²']], sda: +(sm.sda * 100).toFixed(1), sdaNoBlinds: +((sm.sdaOpen ?? sm.sda) * 100).toFixed(1), blinds: bl, ase: +(sm.ase * 100).toFixed(1), df: +sm.df.toFixed(2) };
+  const bl = sm.blinds?.t ?? 0, results = { kpis: [['sDA 300/50%', pc(sm.sda) + (bl > 0 ? ` (blinds ${Math.round(bl * 100)}%)` : ' (no blinds)')], ...(bl > 0 ? [['sDA without blinds', pc(sm.sdaOpen ?? sm.sda)]] : []), ['ASE 1000/250', pc(sm.ase)], ['Avg DF', sm.df.toFixed(2) + '%'], ['300–3,000 lux at 9:00 and 15:00 (screening)', pc(sm.o2)], ['Floor', sm.area.toFixed(0) + ' m²']], sda: +(sm.sda * 100).toFixed(1), sdaNoBlinds: +((sm.sdaOpen ?? sm.sda) * 100).toFixed(1), blinds: bl, ase: +(sm.ase * 100).toFixed(1), df: +sm.df.toFixed(2) };
   // the daylight factor at each spot (plan metres), for comparing two versions point by point
   const o = extra.origin || [0, 0]; results.field = { name: 'Daylight factor', unit: '%', pts: out.RES.pts.map((q, k) => [+(q.x + o[0]).toFixed(2), +(q.y + o[1]).toFixed(2), +out.RES.ev[k].df.toFixed(3)]) };
   const settings = { site: site.label, ...(extra.level ? { level: extra.level } : {}), blind: bl, ...(extra.settings || {}),

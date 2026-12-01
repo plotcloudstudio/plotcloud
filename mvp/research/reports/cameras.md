@@ -10,7 +10,7 @@ summary: How the Camera coverage study finds how much floor a set of cameras see
 image: img/home/cameras.webp
 imageAlt: Floor plan coloured by how many cameras see each spot, with camera positions and their fields of view
 code: mvp/js/interior/cameras.js, mvp/js/workspace-chrome.js
-tests: tests/workspace-interior.cjs, tests/workspace-fixes-1115.cjs
+tests: tests/workspace-interior.cjs, tests/workspace-fixes-1115.cjs, tests/cameras-range.test.mjs
 keywords:
 - Video surveillance
 - DORI
@@ -75,6 +75,8 @@ Table 1. Settings of the Camera coverage study.
 The Workspace interior tests check that the study places cameras, reports coverage and cost, and responds to the detail level and camera types. The range formulas were checked by hand for this report (§2.1). No comparison with a commercial camera design tool or with measured images has been made.
 
 In the end-to-end audit of 20 November 2026 on level 1 of the audit block (230.9 m² of floor), four cameras at the recognition level, mounted at 2.7 m and watching at 1.0 m, covered 62.7 % of the floor; the study chose four fisheyes, with 12.8 m² seen by two or more, at an example cost of $2,359.96 (4 × $589.99). The partial coverage is expected: the block has many small rooms, and each room needs its own camera.
+
+**Reference tests (added 30 November 2026).** `tests/cameras-range.test.mjs` computes each camera's range independently from the IEC 62676-4:2014 DORI densities [2] (Detect 25, Observe 62.5, Recognise 125, Identify 250 px/m): for a rectilinear lens the slant distance is s = P / (2 tan(fov/2) · PPM) and the reported plan range is √(s² − (h_cam − h_target)²). For the Dome (100°, 2560 px) at Recognise, camera at 2.7 m and target at 1.0 m, this gives 8.42 m; the engine reports 8.4225 m. All three types at all four levels and two mounting heights agree within 1 cm (for example Bullet at Recognise 11.045 m, Dome at Identify 3.946 m). The fisheye range follows the engine's own lens assumption, an equidistant lens with its pixels spread over 180° (s = P / (π · PPM), 6.293 m at Recognise); this is a modelling choice, not part of IEC 62676-4.
 
 ## 5. Discussion
 

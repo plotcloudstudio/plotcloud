@@ -2,6 +2,7 @@
 // for the Workspace: from a viewpoint at an eye height, which floor (or a child at 0.6 or 1.0 m) is seen and which is a blind spot,
 // within the room around the viewpoint; the same for a child (1.0 m), a wheelchair user (1.2 m) and an adult (1.6 m); hazards seen.
 import { clamp } from '../../../emb/lib/plansim.js?v=sims-20261121-1';
+import { furnPoly, furnCells, furnInside, furnKey } from './furn-shape.js';
 let SC = null, EYE = 1.0, TGT = 0.6;
 const window = { __isoCmin: 0, __isoCells: 350000 };   // the page's tuning hooks, at their defaults
 // ================= analysis =================
@@ -15,7 +16,7 @@ const NR = 720, DA = 2 * Math.PI / NR;
 function obstacles() {
   const S = [];
   for (const w of SC.walls) { if (!(w.h > 0) && !w.glass) continue; S.push({ ax: w.a[0], ay: w.a[1], bx: w.b[0], by: w.b[1], h: w.h, room: w.glass || (!w.furnline && w.h >= 2.0) }); }
-  for (const f of SC.furn) { if (!(f.h > 0)) continue; const P = [[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w, f.y + f.d], [f.x, f.y + f.d]]; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; S.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], h: f.h, room: false }); } }
+  for (const f of SC.furn) { if (!(f.h > 0)) continue; const P = furnPoly(f); for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; S.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], h: f.h, room: false }); } }
   return S;
 }
 function rayHit(ox, oy, dx, dy, s) {   // distance along the ray to segment s, or -1
@@ -60,7 +61,7 @@ function buildGrid(S) {
   const B = SC.bounds, c = Math.max(window.__isoCmin || 0.05, Math.sqrt(B.w * B.h / (window.__isoCells || 350000))), W = Math.ceil(B.w / c), H = Math.ceil(B.h / c), solid = new Uint8Array(W * H), room = new Uint8Array(W * H);
   const line = (m, ax, ay, bx, by) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (c / 3))); for (let i = 0; i <= n; i++) { const x = Math.floor((ax + (bx - ax) * i / n) / c), y = Math.floor((ay + (by - ay) * i / n) / c); if (x >= 0 && y >= 0 && x < W && y < H) m[y * W + x] = 1; } };
   for (const s of S) { line(solid, s.ax, s.ay, s.bx, s.by); if (s.room) line(room, s.ax, s.ay, s.bx, s.by); }
-  for (const f of SC.furn) { const x0 = clamp(Math.floor(f.x / c), 0, W), x1 = clamp(Math.ceil((f.x + f.w) / c), 0, W), y0 = clamp(Math.floor(f.y / c), 0, H), y1 = clamp(Math.ceil((f.y + f.d) / c), 0, H); for (let y = y0; y < y1; y++) solid.fill(1, y * W + x0, y * W + x1); }
+  for (const f of SC.furn) furnCells(f, c, W, H, (k) => { solid[k] = 1; });
   const M = SC.hm; if (M && M.W === W && M.H === H) for (let i = 0; i < W * H; i++) { const v = M.h[i]; if (v > 5) solid[i] = 1; if (v === 255 || (M.g && M.g[i])) room[i] = 1; }
   return { c, W, H, solid, room };
 }
@@ -106,7 +107,7 @@ function sees(S, v, E, x, y, th) {   // sightline from the eye to (x, y, th): bl
 const CMP = [{ k: 'child', name: 'Child', E: 1.0, col: [232, 86, 74] }, { k: 'wheel', name: 'Wheelchair', E: 1.2, col: [62, 142, 222] }, { k: 'adult', name: 'Adult', E: 1.6, col: [76, 170, 96] }];
 let A = null, GC = { key: '' };
 function analyse() {
-  const t0 = performance.now(), S = obstacles(), gkey = JSON.stringify([SC.hm ? SC.hm.id : 0, SC.bounds, SC.walls.map((w) => [w.a, w.b, w.h, w.glass, w.furnline]), SC.furn.map((f) => [f.x, f.y, f.w, f.d, f.h]), SC.view]);
+  const t0 = performance.now(), S = obstacles(), gkey = JSON.stringify([SC.hm ? SC.hm.id : 0, SC.bounds, SC.walls.map((w) => [w.a, w.b, w.h, w.glass, w.furnline]), furnKey(SC.furn), SC.view]);
   if (GC.key !== gkey) { const G = buildGrid(S); GC = { key: gkey, G, R: SC.view ? roomRegion(G, SC.view) : null, cmp: null }; }
   const G = GC.G;
   if (!SC.view) { A = { G, S, noView: true }; return; }

@@ -216,6 +216,8 @@ The reversing checks (25 November 2026):
   - a 50 ms timer on the page was at most 28 ms late during the search;
   - Stop ended the search in 13 ms with no error, and Stop in Try every vehicle ended it after the vehicle under way.
 
+**Typical presets and storage (30 November 2026).** Presets without a published source are marked "typical dimensions, not a design vehicle" where their dimensions appear (the vehicle list, the vehicle data and the access sheet); the STAA vehicle keeps its source (Caltrans HDM Figure 404.5A), and the WB-20 type notes that it has not been checked against the AASHTO dimensions. Routes and the account's own vehicles they use are kept with the project, not only in this browser (tests/site-access-persist.cjs).
+
 ## 5. Discussion
 
 **The STAA design vehicle.** One preset reproduces a jurisdiction's published design vehicle: the STAA Design Vehicle of the Caltrans Highway Design Manual, Topic 404, Figure 404.5A [6], with all its dimensions taken from that figure. Two caveats apply:

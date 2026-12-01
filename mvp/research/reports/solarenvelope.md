@@ -10,7 +10,7 @@ summary: The Solar envelope study computes, at each cell, the greatest height a 
 image: img/home/solarenvelope.webp
 imageAlt: Solar envelope heights over a site, lower near neighbours to the north and higher away from them
 code: mvp/js/workspace-chrome.js, mvp/js/environment/analysis.js
-tests: tests/environment-analysis.cjs, tests/sun-solar-time.test.mjs
+tests: tests/environment-analysis.cjs, tests/sun-solar-time.test.mjs, tests/solar-envelope-ref.cjs
 keywords:
 - Solar envelope
 - Solar rights
@@ -64,6 +64,8 @@ Table 1. Inputs of the Solar envelope study.
 ## 4. Verification
 
 `tests/environment-analysis.cjs`, re-run for this audit (all checks pass), verifies the environmental version's solar-rights height against an independent geometric answer (a sun at 45° over a 1 m receptor gives a height of 1 m two metres away, the cap behind the receptor and zero over it), and the collection envelope against exact triangle cases including overhead and behind-receiver obstacles. In the end-to-end audit of 20 November 2026, the audit site had no neighbouring buildings and the Workspace study stopped with a request to add context buildings, which is the intended behaviour, since the envelope protects neighbours' receptors. The Workspace version computes the same quantity in the modeler with its own ray code and has no separate reference test. A unit test added with the solar-time correction, `tests/sun-solar-time.test.mjs`, checks that at 12:00 apparent solar time the sun is due south on five dates through the year, within 0.05°, and that the equation of time stays between about −14.6 and +16.5 minutes.
+
+**Reference tests (added 30 November 2026).** `tests/solar-envelope-ref.cjs` runs the Workspace's solar envelope in the browser on the hospital example (seven surrounding buildings, 2 m cells) for one sun due south at 30° altitude, and checks every ground cell against plain geometry: the height limit at a point is d · tan α, where d is the horizontal distance from the point, along the shadow direction (north), to the nearest surrounding building's outline, found in the test by intersecting that ray with each outline [1]. Of 2,418 ground cells, 1,071 are limited below the 100 m cap; the largest difference is below 0.0001 m (tolerance 0.1 m). At a cell about 10 m south of a surrounding building's south face (d = 9.875 m) the expected limit is 5.701 m and the engine gives 5.701 m. The receiver is protected from its base at ground level; the test does not exercise a rotated north angle (the example's north is 0°).
 
 ## 5. Discussion
 

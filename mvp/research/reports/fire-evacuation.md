@@ -57,6 +57,8 @@ The verification article reports 18 component tests after IMO MSC.1/Circ.1533 [6
 
 In the end-to-end run of 20 November 2026 on the two-storey audit block, the study reported a median RSET of 17.1 min (10th percentile 12.7 min, 90th percentile 21.7 min) for 52 people with 26 inpatients moved by 7 staff. The result is dominated by the staff-assisted movement of inpatients, as the verification article explains. The study states its assumptions in its results and does not check code compliance; the separate Code check does.
 
+**Defaults (30 November 2026).** The Workspace now runs on the 0.25 m grid at every quality, with 50 runs when none is chosen. On the hospital example the 0.5 m grid gave a P90 4 % longer for everyone out (1,704 s against 1,635 s) and was not faster (13.7 s against 11.0 s for 50 runs). The P90 is checked for settling: when the P90 of the first half of the runs differs from that of all of them by more than 3 %, the result says more runs are needed before it is quoted (tests/egress-defaults.test.mjs). The code check states that its clause text is from an unofficial source, to be checked against the official OBC.
+
 ## 5. Conclusion
 
 The Fire evacuation study is the most thoroughly verified of SimuSite's simulations. Its movement and timing parameters are sourced, its engine passes its tests, and its uncertain inputs are labelled as assumptions. For the evidence, read the verification article.

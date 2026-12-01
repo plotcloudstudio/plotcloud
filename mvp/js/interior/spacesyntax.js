@@ -3,6 +3,7 @@
 // height; integration [HH], integration R3 and connectivity, steps from a spot, and agents walking towards what they see
 // (gate counts), combined with integration as "Movement + depth". The scene is a level of the Workspace model (planScene).
 import { clamp } from '../../../emb/lib/plansim.js?v=sims-20261121-1';
+import { furnPoly, furnCells, furnInside, furnKey } from './furn-shape.js';
 let SC = null, GC = { key: '' }, TGT = 0, VH = 1.6, GLASS = true, STOP = false;
 const window = { __isoCmin: 0, __isoCells: 350000 };   // the page's tuning hooks, at their defaults
 // ================= geometry (shared with Isovist Safety) =================
@@ -10,7 +11,7 @@ const NR = 720, DA = 2 * Math.PI / NR;
 function obstacles() {
   const S = [];
   for (const w of SC.walls) { if (!(w.h > 0) && !w.glass) continue; const full = !w.glass && !w.furnline && w.h >= 2.0; S.push({ ax: w.a[0], ay: w.a[1], bx: w.b[0], by: w.b[1], h: full ? Math.max(w.h, 2.7) : w.h, room: w.glass || full, glass: !!w.glass, full }); }
-  for (const f of SC.furn) { if (!(f.h > 0)) continue; const P = [[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w, f.y + f.d], [f.x, f.y + f.d]]; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; S.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], h: f.h, room: false, glass: false, full: false }); } }
+  for (const f of SC.furn) { if (!(f.h > 0)) continue; const P = furnPoly(f); for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; S.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], h: f.h, room: false, glass: false, full: false }); } }
   return S;
 }
 function rayHit(ox, oy, dx, dy, s) {   // distance along the ray to segment s, or -1
@@ -55,7 +56,7 @@ function buildGrid(S) {
   const B = SC.bounds, c = Math.max(window.__isoCmin || 0.05, Math.sqrt(B.w * B.h / (window.__isoCells || 350000))), W = Math.ceil(B.w / c), H = Math.ceil(B.h / c), solid = new Uint8Array(W * H), room = new Uint8Array(W * H);
   const line = (m, ax, ay, bx, by) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (c / 3))); for (let i = 0; i <= n; i++) { const x = Math.floor((ax + (bx - ax) * i / n) / c), y = Math.floor((ay + (by - ay) * i / n) / c); if (x >= 0 && y >= 0 && x < W && y < H) m[y * W + x] = 1; } };
   for (const s of S) { line(solid, s.ax, s.ay, s.bx, s.by); if (s.room) line(room, s.ax, s.ay, s.bx, s.by); }
-  for (const f of SC.furn) { const x0 = clamp(Math.floor(f.x / c), 0, W), x1 = clamp(Math.ceil((f.x + f.w) / c), 0, W), y0 = clamp(Math.floor(f.y / c), 0, H), y1 = clamp(Math.ceil((f.y + f.d) / c), 0, H); for (let y = y0; y < y1; y++) solid.fill(1, y * W + x0, y * W + x1); }
+  for (const f of SC.furn) furnCells(f, c, W, H, (k) => { solid[k] = 1; });
   const M = SC.hm; if (M && M.W === W && M.H === H) for (let i = 0; i < W * H; i++) { const v = M.h[i]; if (v > 5) solid[i] = 1; if (v === 255 || (M.g && M.g[i])) room[i] = 1; }
   return { c, W, H, solid, room };
 }
@@ -132,10 +133,17 @@ async function computeVGA(spacing, nr, onProg) {
     const ra = (m, k) => (k > 2 ? 2 * (m - 1) / (k - 2) : 0), rr = ra(md[s], cnt) / dval(cnt); integ[s] = rr > 0 ? 1 / rr : 0;
     const m3 = c3 > 1 ? t3 / (c3 - 1) : 0, rr3 = ra(m3, c3) / dval(c3); r3[s] = rr3 > 0 ? 1 / rr3 : 0;
     if (performance.now() - t0 > 60) { onProg(0.5 + 0.5 * s / N); await tick(); t0 = performance.now(); if (STOP) return null; } }
-  // intelligibility: correlation of connectivity with global integration (R²)
-  let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0; for (let a = 0; a < N; a++) { const x = conn[a], y = integ[a]; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; }
-  const cov = sxy / N - sx * sy / N / N, vx = sxx / N - (sx / N) ** 2, vy = syy / N - (sy / N) ** 2, r2 = vx > 0 && vy > 0 ? cov * cov / (vx * vy) : 0;
-  return { key: setKey(), spacing, nr, PW, PH, pts, at, N, W, adj, ends, conn, md, integ, r3, reach, r2, gate: null };
+  // a node that sees every node it can reach has a mean depth of 1, RA = 0 and an unbounded integration [HH] (2026-11-30): it is the
+  // most integrated place there is, not the least (it was shown as 0, the colour of the most segregated). It is marked 'full', drawn
+  // at the graph's highest finite integration and left out of the statistics (median, R²), which count it separately.
+  const full = new Uint8Array(N), full3 = new Uint8Array(N); let hi = 0, hi3 = 0;
+  for (let a = 0; a < N; a++) { if (reach[a] > 2 && !(integ[a] > 0)) full[a] = 1; else hi = Math.max(hi, integ[a]); if (reach[a] > 2 && !(r3[a] > 0)) full3[a] = 1; else hi3 = Math.max(hi3, r3[a]); }
+  for (let a = 0; a < N; a++) { if (full[a]) integ[a] = hi || 1; if (full3[a]) r3[a] = hi3 || 1; }
+  // intelligibility: correlation of connectivity with global integration (R²), over the nodes with a finite integration
+  let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, nn = 0; for (let a = 0; a < N; a++) { if (full[a]) continue; const x = conn[a], y = integ[a]; nn++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; }
+  const cov = nn ? sxy / nn - sx * sy / nn / nn : 0, vx = nn ? sxx / nn - (sx / nn) ** 2 : 0, vy = nn ? syy / nn - (sy / nn) ** 2 : 0, r2 = vx > 0 && vy > 0 ? cov * cov / (vx * vy) : 0;
+  let nFull = 0; for (let a = 0; a < N; a++) nFull += full[a];
+  return { key: setKey(), spacing, nr, PW, PH, pts, at, N, W, adj, ends, conn, md, integ, r3, reach, r2, full, nFull, gate: null };
 }
 function depthFrom(R, s) {   // visual steps from node s to every node
   const N = R.N, W = R.W, adj = R.adj, d = new Int16Array(N).fill(-1); d[s] = 0; let cur = [s], depth = 0;
@@ -156,7 +164,7 @@ function runAgents(R, n, steps, onFrame) {
 }
 
 function analyse() {
-  const S = obstacles(), gkey = JSON.stringify([SC.hm ? SC.hm.id : 0, SC.bounds, SC.walls.map((w) => [w.a, w.b, w.h, w.glass, w.furnline]), SC.furn.map((f) => [f.x, f.y, f.w, f.d, f.h])]);
+  const S = obstacles(), gkey = JSON.stringify([SC.hm ? SC.hm.id : 0, SC.bounds, SC.walls.map((w) => [w.a, w.b, w.h, w.glass, w.furnline]), furnKey(SC.furn)]);
   if (GC.key !== gkey) { const G = buildGrid(S); GC = { key: gkey, G, S, R: floorRegion(G) }; }
 }
 const setKey = () => JSON.stringify([GC.key, VH, GLASS]);
@@ -168,7 +176,9 @@ export const LEVELS = {
   fine: { name: 'Fine', T: 480, cand: [[0.2, 720], [0.25, 720], [0.3, 720], [0.35, 720], [0.4, 540], [0.5, 360]] },
 };
 const RATEK = 'pc-ss-rate', rate = () => { try { return +localStorage.getItem(RATEK) || 2e-9; } catch (e) { return 2e-9; } };
-function setScene(sc, o = {}) { const k = JSON.stringify([sc.bounds, sc.walls?.length, sc.furn?.length]); if (!SC || SC.__k !== k) { SC = { bounds: { ...sc.bounds }, walls: (sc.walls || []).map((w) => ({ ...w })), furn: (sc.furn || []).map((f) => ({ ...f })), hm: null, __k: k }; GC = { key: '' }; }
+// the scene is copied again whenever any wall or piece changes (2026-11-30): it was keyed on the counts only, so a moved wall or
+// piece of furniture with the same counts was analysed where it used to be
+function setScene(sc, o = {}) { const k = JSON.stringify([sc.bounds, sc.walls || [], sc.furn || []]); if (!SC || SC.__k !== k) { SC = { bounds: { ...sc.bounds }, walls: (sc.walls || []).map((w) => ({ ...w })), furn: (sc.furn || []).map((f) => ({ ...f })), hm: null, __k: k }; GC = { key: '' }; }
   if (o.vh) VH = +o.vh; if (o.glass != null) GLASS = !!o.glass; }
 export function plan(sc, o) { setScene(sc, o); analyse(); const A = GC.R.area || 1, nS = Math.max(8, GC.S.length), L = LEVELS[o.level] || LEVELS.standard, VR = rate(); let best = null;
   for (const [sp, nr] of L.cand) { const n = A / (sp * sp); if (n > 16000) continue; const work = n * n * n / 32 + n * nr * nS * 3 + n * n * 4, est = VR * work + 0.3; best = { sp, nr, n, est, work }; if (est <= L.T) return best; }
@@ -184,6 +194,9 @@ export async function run(sc, o, onProg) {
   return { R, G: GC.G, reg: GC.R.reg, area: GC.R.area, approx: GC.R.approx, plan: p };
 }
 export { depthFrom };
+// the median of the finite integrations (the 'full' nodes left out): the headline figure (2026-11-30); the mean is pulled far up by
+// nodes one or two links short of seeing everything
+export function median(v, skip) { const s = []; for (let k = 0; k < v.length; k++) if (!(skip && skip[k]) && Number.isFinite(v[k])) s.push(v[k]); if (!s.length) return NaN; s.sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
 export function robust(v) { const s = Array.from(v || []).filter((x) => x >= 0).sort((a, b) => a - b); if (!s.length) return [0, 1]; const lo = s[Math.floor(s.length * 0.01)], hi = s[Math.floor(s.length * 0.99)]; return [lo, hi > lo ? hi : lo + 1]; }
 // the page's colours: Space syntax (blue to red) and Movement depth (DepthmapX's blue, white, pink)
 export const SPEC = [[0, [40, 40, 150]], [0.2, [30, 110, 220]], [0.4, [40, 200, 170]], [0.6, [235, 225, 50]], [0.8, [245, 135, 30]], [1, [215, 25, 45]]];

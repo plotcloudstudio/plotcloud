@@ -77,6 +77,8 @@ Table 1. Inputs and constants of the Water sound study.
 
 In the end-to-end audit of 20 November 2026 the audit site had no water, and the study stopped with the message "No water on the site: draw a water area (Site › Water) or map one first.", which is the intended behaviour. We then ran `tests/workspace-water.cjs`, which models a stream with a 5.08 m fall at 1.2 m³/s beside a house. The study reported a fall sound power of 108 dB (hand check: 10 log₁₀(10⁻⁶ × 1000 × 9.81 × 1.2 × 5.08 / 10⁻¹²) = 107.8 dB), seven stretches of running water, a mean of 47 dB(A) on the ground, 21 % of the ground at 55 dB(A) or more, and 82 dB(A) at the loudest window. A level of 82 dB(A) at a window is very high; it follows directly from the assumed efficiency and the short distance, and illustrates why the source strength should be treated as uncertain by ±5 dB or more.
 
+**Uncertainty stated (30 November 2026).** The sound power of the water is an assumed share of its energy, so levels are uncertain by about ±10 dB; the result now says so beside each level and the report lists ISO 9613-1, the spreading terms of ISO 9613-2 and the WHO reference levels.
+
 ## 5. Discussion
 
 **Source strength dominates.** A factor of ten in η changes every level by 10 dB, and the three presets span exactly that range. With no measured efficiency for falls of the kind designers draw, the absolute levels are uncertain by at least ±5 dB, and probably more. Relative results, such as which room is loudest or how much a building screens a terrace, are more robust because they depend on geometry.

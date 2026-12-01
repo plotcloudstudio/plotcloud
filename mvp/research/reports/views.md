@@ -10,7 +10,7 @@ summary: How the Quality views study checks, for spots over the occupied floor, 
 image: img/home/views.webp
 imageAlt: Floor plan coloured where occupants have quality views to the outdoors
 code: mvp/js/interior/views.js, mvp/js/workspace-chrome.js
-tests: tests/workspace-interior.cjs
+tests: tests/workspace-interior.cjs, tests/views-analytic.test.mjs
 keywords:
 - Views to the outdoors
 - LEED Quality Views
@@ -77,6 +77,10 @@ Table 1. Settings of the Quality views study.
 The Workspace interior tests check that the study runs, reports the criteria and switches between its views. The criteria logic was checked against the LEED v4.1 credit text for this report [4]. The view-factor proxy has not been compared with view factors assessed with the Heschong Mahone method on real rooms.
 
 In the end-to-end audit of 20 November 2026 on level 1 of the audit block (237 m² of occupied floor, spots every 50 cm, 360 rays each), 86 % of the floor had a line of sight out and 84 % had quality views, so the credit thresholds were met. By criterion: directions 90° apart 25 %, two view types 86 %, within three head heights 84 %, view factor 3 or more 15 %. Criterion 2 equalled the line-of-sight share because movement was assumed and every view out of this block reaches beyond 7.5 m or shows the sky. With movement off by default, the same case gives 2 % for criterion 2 (sky and a far view seldom fall in the same view at seated eye height on this site), 31 % of the floor with quality views, and the credit not met; the other three criteria are unchanged. Declaring movement brings back the earlier figures. The difference shows how much this one declaration decides the result.
+
+**Reference tests (added 30 November 2026).** `tests/views-analytic.test.mjs` checks the criteria against floor shares worked out from the room geometry. An empty 8 × 10 m room with one 4 m window centred on an 8 m wall, head height 2.4 m: criterion 3 (within 3 × head height of vision glazing [4]) is, in an empty room, the floor within 7.2 m of the window segment, a 4 × 7.2 m band plus two circular pieces, 71.53 % of the floor; the engine gives 70.93 % (tolerance 2 points). Criterion 1 is computed by the engine as two view rays 90° to 270° apart, without grouping them by window, so the two ends of one wide window count as two directions; by Thales' theorem the floor that sees the ends of a 4 m window at 90° or more is the half-disc on the window, 7.85 % of the floor, and the engine gives 7.43 %. This is the engine's current interpretation, documented by the test; LEED's intent is lines of sight to different windows or directions. A corner room glazed along two perpendicular walls passes criterion 1 everywhere (100 %), as the geometry requires.
+
+**Wording (30 November 2026).** The result no longer says the LEED v4.1 Quality Views credit is "met": it says whether the floor reaches the 75 % thresholds, as a screening, not a LEED submission. It notes that the two ends of one wide window count as two directions (criterion 1), as the reference test documents.
 
 ## 5. Discussion
 

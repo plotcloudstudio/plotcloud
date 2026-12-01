@@ -23,7 +23,7 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     await open('./js/fallingwater-dashboard.js', 'openCase');
     let r = await run(); const row = (k) => (r.rows.find(([a]) => a === k) || [])[1] || '';
     assert(r.results.bearingWalls > 40, 'stone walls are bearing: ' + r.results.bearingWalls); assert.match(row('Bearing walls'), /of \d+ walls/);
-    assert.match(row('Grid'), /\d+ × \d+ lines · bays [\d.]+–[\d.]+ m \(1–\d+\), [\d.]+–[\d.]+ m \(A–[A-Z]+\)/); assert.match(row('Floor depth'), /\d+ mm structure \(longest bay [\d.]+ m\)/);
+    assert.match(row('Grid'), /\d+ × \d+ lines · bays [\d.]+–[\d.]+ m \(1–\d+\), [\d.]+–[\d.]+ m \(A–[A-Z]+\)/); assert.match(row('Floor depth (rule of thumb)'), /\d+ mm structure \(longest bay [\d.]+ m\)/);
     assert(r.results.transfers > 0, 'Fallingwater has walls and columns over nothing below (its cantilevers)'); assert.match(row('Load with nothing below'), /marked ! on the plan/);
     assert(r.ideas.length >= 3 && r.ideas.every((i) => i.title && /\d/.test(i.text)), 'ideas with numbers: ' + JSON.stringify(r.ideas.map((i) => i.title)));
     assert.match(r.foot, /\d+ columns, \d+ beams and \d+ bearing walls from \d+ walls on [4-5] levels/);

@@ -3,6 +3,7 @@
 // patches, the sun, reflections inside and outside; spatial daylight autonomy sDA300/50%, annual sun exposure ASE1000/250 h,
 // daylight factor and the LEED v4.1 option 2 illuminance check (9:00 and 15:00 at the equinox).
 import { clamp } from '../../../emb/lib/plansim.js?v=sims-20261121-1';
+import { furnPoly, furnCells, furnInside, furnKey } from './furn-shape.js';
 let SC = null, TGT = 0, EYE = 1.07, HEAD = 2.4, CEIL = 2.7, WP = 0.8, TAU = 0.6, RF = 0.2, RW = 0.5, RC = 0.8, NORTH = 0, OCC = [8, 18], EXCL = [], BLIND = 0.2;
 // Blinds for sDA (2026-11-23), IES LM-83-12: in an occupied hour where more than 2 % of the spots get direct sun of 1,000 lux or more,
 // the blinds close; closed blinds pass BLIND of the light (LM-83-12 section 2.2.7: 20 % diffuse for white louvre blinds, 5 % for a shade
@@ -15,7 +16,7 @@ const NR = 720, DA = 2 * Math.PI / NR;
 function obstacles() {
   const S = [];
   for (const w of SC.walls) { if (!(w.h > 0) && !w.glass) continue; const full = !w.glass && !w.furnline && w.h >= 2.0; S.push({ ax: w.a[0], ay: w.a[1], bx: w.b[0], by: w.b[1], h: full ? Math.max(w.h, 2.7) : w.h, room: w.glass || full, glass: !!w.glass, full }); }
-  for (const f of SC.furn) { if (!(f.h > 0)) continue; const P = [[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w, f.y + f.d], [f.x, f.y + f.d]]; for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; S.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], h: f.h, room: false, glass: false, full: false }); } }
+  for (const f of SC.furn) { if (!(f.h > 0)) continue; const P = furnPoly(f); for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; S.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], h: f.h, room: false, glass: false, full: false }); } }
   return S;
 }
 function rayHit(ox, oy, dx, dy, s) {   // distance along the ray to segment s, or -1
@@ -60,7 +61,7 @@ function buildGrid(S) {
   const B = SC.bounds, c = Math.max(window.__isoCmin || 0.05, Math.sqrt(B.w * B.h / (window.__isoCells || 350000))), W = Math.ceil(B.w / c), H = Math.ceil(B.h / c), solid = new Uint8Array(W * H), room = new Uint8Array(W * H);
   const line = (m, ax, ay, bx, by) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (c / 3))); for (let i = 0; i <= n; i++) { const x = Math.floor((ax + (bx - ax) * i / n) / c), y = Math.floor((ay + (by - ay) * i / n) / c); if (x >= 0 && y >= 0 && x < W && y < H) m[y * W + x] = 1; } };
   for (const s of S) { line(solid, s.ax, s.ay, s.bx, s.by); if (s.room) line(room, s.ax, s.ay, s.bx, s.by); }
-  for (const f of SC.furn) { const x0 = clamp(Math.floor(f.x / c), 0, W), x1 = clamp(Math.ceil((f.x + f.w) / c), 0, W), y0 = clamp(Math.floor(f.y / c), 0, H), y1 = clamp(Math.ceil((f.y + f.d) / c), 0, H); for (let y = y0; y < y1; y++) solid.fill(1, y * W + x0, y * W + x1); }
+  for (const f of SC.furn) furnCells(f, c, W, H, (k) => { solid[k] = 1; });
   const M = SC.hm; if (M && M.W === W && M.H === H) for (let i = 0; i < W * H; i++) { const v = M.h[i]; if (v > 5) solid[i] = 1; if (v === 255 || (M.g && M.g[i])) room[i] = 1; }
   return { c, W, H, solid, room };
 }
@@ -219,7 +220,7 @@ function roomIRC() {
 // ================= the year over the floor =================
 let RES = null, STOP = false;
 function analyse() {
-  const S = obstacles(), gkey = JSON.stringify([SC.hm ? SC.hm.id : 0, SC.bounds, SC.walls.map((w) => [w.a, w.b, w.h, w.glass, w.furnline]), SC.furn.map((f) => [f.x, f.y, f.w, f.d, f.h])]);
+  const S = obstacles(), gkey = JSON.stringify([SC.hm ? SC.hm.id : 0, SC.bounds, SC.walls.map((w) => [w.a, w.b, w.h, w.glass, w.furnline]), furnKey(SC.furn)]);
   if (GC.key !== gkey) { const G = buildGrid(S); GC = { key: gkey, G, S, R: floorRegion(G) }; }
 }
 let wfWeatherRows=null,wfWeatherHash='';
@@ -265,7 +266,7 @@ function summary() {
   RES.pts.forEach((p, k) => { const e = RES.ev[k], rk = R.room[p.ci], r = rk >= 0 ? rooms[rk] : null; if (r) { r.n++; r.x += p.x; r.y += p.y; r.sda += e.sda; r.ase += e.aseOver; r.o2 += e.o2ok; r.df += e.df; if (r.out) return; } t.n++; t.sda += e.sda; t.sdaOpen += e.sdaOpen ?? e.sda; t.ase += e.aseOver; t.o2 += e.o2ok; t.df += e.df; });
   rooms.forEach((r) => { if (r.n) { r.x /= r.n; r.y /= r.n; } r.area = r.n * RES.spacing * RES.spacing; });
   const f = (v) => (t.n ? v / t.n : 0), sda = f(t.sda), ase = f(t.ase), o2 = f(t.o2);
-  return { rooms: rooms.filter((r) => r.n), sda, sdaOpen: f(t.sdaOpen), blinds: RES.blinds || null, ase, o2, df: f(t.df), area: t.n * RES.spacing * RES.spacing, pts1: sda >= 0.75 ? 3 : sda >= 0.55 ? 2 : 0, pts2: o2 >= 0.9 ? 2 : o2 >= 0.75 ? 1 : 0 };
+  return { rooms: rooms.filter((r) => r.n), sda, sdaOpen: f(t.sdaOpen), blinds: RES.blinds || null, ase, o2, df: f(t.df), area: t.n * RES.spacing * RES.spacing };
 }
 function roomAt(p) { const G = GC.G, cx = Math.floor(p[0] / G.c), cy = Math.floor(p[1] / G.c); if (cx < 0 || cy < 0 || cx >= G.W || cy >= G.H) return -1; return GC.R.room[cy * G.W + cx]; }
 function luxAt(e, i) { if (!YEAR) buildYear(); if (YEAR.alt[i] <= 0.5) return 0; const L = Lof(i); return hourLux(e.sk, e.ir, L, i)[0]; }
@@ -283,7 +284,9 @@ const RATEK = 'pc-day-rate', rate = () => { try { return +localStorage.getItem(R
 export function epwRows(text) { const lines = String(text || '').split(/\r?\n/), rows = [];
   for (let i = 8; i < lines.length; i++) { const c = lines[i].split(','); if (c.length < 19) continue; const dni = +c[17], dhi = +c[18], dnr = +c[14], dhr = +c[15]; rows.push({ dni: dni > 0 && dni < 999990 ? dni : dnr > 0 ? dnr * 93 : 0, dhi: dhi > 0 && dhi < 999990 ? dhi : dhr > 0 ? dhr * 120 : 0 }); }
   return rows.length >= 8760 ? rows.slice(0, 8760) : null; }
-function setup(sc, o = {}) { const k = JSON.stringify([sc.bounds, sc.walls?.length, sc.furn?.length]); if (!SC || SC.__k !== k) { SC = { bounds: { ...sc.bounds }, walls: (sc.walls || []).map((w) => ({ ...w })), furn: (sc.furn || []).map((f) => ({ ...f })), hm: null, __k: k }; GC = { key: '' }; }
+// the scene is copied again whenever any wall or piece changes (2026-11-30): it was keyed on the counts only, so a moved wall or
+// piece of furniture with the same counts was analysed where it used to be
+function setup(sc, o = {}) { const k = JSON.stringify([sc.bounds, sc.walls || [], sc.furn || []]); if (!SC || SC.__k !== k) { SC = { bounds: { ...sc.bounds }, walls: (sc.walls || []).map((w) => ({ ...w })), furn: (sc.furn || []).map((f) => ({ ...f })), hm: null, __k: k }; GC = { key: '' }; }
   for (const [key, set] of [['tau', (v) => (TAU = v)], ['rf', (v) => (RF = v)], ['rw', (v) => (RW = v)], ['rc', (v) => (RC = v)], ['head', (v) => (HEAD = v)], ['ceil', (v) => (CEIL = v)], ['wp', (v) => (WP = v)], ['north', (v) => (NORTH = v)], ['blind', (v) => (BLIND = Math.max(0, Math.min(1, v)))]]) if (Number.isFinite(+o[key])) set(+o[key]);
   if (o.occ) OCC = o.occ.slice(); if (o.loc) Object.assign(LOC, o.loc);
   if (o.epw !== undefined) { const rows = o.epw ? epwRows(o.epw) : null; if (rows !== EPW.rows || (!rows && EPW.rows)) { EPW.rows = rows; EPW.name = rows ? o.epwName || 'project weather' : ''; YEAR = null; } } }

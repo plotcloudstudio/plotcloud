@@ -10,7 +10,7 @@ summary: How the Isovist study finds the floor area seen and the blind spots wit
 image: img/home/isovist.webp
 imageAlt: The area visible from a viewpoint in a room, with blind spots behind furniture
 code: mvp/js/interior/isovist.js, mvp/js/workspace-chrome.js
-tests: tests/workspace-interior.cjs
+tests: tests/workspace-interior.cjs, tests/isovist-analytic.test.mjs
 keywords:
 - Isovist
 - Visibility analysis
@@ -70,6 +70,10 @@ Table 1. Settings of the Isovist study.
 The Workspace interior tests check that the study runs from a viewpoint, reports the seen area and the three eye heights, and that hazards are counted. The similar-triangles rule was checked by hand for this report on the example in §2.2. There is no comparison with a three-dimensional ray tracer; for the obstacles the study supports (vertical sides, flat tops), the plan computation is exact up to the ray and raster resolution.
 
 In the end-to-end audit of 20 November 2026, a viewpoint in a 25 m² meeting room at 1.0 m eye height looking for a seated child saw 24.9 m² of floor, with 0.4 % blind at every eye height, and the one marked hazard was not visible from the viewpoint. The near-identical results at all three heights are expected in a room with little furniture.
+
+**Reference tests (added 30 November 2026).** `tests/isovist-analytic.test.mjs` compares the blind-spot share behind a low obstacle with a direct three-dimensional count. A 10 × 10 m room, walls 2.7 m, viewpoint at (3, 6) m, a 1 × 1 × 0.9 m box centred at (6, 6) m; the reference counts target points on a 400 × 400 grid and calls one hidden when the straight segment from the eye to it passes through the box (slab test), over the same denominator as the engine (the room less the box's footprint). Eye 1.6 m, floor: reference 7.31 %, engine 7.25 %; eye 1.0 m, floor: 7.63 % and 7.57 %; eye 1.6 m, target 0.6 m: 2.40 % and 2.28 % (tolerance 0.5 points). The empty room gives no blind spot and an effective floor of 99.0 m² (the wall lines take the rest).
+
+**Turned furniture (30 November 2026).** Plan Studio sent each piece as the axis-aligned box round it, so a 2 × 0.6 m sofa at 45° blocked 3.4 m² instead of 1.2 m². The outline is now used. Test (tests/furn-rotated.test.mjs): with the sofa at 45°, from a 1.6 m eye, the floor hidden is 13.51 % against an exact reference of 13.40 % (each of 160,000 floor points tested by its 3D sight line against the turned sofa); the box round it gave 16.80 %. Pieces on the axes give identical results.
 
 ## 5. Discussion
 
