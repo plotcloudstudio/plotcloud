@@ -88,7 +88,7 @@ ok(await p.evaluate(()=>{const [a,b2]=__res.views();return JSON.stringify(a.getC
 await p.selectOption('#scope','sim');await p.selectOption('#simSel','daylight');await p.waitForTimeout(1500);
 ok(await p.evaluate(()=>/Not run on v2/.test(document.getElementById('ma').textContent)&&!!document.querySelector('#ma [data-runnow]')),'Daylight not run on v2: says so, with Run it now');
 await p.click('#ma [data-runnow]');for(let i=0;i<60;i++){await p.waitForTimeout(2000);const x=await st();if(x.daylight&&!/queued|running/.test(Object.values(await p.evaluate(()=>__res.batch.items().filter(i=>i.simId==='daylight').map(i=>i.status))).join()))break;}
-await p.waitForTimeout(1500);
+for(let i=0;i<30&&await p.evaluate(()=>document.querySelectorAll('.fcv').length)<2;i++)await p.waitForTimeout(1000);   /* the compare view redraws once the new run's field is loaded */
 const sim=await p.evaluate(()=>({cv:document.querySelectorAll('.fcv').length,rows:document.querySelectorAll('.cw-tab tbody tr').length,chg:document.querySelectorAll('.cw-tab td.chg').length,n:+document.getElementById('fCount')?.dataset.changed}));
 console.log('  sim compare:',JSON.stringify(sim));
 console.log('  daylight runs:',JSON.stringify(await p.evaluate(async()=>{const pr=(await import('./js/store.js')).projects()[0];return {items:__res.batch.items().filter(i=>i.simId==='daylight').map(i=>[i.status,i.versionId,i.err||i.why||'']),runs:pr.runs.filter(r=>r.simId==='daylight').map(r=>[r.versionId,!!r.results.field,r.results.field?.pts?.length]),vers:pr.versions.map(v=>v.id),ma:document.getElementById('ma')?.textContent.slice(0,200)};})));
