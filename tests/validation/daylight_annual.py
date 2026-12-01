@@ -135,7 +135,9 @@ def main():
     # the third case (2026-12-01), added with the hourly split flux to check it on a room it was not developed on: the window
     # faces west (Radiance: the sky turned 90 degrees anticlockwise about the zenith, so the south-facing pane sees the west sky;
     # the engine: plan north turned -90 degrees); its ASE agreeing is the check that both turned the same way
-    CASES = [('room, open view', {}), ('room, building 10 m opposite, 8 m high', {'opposite': {'d': 10.0, 'h': 8.0}}), ('room facing west, open view', {'rot': 90, 'north': -90})]
+    CASES = [('room, open view', {}), ('room, building 10 m opposite, 8 m high', {'opposite': {'d': 10.0, 'h': 8.0}}), ('room facing west, open view', {'rot': 90, 'north': -90}),
+             # the fourth (2026-12-01), a hold-out: set after the method was settled on the first three and run once, not used to develop it
+             ('hold-out: room facing north, darker walls (0.3), wider window', {'rot': 180, 'north': 180, 'rw': 0.3, 'win': [0.5, 4.5], 'sill': 0.8, 'head': 2.3})]
     report, ok = [], True
     with tempfile.TemporaryDirectory() as d:
         run(['epw2wea', str(epw), f'{d}/w.wea']); wea = f'{d}/w.wea'
