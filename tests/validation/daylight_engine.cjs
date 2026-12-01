@@ -13,6 +13,6 @@ const room = JSON.parse(process.argv[2]);
   const out = await D.run(scene, { level: 'fine', head: R.head, wp: R.wp, tau: R.tau, rf: R.rf, rw: R.rw, rc: R.rc, epw: null }), res = out.RES;
   if (Math.max(...res.pts.map((q) => q.y)) > Dp + oy + 0.5 || !res.pts.some((q) => Math.abs(q.y - oy - 0.5) < 0.2)) { console.log(JSON.stringify({ error: 'the result is not on the test room' })); return; }
   console.log(JSON.stringify(R.points.map(([x, y]) => { let best = -1, bd = Infinity; res.pts.forEach((q, k) => { const d = Math.hypot(q.x - (x + ox), q.y - (y + oy)); if (d < bd) { bd = d; best = k; } });
-    const e = res.ev[best], q = res.pts[best], outside = 100 * e.sk.erc * 0.15 / Math.PI, inside = 100 * e.ir;
+    const e = res.ev[best], q = res.pts[best], outside = 100 * e.sk.erc * 0.15 / Math.PI, inside = 100 * (e.ir ? (typeof e.ir === "number" ? e.ir : e.ir.t) : 0);   // the overcast split flux (an object per room since 2026-12-01)
     return { x: q.x - ox, y: q.y - oy, df: e.df, sky: e.df - outside - inside, outside, inside, spacing: res.spacing, bearings: res.nb }; })));
 })().catch((e) => { console.error(e); process.exit(1); });
