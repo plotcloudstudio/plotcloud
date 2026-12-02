@@ -24,28 +24,30 @@ await p.evaluate(async()=>{const S=await import('./js/store.js');S.reload();cons
   st.furn.push({id:'fx1',lv:'L1',type:'box',x:12.5,y:4,w:1.2,d:0.6,h:0.75,rot:0,label:'Test desk',object_type:'furniture',layer:'Furniture'});
   st.walls=st.walls.filter(w=>w.id!=='c8');S.save();});
 await p.goto(B+'#/results');await p.waitForTimeout(3000);
-// §1 · four studies, one input changed, one made to fail
+// §1 · three studies, one input changed, one made to fail. 2026-12-01: Space syntax, Views and Isovist run in the Workspace only
+// (results.js HANDS; e57c320, 51066c2, a91a4a5), so the batch uses Daylight, Sun hours and Acoustics; emb/views.html is gone, so the
+// forced failure blocks the acoustics engine page instead (it fails through the batch's engine-start timeout)
 ok(/unsaved changes/.test(await p.evaluate(()=>document.getElementById('runOn').textContent)),'Results says the Workspace has unsaved changes that will be saved first');
-for(const id of ['daylight','spacesyntax','views','isovist'])await p.check(`[data-pick="${id}"]`);
-ok(/Run selected \(4\)/.test(await p.textContent('#btRun')),'Run selected (4)');
+for(const id of ['daylight','sunhours','acoustics'])await p.check(`[data-pick="${id}"]`);
+ok(/Run selected \(3\)/.test(await p.textContent('#btRun')),'Run selected (3)');
 await p.click('[data-open="daylight"]');const wp=await p.$('[data-ov="daylight"][data-id="wp"]');ok(!!wp,'Daylight opens its own inputs (work plane, occupied hours, site)');await wp.fill('0.85');await wp.dispatchEvent('change');
-await p.route('**/emb/views.html*',r=>r.abort());
+await p.route('**/emb/roomacoustics.html*',r=>r.abort());
 await p.click('#btRun');await p.waitForTimeout(1500);
-const nv=await p.evaluate(()=>{const db=JSON.parse(localStorage.getItem('pc-mvp-v1'));const v=db.projects[0].versions.at(-1);return [db.projects[0].versions.length,v.note];});ok(nv[0]===3&&/before a batch/.test(nv[1]),'the unsaved changes became v3 before the run: '+nv[1]);
+const nv=await p.evaluate(async()=>{const pr=(await import('./js/store.js')).projects()[0];const v=pr.versions.at(-1);return [pr.versions.length,v.note];});ok(nv[0]===3&&/before a batch/.test(nv[1]),'the unsaved changes became v3 before the run: '+nv[1]);
 const st=async()=>p.evaluate(()=>Object.fromEntries(__res.batch.items().map(x=>[x.simId,x.status])));
 let s0;for(let i=0;i<120;i++){await p.waitForTimeout(2000);s0=await st();if(!Object.values(s0).some(x=>x==='queued'||x==='running'))break;if(i%10===0)console.log('  ',JSON.stringify(s0),await p.textContent('#btTxt'));}
 console.log('  statuses:',JSON.stringify(s0));
-ok(s0.daylight==='done'&&s0.spacesyntax==='done'&&s0.isovist==='done'&&s0.views==='failed','three done, the forced failure failed without stopping them');
-ok(await p.evaluate(()=>!!document.querySelector('[data-row="views"] [data-retry]')&&/Failed/.test(document.querySelector('[data-st="views"]').textContent)),'the failed one is marked Failed with Retry');
-await p.unroute('**/emb/views.html*');await p.click('[data-row="views"] [data-retry]');
-for(let i=0;i<60;i++){await p.waitForTimeout(2000);s0=await st();if(s0.views!=='queued'&&s0.views!=='running')break;}
-ok(s0.views==='done','Retry runs it again: '+s0.views);
-const runs=await p.evaluate(()=>{const db=JSON.parse(localStorage.getItem('pc-mvp-v1'));const pr=db.projects[0],v=pr.versions.at(-1);return pr.runs.filter(r=>r.versionId===v.id).map(r=>({sim:r.simId,src:r.source,set:r.settings,thumb:!!r.results.thumb,field:!!r.results.field}));});
-ok(runs.length===4&&runs.every(r=>r.src==='batch'),'four results saved on v3 from the batch');
-ok(/Work plane 0.85/.test(JSON.stringify(runs.find(r=>r.sim==='daylight').set)),'the changed input is recorded with the result: '+runs.find(r=>r.sim==='daylight').set['changed here']);
-ok(await p.evaluate(()=>document.querySelectorAll('#cards .rcard').length)===4,'Results by version: four cards on v3 (figures, picture, Enter)');
+ok(s0.daylight==='done'&&s0.sunhours==='done'&&s0.acoustics==='failed','two done, the forced failure failed without stopping them');
+ok(await p.evaluate(()=>!!document.querySelector('[data-row="acoustics"] [data-retry]')&&/Failed/.test(document.querySelector('[data-st="acoustics"]').textContent)),'the failed one is marked Failed with Retry');
+await p.unroute('**/emb/roomacoustics.html*');await p.click('[data-row="acoustics"] [data-retry]');
+for(let i=0;i<60;i++){await p.waitForTimeout(2000);s0=await st();if(s0.acoustics!=='queued'&&s0.acoustics!=='running')break;}
+ok(s0.acoustics==='done','Retry runs it again: '+s0.acoustics);
+const runs=await p.evaluate(async()=>{const pr=(await import('./js/store.js')).projects()[0],v=pr.versions.at(-1);return pr.runs.filter(r=>r.versionId===v.id).map(r=>({sim:r.simId,src:r.source,set:r.settings,thumb:!!r.results.thumb,field:!!r.results.field}));});
+ok(runs.length===3&&runs.every(r=>r.src==='batch'),'three results saved on v3 from the batch');
+ok(runs.find(r=>r.sim==='daylight').set.batchOverrides?.wp===0.85,'the changed input is recorded with the result: '+JSON.stringify(runs.find(r=>r.sim==='daylight').set.batchOverrides));   /* Daylight batches run as a module (daylight-run.js) and record batchOverrides */
+ok(await p.evaluate(()=>document.querySelectorAll('#cards .rcard').length)===3,'Results by version: three cards on v3 (figures, picture, Enter)');
 // §2 · compare v2 → v3: three changes, three highlights, right colours
-await p.evaluate(async()=>{const db=JSON.parse(localStorage.getItem('pc-mvp-v1'));const vs=db.projects[0].versions;await __res.setAB(vs[1].id,vs[2].id);});await p.waitForTimeout(4000);
+await p.evaluate(async()=>{const vs=(await import('./js/store.js')).projects()[0].versions;await __res.setAB(vs[1].id,vs[2].id);});await p.waitForTimeout(4000);
 const items=await p.evaluate(()=>__res.items().map(i=>i.change+':'+i.id));console.log('  changes:',items.join(', '));
 const cnt=await p.evaluate(()=>document.getElementById('cwCount').dataset);
 ok(items.length===4&&cnt.items==='4'&&cnt.lit==='4','2 windows modified + 1 desk added + 1 wall removed = 4 list rows = 4 highlighted ('+cnt.items+' / '+cnt.lit+')');
@@ -68,7 +70,7 @@ await p.click('[data-mode="ghost"]');await p.waitForTimeout(300);ok(await p.eval
 await p.reload();await p.waitForTimeout(5000);ok(await p.evaluate(()=>document.querySelector('[data-mode="ghost"]').getAttribute('aria-pressed'))==='true','the display mode is remembered after a reload');
 await p.click('[data-mode="solid"]');
 // §3 · sync cameras
-await p.evaluate(async()=>{const db=JSON.parse(localStorage.getItem('pc-mvp-v1'));const vs=db.projects[0].versions;await __res.setAB(vs[1].id,vs[2].id);});await p.waitForTimeout(3000);
+await p.evaluate(async()=>{const vs=(await import('./js/store.js')).projects()[0].versions;await __res.setAB(vs[1].id,vs[2].id);});await p.waitForTimeout(3000);
 ok(await p.isChecked('#sync'),'Sync cameras is on by default');
 const cam0=await p.evaluate(()=>JSON.stringify(__res.views()[0].getCam().p));const box=await p.evaluate(()=>{const r=document.getElementById('vpa').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];});
 await p.mouse.move(...box);await p.mouse.down({button:'right'});await p.mouse.move(box[0]+120,box[1]+30,{steps:6});await p.mouse.up({button:'right'});await p.waitForTimeout(200);
@@ -86,7 +88,7 @@ ok(await p.evaluate(()=>{const [a,b2]=__res.views();return JSON.stringify(a.getC
 await p.selectOption('#scope','sim');await p.selectOption('#simSel','daylight');await p.waitForTimeout(1500);
 ok(await p.evaluate(()=>/Not run on v2/.test(document.getElementById('ma').textContent)&&!!document.querySelector('#ma [data-runnow]')),'Daylight not run on v2: says so, with Run it now');
 await p.click('#ma [data-runnow]');for(let i=0;i<60;i++){await p.waitForTimeout(2000);const x=await st();if(x.daylight&&!/queued|running/.test(Object.values(await p.evaluate(()=>__res.batch.items().filter(i=>i.simId==='daylight').map(i=>i.status))).join()))break;}
-await p.waitForTimeout(1500);
+for(let i=0;i<30&&await p.evaluate(()=>document.querySelectorAll('.fcv').length)<2;i++)await p.waitForTimeout(1000);   /* the compare view redraws once the new run's field is loaded */
 const sim=await p.evaluate(()=>({cv:document.querySelectorAll('.fcv').length,rows:document.querySelectorAll('.cw-tab tbody tr').length,chg:document.querySelectorAll('.cw-tab td.chg').length,n:+document.getElementById('fCount')?.dataset.changed}));
 console.log('  sim compare:',JSON.stringify(sim));
 ok(sim.cv===2&&sim.rows>=3,'both result maps and the figure table (v2 | v3 | B − A)');
