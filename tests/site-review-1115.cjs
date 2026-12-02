@@ -43,7 +43,7 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
       await p.screenshot({ path: `${out}/review-gate.png` });
       // Results: the batch list
       await p.goto(base + '/mvp/#/results/' + own); await p.waitForSelector('#btList .bt-row'); const bl = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#btList .bt-row')].map((r) => r.dataset.row), hand: document.querySelector('#btList .bt-hand')?.innerText || '', notIn: (document.querySelector('#btList').innerText.match(/Not in batches/g) || []).length, locked: [...document.querySelectorAll('#btList .bt-row')].filter((r) => /Membership required/.test(r.innerText)).map((r) => r.dataset.row) }));
-      assert(bl.rows.length >= 5 && bl.rows.length <= 10 && bl.notIn === 0 && /Run one at a time in the Workspace/.test(bl.hand), 'batch rows and the one-at-a-time line: ' + JSON.stringify(bl)); assert(!bl.locked.includes('sunhours') && bl.locked.includes('wind'), 'locked rows: ' + JSON.stringify(bl.locked));
+      assert(bl.rows.length >= 5 && bl.rows.length <= 10 && bl.notIn === 0 && /Run one at a time in the Workspace/.test(bl.hand), 'batch rows and the one-at-a-time line: ' + JSON.stringify(bl)); assert(!bl.locked.includes('sunhours') && bl.locked.includes('vent'), 'locked rows: ' + JSON.stringify(bl.locked)); assert(!bl.rows.includes('wind') && /Wind flow/.test(bl.hand), 'Wind runs in the Workspace (2026-12-02), listed with the one-at-a-time studies: ' + bl.hand);
       console.log('PASS the gate on your own project: menu tags, Wind refused with a link to Pricing; Results lists', bl.rows.length, 'batch studies, locked', JSON.stringify(bl.locked));
     }
     // an example project: every study open, and Report & boards draws after the Workspace
