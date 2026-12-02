@@ -22,7 +22,7 @@ import { ensureProjectClimate } from '../project-climate.js';
 import { weatherDownloadAvailable } from '../automatic-climate.js?v=epw-connected-20261027-3';
 import { studyInputs } from '../parameters.js';
 import * as LM from '../layer-materials.js?v=mat-20261031-2';
-import { mountChrome } from '../workspace-chrome.js?v=fix-20261201-1';
+import { mountChrome } from '../workspace-chrome.js?v=whole-20261202-1';
 import { CATEGORIES, categoryOf } from '../capabilities.js';
 import { GROUPS as STUDY_GROUPS, matches as matchesStudy } from '../study-groups.js?v=groups-20261118-1';
 import {mountWorkbenchShell} from '../workbench-shell.js?v=float-20261030-2';
@@ -184,7 +184,7 @@ export function render(app, [pid]) { pid = pid?.split('?')[0];   // #/workspace/
   }
   function boxPick(ids, { add, remove, toggle }) { if (remove) setSel(UI.sels.filter((x) => !ids.includes(x))); else if (toggle) setSel([...UI.sels.filter((x) => !ids.includes(x)), ...ids.filter((x) => !isSel(x))]); else if (add) setSel([...new Set([...UI.sels, ...ids])]); else setSel(ids); }
 
-  const fsrc = (role) => `../emb/modeler.html?ws=${role}&v=acc-20261130-2`;
+  const fsrc = (role) => `../emb/modeler.html?ws=${role}&v=whole-20261202-1`;
   app.innerHTML = `<div class="w2 w3">
   <nav class="w2-rail" aria-label="Tools">
     ${Object.entries(TOOLS).map(([k, t]) => `<button type="button" data-panel="${k}" title="${t.label}" aria-label="${t.label}">${t.icon}</button>`).join('')}
@@ -462,15 +462,15 @@ export function render(app, [pid]) { pid = pid?.split('?')[0];   // #/workspace/
     const it = (attrs, on, label, small = '') => `<button role="menuitemradio" ${attrs} aria-checked="${on}">${label}${small ? `<small>${small}</small>` : ''}</button>`;
     $('#vBtn', app).textContent = viewName() + ' ▾'; { const iso = UI.view === 'persp' && INST.persp.ready ? INST.persp.ws.isoDir?.() : null; if (iso) $('#vBtn', app).textContent = 'Isometric ' + iso.toUpperCase() + ' ▾'; }
     const current = L?.list.find(l => l.id === L.lv);
-    $('#levelBtn', app).textContent = current ? `Level · ${current.short} ▾` : 'Level ▾';
+    $('#levelBtn', app).textContent = L?.whole ? 'Whole model ▾' : current ? `Level · ${current.short} ▾` : 'Level ▾';
     $('#levelBtn', app).title = current ? `${current.name} · ${current.z.toFixed(2)} m` : 'Choose level';
     $('#levelBtn', app).disabled = !L;
-    $('#levelMenu', app).innerHTML = L ? L.list.slice().reverse().map(l => it(`data-level="${esc(l.id)}"`, l.id === L.lv, `${esc(l.short)} · ${esc(l.name)}`, `${l.z.toFixed(2)} m`)).join('') : '';
+    $('#levelMenu', app).innerHTML = L ? it('data-level="*"', !!L.whole, 'Whole model · every level', 'in 3D') + L.list.slice().reverse().map(l => it(`data-level="${esc(l.id)}"`, !L.whole && l.id === L.lv, `${esc(l.short)} · ${esc(l.name)}`, `${l.z.toFixed(2)} m`)).join('') : '';   // Whole model (2026-12-02): the 3D shows every level and its roofs, uncut; the working level stays
     if(L){$('#levelMenu',app).insertAdjacentHTML('beforeend',`<hr><button type="button" role="menuitem" data-level-action="rename">Rename current level…</button><button type="button" role="menuitem" data-level-action="below">Add level below</button><button type="button" role="menuitem" data-level-action="remove" ${L.list.length<2?'disabled title="Keep at least one level"':''}>Delete current level…</button>${(activePane().ready&&activePane().ws.importSources?.().length)?'<button type="button" role="menuitem" data-level-action="detect">Find floors in the imported model…</button>':''}`);
     $$('[data-level-action]',app).forEach(button=>button.onclick=()=>{closeMenus();const pane=activePane();if(!pane.ready)return;if(button.dataset.levelAction==='rename'){const name=prompt('Level name',current?.name||'');if(name!==null)pane.ws.renameLevel(name);}else if(button.dataset.levelAction==='below')pane.ws.addLevel('below');else if(button.dataset.levelAction==='detect')findFloors(pane);else pane.ws.removeLevel();menus();});}
     $('#removeLevel',app).disabled=!L||L.list.length<2;
     $('#removeLevel',app).title=L?.list.length<2?'Keep at least one level':'Delete current level';
-    $$('#levelMenu [data-level]', app).forEach(x => x.onclick = () => { closeMenus(); setSel([], { params: false }); for (const pane of ready()) pane.ws.level(x.dataset.level); menus(); });
+    $$('#levelMenu [data-level]', app).forEach(x => x.onclick = () => { closeMenus(); setSel([], { params: false }); for (const pane of ready()) (x.dataset.level === '*' ? pane.ws.whole?.(true) : (pane.ws.whole?.(false), pane.ws.level(x.dataset.level))); menus(); });
     if ($('#vMenu', app).hidden) viewPanel();
     const plan = UI.view === 'plan', cur = UI.view === 'shaded' ? vp.display : (b?.disp || UI.disp);
     $('#dBtn', app).textContent = plan ? 'Plan drawing' : (DISPLAYS.find(([k]) => k === cur) || DISPLAYS[0])[1] + ' ▾'; $('#dBtn', app).disabled = plan;$('#dBtn',app).parentElement.hidden=plan;
@@ -754,6 +754,7 @@ export function render(app, [pid]) { pid = pid?.split('?')[0];   // #/workspace/
         let lvNote='';if(r.levels?.floors?.length){const res=INST.plan.ws.applyLevels?.(r.levels.floors,f.name);if(res)lvNote=` Floors: ${r.levels.floors.length} found; ${res.replaced?'they are now the project’s levels':res.added?res.added+' added to the project’s levels (none removed)':'the project already has levels at these heights'}${r.levels.offset?`; the model moved ${r.levels.offset>0?'up':'down'} ${Math.abs(r.levels.offset).toFixed(2)} m so its ground floor is at 0`:''}.`;}
         if(r.audit)p.draft.importAudit={...r.audit,triangles:r.triangles,fileName:f.name};
         UI.open = [...open]; saveUI(); persist(); refresh(true);
+        for (const I2 of ready()) I2.ws.whole?.(true); menus(); setTimeout(() => { if (!dead) $('#fit', app)?.click(); }, 700);   // an imported model opens whole (2026-12-02): every level with its roofs, not cut at the ground floor, framed in the view
         report(`${f.name}: ${r.components.length} component${r.components.length > 1 ? 's' : ''}, ${r.triangles.toLocaleString('en-CA')} triangles. ${Object.entries(by).map(([l, n]) => `${n} on ${l}`).join(', ')}.${lvNote}${S.persistent() ? '' : ' Browser storage is unavailable; save will not persist.'}`); }
       catch(error){if(error.name==='AbortError'){report('Import cancelled. The existing model is unchanged.');return;}if(error.tooBig){report(error.message,true);impTooBig(f.name,error);return;}const message='Import did not finish: '+(error.message||'Unknown reader error')+' Retry the import or choose the file again.';report(message,true);toast(message);}
       finally{importState.busy=false;retry.disabled=false;if(!dead){const pick=$('#pick',app),mode=$('#importMode',app),again=$('#retryImport',app);if(pick){pick.disabled=false;pick.setAttribute('aria-busy','false');pick.textContent='Choose model to import';}for(const el of [mode,$('#unit',app),$('#up',app),again])if(el)el.disabled=false;}}

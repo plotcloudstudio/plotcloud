@@ -3214,7 +3214,10 @@ function levelsUI() {
   $('#lvDel').disabled = M.levels.length < 2;
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-function gotoLevel(id) { LV = id; SEL = null; drawing = null; changed(); if (window.S3 && S3.on) upd3D(); }
+// Whole model (2026-12-02): the 3D shows every level with its roofs and nothing cut, as the Section view and walking do; the
+// working level (for drawing and the per-level studies) stays where it is. Picking a level turns it off; an import turns it on
+let WHOLE = false;
+function gotoLevel(id) { const was = WHOLE; LV = id; WHOLE = false; SEL = null; drawing = null; changed(); if (window.S3 && S3.on) upd3D(); if (was && WK.o) walkFrame(); }
 $('#lvList').addEventListener('click', (e) => { const b = e.target.closest('[data-lv]'); if (b) { gotoLevel(b.dataset.lv); return; } if (e.target.closest('[data-lvadd]')) addLevel('above'); });
 $('#lvSel').addEventListener('change', (e) => gotoLevel(e.target.value));
 const lvEdit = (id, fn) => $(id).addEventListener('change', (e) => { const b = snapM(), l = lvObj(); fn(l, e.target); commit(b); if (window.S3 && S3.on) upd3D(); });
@@ -4202,7 +4205,7 @@ upd3D = function (fit) {
   if (!window.S3 || !S3.on || !S) return;
   S3.update(previewModel(),S,{siteOpacity:siteOpacity(), site: M.site && layerOn('ref.site.bld', '3d') ? SITEC.contextMasses(M.site, M.north || 0) : null, terrain: M.site && M.site.terrain && layerOn('ref.site.ground', '3d') ? SITEC.terrainForPlan(M.site, M.north || 0) : null, masses: layerOn('mass', '3d') ? massList(M) : null, imports: (M.imports || []).filter((o) => impOn(o, '3d')), lv: LV, colOf: (r) => roomCol(r.gi), res: null, furn: VIS.Furniture, walls: VIS.Wall, floors: VIS.Floor, flows: false, opW: OP.w, opF: OP.f,
     sel: SEL && !WALKING && !XPL.on ? { k: SEL.k === 'end' ? 'wall' : SEL.k === 'ctx' ? 'site' : SEL.k, id: SEL.id } : null, fit, hidden: new Set(M.hiddenIds || []), furnOk: (f) => layerOn(furnGroup(f), '3d'), openings: layerOn('parts.openings', '3d'),
-    ceil: { light: layerOn('ceiling.lights', '3d'), panel: layerOn('ceiling.panels', '3d'), vent: layerOn('ceiling.vents', '3d'), smoke: layerOn('ceiling.vents', '3d') }, all: WALKING || !!(S3.secViewOn && S3.secViewOn()) /* a Section view shows every level, as a drawn section */, explode: XPL.on ? { d: XPL.d } : null, lights: layerOn('lighting.fix', '3d'), beams: !!window.__elv3 || layerOn('lighting.beams', '3d') });
+    ceil: { light: layerOn('ceiling.lights', '3d'), panel: layerOn('ceiling.panels', '3d'), vent: layerOn('ceiling.vents', '3d'), smoke: layerOn('ceiling.vents', '3d') }, all: WALKING || WHOLE || !!(S3.secViewOn && S3.secViewOn()) /* a Section view shows every level, as a drawn section */, explode: XPL.on ? { d: XPL.d } : null, lights: layerOn('lighting.fix', '3d'), beams: !!window.__elv3 || layerOn('lighting.beams', '3d') });
   gizmoSync(); if (XPL.on) xplOverlay(); secSync();
 };
 { const _sc = setCam; setCam = async function (c) {
@@ -5703,7 +5706,12 @@ function walkInk() {   // each walk stroked only up to where its ant has got; tr
   g2.globalAlpha = 1;
 }
 function walkFrame() { const o = WK.o; if (!o) return;
-  if (o.ground == null) { o.ground = -Infinity; const site = M.site; if (site && site.terrain) for (let i = 0; i <= 16; i++) for (let j = 0; j <= 16; j++) { const q = siteOfM(M, [o.box.x0 + (o.box.x1 - o.box.x0) * i / 16, o.box.y0 + (o.box.y1 - o.box.y0) * j / 16]); o.ground = Math.max(o.ground, SITEC.groundAt(site.terrain, q[0], q[1])); } } if (o.fit && window.S3 && S3.on && S3.fitBox) { o.fit = false; S3.fitBox(o.box, o.z || 0, 1, false, true); } if (window.S3 && S3.on && S3.floorSheet) S3.floorSheet({ canvas: WK.cv, x0: o.box.x0, y0: o.box.y0, w: o.box.x1 - o.box.x0, h: o.box.y1 - o.box.y0, z: o.z || 0, lv: o.lv, ground: o.ground }); if (CAM !== '3d') draw(); }
+  // a sheet on the site (no level: the vehicle and parking studies) follows the terrain (2026-12-02); it was laid flat at the highest
+  // ground in its box and floated over the lower ground
+  if (o.relief === undefined) { o.relief = null; const site = M.site; if (!o.lv && (o.z || 0) <= 0.5 && site && site.terrain) { const n = 64, H = new Float32Array(n * n); let lo = Infinity, hi = -Infinity;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = siteOfM(M, [o.box.x0 + (o.box.x1 - o.box.x0) * i / (n - 1), o.box.y1 - (o.box.y1 - o.box.y0) * j / (n - 1)]), g = SITEC.groundAt(site.terrain, q[0], q[1]); H[j * n + i] = g; lo = Math.min(lo, g); hi = Math.max(hi, g); }
+      if (hi - lo > 0.05) o.relief = { n, H, hi }; } }
+  if (o.ground == null) { o.ground = -Infinity; const site = M.site; if (site && site.terrain) for (let i = 0; i <= 16; i++) for (let j = 0; j <= 16; j++) { const q = siteOfM(M, [o.box.x0 + (o.box.x1 - o.box.x0) * i / 16, o.box.y0 + (o.box.y1 - o.box.y0) * j / 16]); o.ground = Math.max(o.ground, SITEC.groundAt(site.terrain, q[0], q[1])); } } if (o.fit && window.S3 && S3.on && S3.fitBox) { o.fit = false; S3.fitBox(o.box, o.z || 0, 1, false, true); } if (window.S3 && S3.on && S3.floorSheet) S3.floorSheet({ canvas: WK.cv, x0: o.box.x0, y0: o.box.y0, w: o.box.x1 - o.box.x0, h: o.box.y1 - o.box.y0, z: o.z || 0, lv: o.lv, ground: o.ground, relief: o.relief, whole: WHOLE }); if (CAM !== '3d') draw(); }
 // vehicles on a swept path, 2D (2026-11-25): over the result sheet, each frame only the moving parts: the wheel tracks driven so
 // far, the body and the wheels at this moment. list: [{ col, hot, bodies: [poly], wheels: [[x, y, heading]], trails: [[[x, y], …]], front: { p, h } }]
 const VEH2 = { list: null };
@@ -6951,10 +6959,13 @@ window.S3 = (() => {
   api._cut = () => { let design = 0, site = 0; if (grp) grp.traverse((o) => { if (!o.material) return; const cp = (Array.isArray(o.material) ? o.material : [o.material]).some((m) => m.clippingPlanes && m.clippingPlanes.length); if (!cp) return; const u = tagOf(o); if (u && ['site', 'ctx', 'world'].includes(u.k)) site++; else design++; }); return { global: R ? R.clippingPlanes.length : -1, design, site }; };   // read-only, for the browser checks
   api._floorTop = () => { let t = -Infinity; if (grp) grp.traverse((m) => { if (!m.isMesh) return; const u = tagOf(m); if (u && u.k === 'floor') { const b = new T.Box3().setFromObject(m); if (b.max.y < 2) t = Math.max(t, b.max.y); } }); return t; };   // read-only, for the browser checks
   api._people = () => ({ n: PPL.list.filter((m) => m.visible).length, y: PPL.list.find((m) => m.visible)?.position.y ?? null, floor: (() => { try { return api.storeys().map((x) => [x.id, x.y]); } catch (e) { return null; } })() });   // read-only, for the browser checks   // read-only, for the browser checks
+  api.sheetInfo = () => (FLR.m ? { relief: !!FLR.m.userData.rel, y: FLR.y, verts: FLR.m.geometry.attributes.position.count } : null);   // for the browser checks (2026-12-02)
   api.floorSheet = (o) => { if (!scene) return; if (!o) { if (FLR.cut && R) { FLR.cut = false; FLR.plane = null; cutApply(); render(); } if (FLR.m) { scene.remove(FLR.m); FLR.m.geometry.dispose(); FLR.m.material.map?.dispose(); FLR.m.material.map = null; FLR.mat = FLR.m.material; FLR.m = null; render(); } return; }   /* the material is kept for the next sheet (2026-11-20): disposing it threw away its compiled shader, built again on every result */
-    if (!FLR.m || FLR.m.userData.cv !== o.canvas) { api.floorSheet(null); const tex = new T.CanvasTexture(o.canvas); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+    if (!FLR.m || FLR.m.userData.cv !== o.canvas || FLR.m.userData.rel !== (o.relief || null)) { api.floorSheet(null); const tex = new T.CanvasTexture(o.canvas); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
       let mt = FLR.mat, U; if (mt) { mt.map = tex; U = mt.userData.rev; U.uHalf.value.set(o.w / 2, o.h / 2); U.uRev.value = 0; } else { mt = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, side: T.DoubleSide }); U = revealMat(mt, 0, [o.w / 2, o.h / 2]); } FLR.mat = null;
-      const m = new T.Mesh(new T.PlaneGeometry(o.w, o.h), mt); m.rotation.x = -Math.PI / 2; m.renderOrder = 4; m.name = 'floorsheet'; m.userData.cv = o.canvas; scene.add(m); FLR.m = m; tween(850, (e) => { U.uRev.value = e * 1.5; }, null, 'floor'); }
+      const geo = new T.PlaneGeometry(o.w, o.h, o.relief ? o.relief.n - 1 : 1, o.relief ? o.relief.n - 1 : 1);
+      if (o.relief) { const P = geo.attributes.position; for (let k = 0; k < P.count; k++) P.setZ(k, o.relief.H[k] + 0.12); P.needsUpdate = true; geo.computeBoundingSphere(); }   /* row-major from the north edge, as walkFrame samples it; 12 cm over the ground */
+      const m = new T.Mesh(geo, mt); m.rotation.x = -Math.PI / 2; m.renderOrder = 4; m.name = 'floorsheet'; m.userData.cv = o.canvas; m.userData.rel = o.relief || null; scene.add(m); FLR.m = m; tween(850, (e) => { U.uRev.value = e * 1.5; }, null, 'floor'); }
     let y = o.z, onStorey = false; try { const st = api.storeys().find((x) => x.id === o.lv && !x.roof); if (st) { y = st.y; onStorey = true; } } catch (e) { }
     // on the floor's top (2026-11-01): the highest floor slab within 0.6 m of the level, under the sheet's middle; furniture,
     // stairs and the terrain round the building no longer lift it into the air
@@ -6963,9 +6974,10 @@ window.S3 = (() => {
     try { for (const [fx, fy] of [[0.5, 0.5], [0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7]]) { const rc = new T.Raycaster(new T.Vector3(o.x0 + o.w * fx, top, -(o.y0 + o.h * fy)), new T.Vector3(0, -1, 0));
         for (const h of rc.intersectObjects(grp ? grp.children : [], true)) { if (!h.object.isMesh || h.point.y < y - 0.6 || h.point.y > top) continue; const u = tagOf(h.object); if (u && (u.k === 'floor' || u.k === 'room')) { slab = Math.max(slab, h.point.y); break; } } } } catch (e) { }
     if (slab > -Infinity) y = slab; else if (!onStorey && Number.isFinite(o.ground) && o.ground > y && o.z <= 0.5) y = o.ground + 0.25;   // no slab under it: a ground floor the terrain rises over
-    FLR.m.position.set(o.x0 + o.w / 2, y + 0.05, -(o.y0 + o.h / 2)); FLR.y = y + 0.05; FLR.m.material.map.needsUpdate = true;
+    if (o.relief) { y = o.relief.hi; FLR.m.position.set(o.x0 + o.w / 2, 0, -(o.y0 + o.h / 2)); FLR.y = y + 0.05; } else { FLR.m.position.set(o.x0 + o.w / 2, y + 0.05, -(o.y0 + o.h / 2)); FLR.y = y + 0.05; } FLR.m.material.map.needsUpdate = true;
     // a cutaway, as a floor plan in 3D: everything above 1.2 m over this floor is cut away, so the floor and its result show
-    if (R && !EL.on && (!FLR.cut || !FLR.plane || Math.abs(FLR.plane.constant - (y + 1.2)) > 1e-6)) { FLR.cut = true; FLR.plane = new T.Plane(new T.Vector3(0, -1, 0), y + 1.2); cutApply(); }
+    if (o.relief || o.whole) { if (FLR.cut && R) { FLR.cut = false; FLR.plane = null; cutApply(); } }   /* a sheet on the terrain (a site study), or Whole model chosen, leaves the buildings whole */
+    else if (R && !EL.on && (!FLR.cut || !FLR.plane || Math.abs(FLR.plane.constant - (y + 1.2)) > 1e-6)) { FLR.cut = true; FLR.plane = new T.Plane(new T.Vector3(0, -1, 0), y + 1.2); cutApply(); }
     render(); };
   // ---- the sun path (2026-10-31, after Ladybug's sun path): lines in world coordinates [{ pts: [[x, y, z]…], color, w }], suns [[x, y, z]]
   const SPATH = { g: null };
@@ -8062,6 +8074,10 @@ if (window.__WSROLE) {
     renameLevel(name){name=String(name||'').trim();if(!name||name.length>80){flash('Use a level name between 1 and 80 characters.');return false;}if(M.levels.some(l=>l.id!==LV&&l.name.toLowerCase()===name.toLowerCase())){flash('A level with that name already exists.');return false;}const before=snapM();lvObj().name=name;commit(before);return true;},
     levelRemovalProblem(id){const names={walls:'Walls',ops:'Glazing',floors:'Structure',voids:'Structure',fences:'Walls',furn:'Furniture',lights:'Lighting',ceil:'Lighting',names:'Rooms',masses:'Masses',imports:'Imported'};for(const {kind,object} of levelContents(id)){const layer=kind==='imports'?(object.layer||'Imported'):names[kind];if(object.locked||WS.locks.has(layer))return 'Unlock the '+(layer||'affected')+' layer and its elements before removing this level.';}return '';},
     removeLevel(id){return removeLevel(id||LV);},
+    // the plan footprint of each imported model up to a height (2026-12-02), for the vehicle checks: the cells of importPrisms whose
+    // solid starts below hMax (a reference, furniture, or a site / terrain layer is not an obstacle)
+    importFootprints(hMax = 4.5) { const by = new Map((M.imports || []).map((o) => [o.id, o])); return importPrisms().filter((P) => P.b < hMax && !/site|terrain|topo|ground/i.test(by.get(P.imp)?.layer || '')).map((P) => ({ imp: P.imp, name: by.get(P.imp)?.name || '', outer: P.outer })); },
+    whole(on) { if (on === undefined) return WHOLE; WHOLE = !!on; changed(); if (window.S3 && S3.on) upd3D(); if (WK.o) walkFrame(); return WHOLE; },
     level(id) { if (id === undefined) return LV; if (!M.levels.some((l) => l.id === id) || id === LV) return LV; WS.rx = true; try { WS.lv = id; gotoLevel(id); WS.sel = KEY(SEL); } finally { WS.rx = false; } },
     pushUndo(b) { UNDO.push(b); if (UNDO.length > 120) UNDO.shift(); REDO.length = 0; histUI(); },
     flash(t) { flash(t); },
@@ -8110,7 +8126,7 @@ if (window.__WSROLE) {
     clearances() { return M.furn.filter((f) => !isHidden(f.id)).map((f) => { const c = clearanceOf(f); if (!c) return null; const hw = f.w / 2, hd = f.d / 2, cs = Math.cos(f.rot || 0), sn = Math.sin(f.rot || 0);
       return { id: f.id, z: (lvObj(f.lv) || { z: 0 }).z, pts: [[-hw - c.left, -hd - c.back], [hw + c.right, -hd - c.back], [hw + c.right, hd + c.front], [-hw - c.left, hd + c.front]].map(([u, v]) => [f.x + u * cs - v * sn, f.y + u * sn + v * cs]) }; }).filter(Boolean); },
     lights: () => WBF.KEYS.map((k) => [k, WBF.TYPES[k].name]),
-    levels: () => ({ list: lvSorted().map((l) => ({ id: l.id, name: l.name, short: lvShort(l), z: l.z, h: l.h })), lv: LV }),
+    levels: () => ({ list: lvSorted().map((l) => ({ id: l.id, name: l.name, short: lvShort(l), z: l.z, h: l.h })), lv: LV, whole: WHOLE }),
     hidden: () => (M.hiddenIds || []).slice(),
     meshes: async () => (window.S3 && S3.wsMeshes ? S3.wsMeshes(M, S, { hidden: new Set(M.hiddenIds || []) }) : []),
     model: () => snapM(),
@@ -8341,7 +8357,7 @@ if (window.__WSROLE) {
       if (empty) { const keep = M.levels.filter((l) => M.walls.some((w) => w.lv === l.id)); M.levels = keep; for (const f of floors) { M.levels.push(mk(f, M.levels.length)); added++; } }
       else for (const f of floors) if (!M.levels.some((l) => Math.abs(l.z - f.z) < 0.3)) { M.levels.push(mk(f, M.levels.length)); added++; }
       for (const o of M.imports || []) if (!src || o.src === src) delete o.lv;   // imports sit on the level their height falls in
-      const ls = lvSorted(); LV = (ls.find((l) => Math.abs(l.z) < 0.3) || ls[0]).id; SEL = null;
+      const ls = lvSorted(); LV = (ls.find((l) => Math.abs(l.z) < 0.3) || ls[0]).id; SEL = null; WHOLE = true;   /* an import opens on the whole building (2026-12-02), not cut at its ground floor */
       tidy(); commit(b); changed(); V.user = false; fitView(); if (window.S3 && S3.on) upd3D(true); return { replaced: empty, added, levels: M.levels.length }; },
     // the analysed frame (2026-11-18), drawn in 3D and in plan; picking a member or a bay
     structFrame(o) { STF2 = o || null; SFM.bays = o && o.bays || null; if (window.S3 && S3.on && S3.structFrame) S3.structFrame(o); if (CAM !== '3d') draw(); },
@@ -8387,13 +8403,14 @@ if (window.__WSROLE) {
       const cell = SURF_CELL ? Math.max(0.2, SURF_CELL) : STUDY_CELL ? Math.max(0.25, STUDY_CELL) : Math.max(0.5, Math.sqrt(area / (o.max || 20000))), list = [], solids = F.solids;
       const inside = (q, z, self) => solids.some((P) => P.id !== self && z > P.b && z < P.h && q[0] >= P.bb[0] && q[0] <= P.bb[2] && q[1] >= P.bb[1] && q[1] <= P.bb[3] && inPoly(q, P.outer));
       // one triangle split into k² pieces about the sample size; the pieces keep their corners, the value point sits 0.1 m out
-      const addTri = (A, B, C, extra, self) => { const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]]; let nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const ar = Math.hypot(...nn) / 2; if (ar < 1e-4) return; nn = nn.map((v) => v / (2 * ar)); if (nn[2] < -0.5) return;   /* undersides left out */ if (nn[2] > 0.7 && extra.ledge) return;   /* sills and covered wall tops: neither roof nor facade (2026-11-21) */
+      const addTri = (A, B, C, extra, self, keep) => { const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]]; let nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const ar = Math.hypot(...nn) / 2; if (ar < 1e-4) return; nn = nn.map((v) => v / (2 * ar)); if (nn[2] < -0.5) return;   /* undersides left out */ if (nn[2] > 0.7 && extra.ledge) return;   /* sills and covered wall tops: neither roof nor facade (2026-11-21) */
         const k = Math.max(1, Math.min(160, Math.round(Math.sqrt(ar) / cell))), roof = nn[2] > 0.7, at = (a, b) => [A[0] + e1[0] * a + e2[0] * b, A[1] + e1[1] * a + e2[1] * b, A[2] + e1[2] * a + e2[2] * b];
         for (let i = 0; i < k; i++) for (let j = 0; j < k - i; j++) for (const up of [0, 1]) { if (up && j === k - i - 1) continue; if (list.length >= 150000) return;
           const c = up ? [[i + 1, j], [i + 1, j + 1], [i, j + 1]] : [[i, j], [i + 1, j], [i, j + 1]], V = c.map(([a, b]) => at(a / k, b / k)), g = [(V[0][0] + V[1][0] + V[2][0]) / 3, (V[0][1] + V[1][1] + V[2][1]) / 3, (V[0][2] + V[1][2] + V[2][2]) / 3], p = [g[0] + nn[0] * 0.1, g[1] + nn[1] * 0.1, g[2] + nn[2] * 0.1];
           if (self != null && inside(p, p[2], self)) continue;   /* a face against another solid: hidden, left out */
+          if (keep && !keep(p)) continue;   /* a slab top: only where open to the sky */
           list.push({ p, n: nn, tri: [...V[0], ...V[1], ...V[2]], roof, ...extra }); } };
-      for (const t of F.tris) { if (list.length >= 150000) break; addTri(t.A, t.B, t.C, { ...(t.glass ? { glass: true } : {}), ...(t.ledge ? { ledge: true } : {}) }, t.self); }
+      for (const t of F.tris) { if (list.length >= 150000) break; addTri(t.A, t.B, t.C, { ...(t.glass ? { glass: true } : {}), ...(t.ledge ? { ledge: true } : {}) }, t.self, t.keep); }
       if (T) { const P = T.P; for (let t = 0; t < T.n && list.length < 150000; t++) { const b = t * 9; addTri([P[b], P[b + 1], P[b + 2]], [P[b + 3], P[b + 4], P[b + 5]], [P[b + 6], P[b + 7], P[b + 8]], { imp: true }, null); } }
       SURF.list = list; SURF.cell = cell; return { cell, n: list.length, roofs: list.filter((x) => x.roof).length };
     },
@@ -8500,6 +8517,15 @@ if (window.__WSROLE) {
           if (A) { for (let i = 0; i + 1 < O.length / 2; i++) { const n2 = O.length, q = [O[i], O[i + 1], O[n2 - 2 - i], O[n2 - 1 - i]]; prism(q, z + z0, z + z1, ex); } } else prism(O, z + z0, z + z1, ex); };
         let s = 0; for (const [a, b, q] of os) { if (a > s) piece(s, a, 0, H); piece(a, b, 0, Math.min(q.sill || 0, H)); if (q.head < H) piece(a, b, q.head, H); if (q.kind === 'win') piece(a, b, q.sill || 0, Math.min(q.head, H), true); else if ((q.open ?? 1) < 0.05) piece(a, b, 0, Math.min(q.head, H)); s = Math.max(s, b); }
         if (L > s) piece(s, L, 0, H); } }
+    // (2026-12-02) the tops of floor slabs open to the sky: terraces, a podium's roof, the roof slab (a model drawn with walls and
+    // floors has no masses, so its roofs had no samples and every surface study left them blank). A slab top under a floor of a
+    // higher level is a floor indoors and is left out, as are its holes and the level's openings; ground slabs (top at or below
+    // 0.3 m) are the ground's
+    const lvZ = (id) => (M.levels.find((l) => l.id === id) || {}).z || 0;
+    const FL = (M.floors || []).filter((f) => !(M.hiddenIds || []).includes(f.id)).map((f) => ({ z: lvZ(f.lv), O: floorPoints(f), H: f.holes || [], V: (M.voids || []).filter((v) => v.lv === f.lv).map(floorPoints) }));
+    const onSlab = (s, q) => inPoly(q, s.O) && !s.H.some((h) => inPoly(q, h)) && !s.V.some((h) => inPoly(q, h));
+    for (const s of FL) { if (s.z <= 0.3 || s.O.length < 3) continue; const O = polySigned(s.O) > 0 ? s.O : s.O.slice().reverse(), keep = (q) => onSlab(s, q) && !FL.some((u) => u.z > s.z + 0.05 && onSlab(u, q));
+      for (const [a, b, c] of earTris(O)) tris.push({ A: [a[0], a[1], s.z], B: [b[0], b[1], s.z], C: [c[0], c[1], s.z], slab: true, self: -1, keep }); }
     for (const t of tris) t.ar = area3(t.A, t.B, t.C);
     return { tris, solids }; }
   // a simple polygon (counter-clockwise) cut into triangles by ear clipping

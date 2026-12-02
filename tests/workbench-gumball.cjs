@@ -25,7 +25,7 @@ const path=require('node:path');
  assert.deepEqual(await p.locator('#vMenu [data-view]').allTextContents(),['Plan','Ceiling plan','Perspective','Isometric','Section']);
  assert.equal(await p.locator('#vMenu small').count(),0);assert.equal(await p.locator('#vMenu [data-level]').count(),0);
  await p.click('#vMenu [data-view="plan"]');assert.equal((await p.locator('#vBtn').innerText()).trim(),'Plan ▾');
- await p.click('#levelBtn');assert.equal(await p.locator('#levelMenu [data-level]').count(),2);
+ await p.click('#levelBtn');assert.equal(await p.locator('#levelMenu [data-level]:not([data-level="*"])').count(),2);assert.equal(await p.locator('#levelMenu [data-level="*"]').count(),1,'Whole model is offered first (2026-12-02)');
  await p.click('#levelMenu [data-level="L1"]');await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>__ws2.inst.plan.ws.levels().lv),'L1');
  await p.click('#vBtn');await p.click('#vMenu [data-view="ceiling"]');assert.equal((await p.locator('#vBtn').innerText()).trim(),'Ceiling plan ▾');
  await p.click('#vBtn');await p.click('#vMenu [data-view="persp"]');await p.waitForTimeout(700);
