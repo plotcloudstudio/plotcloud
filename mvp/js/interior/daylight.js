@@ -526,9 +526,11 @@ export async function run(sc, o, onProg) { STOP = false; YEAR = null; const p = 
   const secs = (performance.now() - t0) / 1000; try { localStorage.setItem(RATEK, String(Math.max(1e-13, (secs - 0.3) / Math.max(1, p.work)))); } catch (e) { }
   return { RES, sm: summary(), R: GC.R, G: GC.G, epw: !!(YEAR && YEAR.epw), plan: p }; }
 // the page's colours: daylight autonomy and daylight factor (night blue to warm white), sun exposure (sand to red)
-const SRAMP = [[0, [44, 54, 92]], [0.25, [70, 104, 168]], [0.5, [246, 214, 104]], [0.75, [248, 176, 64]], [1, [255, 244, 214]]];
+const SRAMP = [[0, [44, 54, 92]], [0.25, [70, 104, 168]], [0.5, [246, 214, 104]], [1, [255, 244, 214]]];   // (2026-12-03) lightness rises all the way (the orange stop at 0.75 was darker than the yellow before it)
 const ARAMP = [[0, [236, 233, 226]], [0.2, [250, 214, 150]], [0.6, [236, 120, 60]], [1, [178, 36, 30]]];
-export const RAMPS = { SRAMP, ARAMP };
+// the 300–3,000 lux check (2026-12-03): Okabe–Ito colours, told apart with red–green colour blindness (blue, bluish green, vermillion)
+const OPT2 = [[0, '#0072B2'], [0.5, '#009E73'], [1, '#D55E00']];
+export const RAMPS = { SRAMP, ARAMP, OPT2 };
 // the run's effective conditions, as the study page reported them to the project (__pcAnalysisState): its settings key without
 // the geometry, so parameters[8] is the work plane height
 export function conditions() { let parameters = null; try { parameters = RES ? JSON.parse(RES.key).slice(1) : null; } catch (e) { } return { schema: 1, tool: 'daylight', parameters, spacing: RES?.spacing, bearings: RES?.nb, excluded: [] }; }

@@ -1485,7 +1485,7 @@ export function mountChrome(app, api) {
       // walls that do not close (2026-11-14): the study then counts the whole drawing area; the floor is shown only where daylight reaches
       // (a daylight factor above 0.05 %), so the outdoors and the terraces are not painted as dark rooms
       const { RES, sm } = out, o = sc.origin || [0, 0], RM = DAY.RAMPS, AP = !!out.R?.approx, keep = (e) => !AP || (e && e.df > 0.05), grid = (f) => { const g = new Float32Array(RES.PW * RES.PH).fill(NaN); RES.pts.forEach((q, k) => { if (keep(RES.ev[k])) g[q.j * RES.PW + q.i] = f(RES.ev[k]); }); return g; }, pc = (v) => fmt(v * 100, 0) + '%';
-      const sSt = stopsOf(RM.SRAMP), aSt = stopsOf(RM.ARAMP), oSt = [[0, '#4668a8'], [0.5, '#38a060'], [1, '#ec783c']];
+      const sSt = stopsOf(RM.SRAMP), aSt = stopsOf(RM.ARAMP), oSt = RM.OPT2 || [[0, '#0072B2'], [0.5, '#009E73'], [1, '#D55E00']];
       const views = { sda: { vals: grid((e) => e.da * 100), unit: '% of occupied hours ≥ 300 lux', ramp: 'heat', lo: 0, hi: 100, dec: 0, avg: sm.sda * 100, title: 'Daylight autonomy (300 lux)', legendCols: sSt.map((x) => x[1]), legendLabels: ['100% of hours', '50% (sDA threshold)', '0%'], stops: sSt },
         ase: { vals: grid((e) => Math.min(1000, e.ase)), unit: 'h of direct sun ≥ 1,000 lux', ramp: 'heat', lo: 0, hi: 1000, dec: 0, avg: sm.ase * 100, title: 'Annual sun exposure', legendCols: aSt.map((x) => x[1]), legendLabels: ['1,000 h+', '250 h (ASE limit)', 'None'], stops: aSt },
         df: { vals: grid((e) => Math.min(6, e.df)), unit: '% daylight factor', ramp: 'heat', lo: 0, hi: 6, dec: 1, avg: sm.df, title: 'Daylight factor', legendCols: sSt.map((x) => x[1]), legendLabels: ['6%+', '3%', '0%'], stops: sSt },
