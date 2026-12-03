@@ -8,6 +8,7 @@
 //           tables?: [{ title, head, rows, widths?, note? }] (printed on the page after the item's own) }
 import { zip } from './zip-store.js';
 import { buildPptx } from './pptx.js';
+import { legendModel, rgbAt, drawLegendBar } from './legend-model.js?v=fig-20261203-1';
 
 const DB = 'plotcloud-export-list', STORE = 'lists';
 const idb = () => new Promise((res, rej) => { const q = indexedDB.open(DB, 1); q.onupgradeneeded = () => q.result.createObjectStore(STORE); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
@@ -106,8 +107,8 @@ const headline = (it) => { const R = it.rows || [];
   if (it.kind === 'series' && R.length > 1) { const v = R.map(([k, x]) => ({ k: plain(k), n: parseFloat(plain(x)), u: (/^[-\d.,]+\s*(\S+)/.exec(plain(x)) || [])[1] || '' })).filter((q) => Number.isFinite(q.n));
     if (v.length > 1) { const lo = v.reduce((a, q) => (q.n < a.n ? q : a)), hi = v.reduce((a, q) => (q.n > a.n ? q : a)); return `Average ${lo.n}–${hi.n} ${lo.u} across the ${v.length} figures (lowest ${lo.k}, highest ${hi.k})`; } }
   const r = R[0]; return r ? `${plain(r[0])}: ${plain(r[1])}` : '—'; };
-function legendCanvas(L, w = 900, h = 150) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); const bw = w - 40, gr = g.createLinearGradient(20, 0, 20 + bw, 0); L.stops.forEach((s, i) => gr.addColorStop(L.stops.length === 1 ? 0 : i / (L.stops.length - 1), s)); g.fillStyle = gr; g.fillRect(20, 20, bw, 34); g.strokeStyle = '#6b7280'; g.strokeRect(20, 20, bw, 34);
-  g.fillStyle = '#111827'; g.font = '500 26px Inter, Arial, sans-serif'; g.textBaseline = 'top'; [0, 0.5, 1].forEach((t) => { g.textAlign = t === 0 ? 'left' : t === 1 ? 'right' : 'center'; g.fillText(num(L.lo + (L.hi - L.lo) * t, L.dec), 20 + bw * t, 64); }); g.textAlign = 'left'; g.fillStyle = '#374151'; g.fillText(L.unit, 20, 106); return c; }   // the unit on its own line: long units fit
+function legendCanvas(L, w = 900, h = 150) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  drawLegendBar(g, 24, 20, w - 48, 34, L, 24); g.textAlign = 'left'; g.fillStyle = '#374151'; g.font = '500 24px Inter, Arial, sans-serif'; g.fillText(L.unit || '', 24, 106); return c; }   // ticks at the view's labels or five values (2026-12-03)   // the unit on its own line: long units fit
 
 export async function exportList(kind, list, ctx) {
   const items = list.items, title = list.title || 'Building Performance Simulation Report', base = `${slug(ctx.project)}-simulation-report-${day(Date.now())}`;
@@ -167,8 +168,11 @@ async function pdf(items, title, ctx) {
     // column 2: legend, results, inputs and boundary conditions, assumptions and limitations
     let y3 = iy + 3; if (it.legend) { const L = it.legend, lw = colW - 30, lh = 3.6, st = L.stops, hex = (c) => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(c); return m ? m.slice(1).map((v) => parseInt(v, 16)) : (/rgb\((\d+),\s*(\d+),\s*(\d+)/.exec(c) || [0, 128, 128, 128]).slice(1).map(Number); };
       const at = (t) => { const s2 = t * (st.length - 1), k = Math.min(st.length - 2, Math.floor(s2)), u = s2 - k, a = hex(st[Math.max(0, k)]), b = hex(st[Math.min(st.length - 1, k + 1)]); return a.map((v, j) => Math.round(v + (b[j] - v) * u)); };
-      y3 = head('Legend', c3, y3); for (let k = 0; k < 90; k++) { d.setFillColor(...(st.length > 1 ? at(k / 89) : hex(st[0]))); d.rect(c3 + lw * k / 90, y3, lw / 90 + 0.05, lh, 'F'); }
-      d.setDrawColor(107, 114, 128); d.rect(c3, y3, lw, lh); d.setFontSize(7.4); d.setTextColor(...ink); for (const t of [0, 0.5, 1]) d.text(num(L.lo + (L.hi - L.lo) * t, L.dec), c3 + lw * t, y3 + lh + 3.4, { align: t === 0 ? 'left' : t === 1 ? 'right' : 'center' }); d.text(d.splitTextToSize(L.unit, 28), c3 + lw + 2, y3 + lh - 0.4); y3 += lh + 8; }
+      // (2026-12-03) colours low → high under the values, ticks at the view's labels (thresholds, categories) or five values
+      const LM = legendModel(L); y3 = head('Legend', c3, y3); for (let k = 0; k < 90; k++) { d.setFillColor(...rgbAt(LM.stops, k / 89)); d.rect(c3 + lw * k / 90, y3, lw / 90 + 0.05, lh, 'F'); }
+      d.setDrawColor(107, 114, 128); d.rect(c3, y3, lw, lh); d.setFontSize(7); d.setTextColor(...ink); let rowY = y3 + lh + 3.2, lastX = -1e9;
+      for (const k of LM.ticks) { const tx = c3 + lw * k.t, al = k.t <= 0.02 ? 'left' : k.t >= 0.98 ? 'right' : 'center', tw = d.getTextWidth(k.text), x0 = al === 'left' ? tx : al === 'right' ? tx - tw : tx - tw / 2; d.line(tx, y3 + lh, tx, y3 + lh + 0.9); const yy = x0 < lastX + 1 ? rowY + 3.2 : rowY; d.text(k.text, tx, yy, { align: al }); lastX = x0 + tw; }
+      d.text(d.splitTextToSize(L.unit, 28), c3 + lw + 2, y3 + lh - 0.4); y3 += lh + 11; }
     if (it.rows && it.rows.length) { y3 = head('Results', c3, y3); y3 = table(it.rows.slice(0, 12), c3, y3, colW, 0.52, 7.6, H - 60) + 3; }
     // inputs, then assumptions and limitations (2026-11-24): each goes in whichever column has more room left, so a long results
     // table no longer pushes them off the page; a result's own notes come before the general limit text
