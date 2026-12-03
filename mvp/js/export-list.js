@@ -28,6 +28,8 @@ const bytes = async (b) => new Uint8Array(await b.arrayBuffer());
 const dataURL = (b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
 const imgOf = (b) => new Promise((res, rej) => { const u = URL.createObjectURL(b), i = new Image(); i.onload = () => { res(i); setTimeout(() => URL.revokeObjectURL(u), 1000); }; i.onerror = rej; i.src = u; });
 export const canvasBlob = (c, type = 'image/jpeg', q = 0.92) => new Promise((r) => c.toBlob(r, type, q));
+const isPng = (b) => !!b && /png/i.test(b.type || '');   // report figures are PNG since 2026-12-03 (no JPEG artefacts on flat colour and thin lines); older ones JPEG
+const imgKey = (b) => (isPng(b) ? 'png' : 'jpeg');
 
 // the panel in the Workspace's popover: the items in order, each with its status; the report's title; the exports
 export function renderList(host, list, { project, modelKey, onChange, onExport, busy }) {
@@ -112,7 +114,7 @@ function legendCanvas(L, w = 900, h = 150) { const c = document.createElement('c
 
 export async function exportList(kind, list, ctx) {
   const items = list.items, title = list.title || 'Building Performance Simulation Report', base = `${slug(ctx.project)}-simulation-report-${day(Date.now())}`;
-  if (kind === 'zip') { const files = []; for (const [n, it] of items.entries()) for (const [k, p] of it.pictures.entries()) files.push({ name: `${String(n + 1).padStart(2, '0')}-${slug(headOf(it))}/figure-${n + 1}-${k + 1}-${slug(p.label || it.title)}.jpg`, data: await bytes(p.blob) });
+  if (kind === 'zip') { const files = []; for (const [n, it] of items.entries()) for (const [k, p] of it.pictures.entries()) files.push({ name: `${String(n + 1).padStart(2, '0')}-${slug(headOf(it))}/figure-${n + 1}-${k + 1}-${slug(p.label || it.title)}.${isPng(p.blob) ? 'png' : 'jpg'}`, data: await bytes(p.blob) });
     files.push({ name: 'report.json', data: JSON.stringify({ title, project: ctx.project, location: ctx.site, coordinates: ctx.coords, climateData: ctx.weather || null, generated: new Date().toISOString(), items: items.map((it, n) => ({ number: n + 1, analysis: headOf(it), kind: it.kind, study: it.study, figures: it.pictures.map((p, k) => `Figure ${n + 1}.${k + 1} ${p.label || ''}`.trim()), legend: it.legend && { from: it.legend.lo, to: it.legend.hi, unit: it.legend.unit }, results: it.rows, objective: it.objective || null, method: methodText(it.method), references: docOf(it).refs, inputs: inputsOf(it), limitations: [docOf(it).limit, ...(it.notes || []).map(usage)].filter(Boolean), computed: it.at })), disclaimer: LIMITS }, null, 2) });
     return { name: base + '.zip', blob: new Blob([zip(files)], { type: 'application/zip' }) }; }
   if (kind === 'pptx') return { name: base + '.pptx', blob: new Blob([await pptx(items, title, ctx)], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }) };
@@ -133,7 +135,7 @@ async function pdf(items, title, ctx) {
   const CW = W - 2 * mg; d.setFillColor(17, 24, 39); d.rect(0, 0, W, 8, 'F'); d.setFontSize(9); d.setTextColor(...sub); d.text('BUILDING PERFORMANCE SIMULATION · DESIGN-STAGE SCREENING', mg, 26);
   d.setTextColor(...ink); d.setFontSize(24); const tl = d.splitTextToSize(title, CW); d.text(tl, mg, 38); let y = 38 + tl.length * 9.5 + 2;
   if (items[0]?.pictures[0]) { const b0 = items[0].pictures[0].blob, im = await imgOf(b0), hh = Math.min(100, CW * im.height / im.width), w2 = hh * im.width / im.height, x0 = mg + (CW - w2) / 2;
-    d.addImage(await dataURL(b0), 'JPEG', x0, y, w2, hh, undefined, 'FAST'); d.setFontSize(8); d.setTextColor(...sub); d.text(`${headOf(items[0])}${items[0].pictures.length > 1 ? ', ' + (items[0].pictures[0].label || '') : ''}`, x0, y + hh + 4.5); y += hh + 10; }
+    d.addImage(await dataURL(b0), isPng(b0) ? 'PNG' : 'JPEG', x0, y, w2, hh, undefined, 'FAST'); d.setFontSize(8); d.setTextColor(...sub); d.text(`${headOf(items[0])}${items[0].pictures.length > 1 ? ', ' + (items[0].pictures[0].label || '') : ''}`, x0, y + hh + 4.5); y += hh + 10; }
   y = head('Project information', mg, y + 2);
   y = table([['Project', ctx.project], ['Location', ctx.site || '—'], ['Coordinates', ctx.coords || '—'], ['Climate data', ctx.weather || 'Not used by the analyses in this report'], ['Model', ctx.version], ['Project conditions', `Revision ${ctx.revision ?? '—'}`], ['Prepared by', ctx.author || '—'], ['Date of issue', issued], ['Software', `SimuSite, web-based building performance screening${ctx.build ? ` (build ${ctx.build})` : ''}`], ...(ctx.quality ? [['Simulation quality', `${ctx.quality} (project setting when issued)`]] : []), ['Report status', 'Design-stage screening analysis; not a compliance submission']], mg, y, CW, 0.3, 9);
   // summary of results, with the contents
@@ -157,7 +159,7 @@ async function pdf(items, title, ctx) {
     const infoH = 122, gx = mg, gw = W - 2 * mg, gy = 31 + ty, gh = H - gy - 20 - infoH - 3, P = it.pictures, cols = it.cols || (P.length === 12 ? 4 : P.length === 4 ? 2 : Math.ceil(Math.sqrt(P.length))), rows = Math.ceil(P.length / cols);
     const im0 = await imgOf(P[0].blob), ar = im0.height / im0.width, gap = 3.5, cap = 4.6, fw = Math.min((gw - (cols - 1) * gap) / cols, ((gh - (rows - 1) * gap) / rows - cap) / ar), fh = fw * ar, x0 = gx + (gw - (cols * fw + (cols - 1) * gap)) / 2;
     for (const [k, pic] of P.entries()) { const x = x0 + (k % cols) * (fw + gap), yy = gy + Math.floor(k / cols) * (fh + cap + gap); d.setFontSize(8); d.setTextColor(...ink); d.text(`Figure ${n}.${k + 1}${pic.label ? '  ' + pic.label : ''}`, x, yy + 3.4);
-      d.addImage(await dataURL(pic.blob), 'JPEG', x, yy + cap, fw, fh, undefined, 'FAST'); d.setDrawColor(229, 231, 235); d.rect(x, yy + cap, fw, fh); }
+      d.addImage(await dataURL(pic.blob), isPng(pic.blob) ? 'PNG' : 'JPEG', x, yy + cap, fw, fh, undefined, 'FAST'); d.setDrawColor(229, 231, 235); d.rect(x, yy + cap, fw, fh); }
     const iy = H - 20 - infoH, colW = (W - 2 * mg - 10) / 2, c1 = mg, c2 = mg + colW + 10, c3 = c2; d.setDrawColor(...line); d.line(mg, iy - 3, W - mg, iy - 3);
     // column 1: objective, method
     let y1 = iy + 3; if (it.objective) { y1 = head('Objective', c1, y1); y1 = wrap(usage(plain(it.objective)), colW, 7.8, c1, y1, sub) + 3; }
@@ -199,13 +201,13 @@ async function pdf(items, title, ctx) {
 
 async function pptx(items, title, ctx) {
   const W = 13.333, H = 7.5, issued = usDate(Date.now()), slides = [{ title, blocks: [{ type: 'table', x: 0.5, y: 1.25, w: 6.3, h: 4.6, size: 11, rows: [['Project information', ''], ['Project', ctx.project], ['Location', ctx.site || '—'], ['Coordinates', ctx.coords || '—'], ['Climate data', ctx.weather || 'Not used'], ['Model', ctx.version], ['Prepared by', ctx.author || '—'], ['Date of issue', issued], ['Report status', 'Design-stage screening analysis']] }] }];
-  if (items[0]?.pictures[0]) { const im = await imgOf(items[0].pictures[0].blob), h = Math.min(4.6, 5.9 * im.height / im.width); slides[0].blocks.push({ type: 'image', x: W - 0.5 - h * im.width / im.height, y: 1.3, w: h * im.width / im.height, h, jpeg: await bytes(items[0].pictures[0].blob), alt: headOf(items[0]), name: 'Cover figure' }); }
+  if (items[0]?.pictures[0]) { const im = await imgOf(items[0].pictures[0].blob), h = Math.min(4.6, 5.9 * im.height / im.width); slides[0].blocks.push({ type: 'image', x: W - 0.5 - h * im.width / im.height, y: 1.3, w: h * im.width / im.height, h, [imgKey(items[0].pictures[0].blob)]: await bytes(items[0].pictures[0].blob), alt: headOf(items[0]), name: 'Cover figure' }); }
   // twelve rows a slide (2026-11-18): a long list runs on to more slides instead of shrinking off the slide
   const sumRows = items.map((it, i) => [String(i + 1), headOf(it), headline(it)]);
   for (let k = 0; k < Math.max(1, sumRows.length); k += 12) { const part = sumRows.slice(k, k + 12); slides.push({ title: k ? 'Summary of Results (continued)' : 'Summary of Results', blocks: [{ type: 'table', x: 0.5, y: 1.25, w: W - 1, h: Math.min(5.5, (part.length + 1) * 0.42), size: 11, rows: [['No.', 'Analysis', 'Headline result'], ...part] }] }); }
   for (const [i, it] of items.entries()) { const P = it.pictures, n = i + 1, cols = it.cols || (P.length === 12 ? 4 : P.length === 4 ? 2 : Math.ceil(Math.sqrt(P.length))), rows = Math.ceil(P.length / cols), im0 = await imgOf(P[0].blob), ar = im0.height / im0.width;
     const gx = 0.5, gy = 1.2, gw = 8.6, gh = H - gy - 0.7, gap = 0.08, cap = 0.22, fw = Math.min((gw - (cols - 1) * gap) / cols, ((gh - (rows - 1) * gap) / rows - cap) / ar), fh = fw * ar, blocks = [];
-    for (const [k, p] of P.entries()) { const x = gx + (k % cols) * (fw + gap), y = gy + Math.floor(k / cols) * (fh + cap + gap); blocks.push({ type: 'text', x, y: y - 0.04, w: fw, h: cap, paragraphs: [{ text: `Figure ${n}.${k + 1}${p.label ? '  ' + p.label : ''}`, size: 9, bold: true }] }); blocks.push({ type: 'image', x, y: y + cap, w: fw, h: fh, jpeg: await bytes(p.blob), alt: `${headOf(it)} · ${p.label || ''}`, name: `Figure ${n}.${k + 1}` }); }
+    for (const [k, p] of P.entries()) { const x = gx + (k % cols) * (fw + gap), y = gy + Math.floor(k / cols) * (fh + cap + gap); blocks.push({ type: 'text', x, y: y - 0.04, w: fw, h: cap, paragraphs: [{ text: `Figure ${n}.${k + 1}${p.label ? '  ' + p.label : ''}`, size: 9, bold: true }] }); blocks.push({ type: 'image', x, y: y + cap, w: fw, h: fh, [imgKey(p.blob)]: await bytes(p.blob), alt: `${headOf(it)} · ${p.label || ''}`, name: `Figure ${n}.${k + 1}` }); }
     let sy = 1.2; const sx = 9.35, sw = W - sx - 0.45;
     if (it.legend) { const c = legendCanvas(it.legend), png = await bytes(await canvasBlob(c, 'image/png')); blocks.push({ type: 'image', x: sx, y: sy, w: sw, h: sw * c.height / c.width, png, alt: 'Legend', name: 'Legend' }); sy += sw * c.height / c.width + 0.2; }
     if (it.rows && it.rows.length) { const r = it.rows.slice(0, 8).map(([k, v]) => [plain(k), plain(v)]); blocks.push({ type: 'table', x: sx, y: sy, w: sw, h: Math.min(2.8, r.length * 0.3 + 0.3), size: 9, rows: [['Result', 'Value'], ...r] }); sy += Math.min(2.8, (r.length + 1) * 0.3) + 0.2; }

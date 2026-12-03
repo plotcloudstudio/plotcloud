@@ -44,9 +44,13 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     await p.selectOption('.sp-studycard [data-va=veh]', 'box'); await p.evaluate(() => { const c = document.querySelector('.sp-studycard [data-va=avoid]'); if (c && c.checked) c.click(); }); await p.waitForTimeout(200);
     await p.click('.sp-studycard [data-va=draw]'); for (const q of [[-80, -25], [-50, -25]]) { await p.evaluate((q2) => __ws2.inst.plan.ws._pick(q2), q); await p.waitForTimeout(120); } await p.click('.sp-studycard [data-sa=finish]'); await p.waitForTimeout(300);
     await p.evaluate(() => document.querySelector('.sp-studycard [data-st=run]').click()); await idle();
+    const vErr = await p.evaluate(() => window.__wsStudy.state().err);
+    if (/needs monthly access/.test(vErr || '')) console.log('NOTE the edited example needs membership for the vehicle study here (live site, signed out): the imported-obstacle check runs on a local server');
+    else { assert(!vErr, 'vehicle swept path: ' + vErr);
     const R = await p.evaluate(() => Object.fromEntries(window.__wsStudy.state().res.rows.map(([k, v]) => [k, v.replace(/<[^>]+>/g, '')])));
     assert.match(R['Collisions'], /the imported model QA block/, 'a collision with the imported model: ' + R['Collisions']); assert.match(await p.locator('.sp-studycard').innerText(), /1 imported model/);
     console.log('PASS the imported model is an obstacle: ' + R['Collisions']);
+    }
     // ---- Fallingwater: terraces as slabs; a site with terrain
     const fid = await p.evaluate(async () => (await import('./js/fallingwater-dashboard.js')).openCase().id); await p.goto(base + '/mvp/#/workspace/' + fid); await ready();
     await p.evaluate(() => document.querySelector('.pc-start .x')?.click()); await p.waitForTimeout(1500);
