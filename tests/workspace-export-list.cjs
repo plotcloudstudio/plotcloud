@@ -84,7 +84,7 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     for (const bad of [/colour/i, /Project props/, /Workspace/, /detailed page/, /\bpicture/i]) assert.doesNotMatch(text, bad, 'report wording: ' + bad);
     execFileSync('pdftoppm', ['-r', '45', '-png', pdf.f, out + '/report']);
     const pptx = await dl('pptx'); const pz = pptx.buf.toString('latin1'); assert.equal(pptx.buf.toString('ascii', 0, 2), 'PK'); for (let n = 1; n <= 6; n++) assert(pz.includes(`ppt/slides/slide${n}.xml`), 'slide ' + n); assert(!pz.includes('ppt/slides/slide7.xml')); assert(((pz.match(/ppt\/media\/image\d+\.(jpeg|png)/g) || []).length) >= 6 * 2, 'pictures and legends in the slides');
-    const z = await dl('zip'); const zn = [...z.buf.toString('latin1').matchAll(/PK\x01\x02[\s\S]{42}([\w./-]+\.(?:jpg|json))/g)].map((m) => m[1]); assert(zn.includes('report.json') && zn.filter((x) => x.endsWith('.jpg')).length === 6, 'zip: ' + zn.join(', '));
+    const z = await dl('zip'); const zn = [...z.buf.toString('latin1').matchAll(/PK\x01\x02[\s\S]{42}([\w./-]+\.(?:jpg|png|json))/g)].map((m) => m[1]); assert(zn.includes('report.json') && zn.filter((x) => /\.(jpg|png)$/.test(x)).length === 6, 'zip: ' + zn.join(', '));   /* framed figures are PNG since 2026-12-03 */
     console.log('PASS exports:', `PDF ${pages} pages ${Math.round(pdf.buf.length / 1024)} kB`, `PPTX ${Math.round(pptx.buf.length / 1024)} kB`, `ZIP ${zn.length} files`);
 
     // 7 · the model changes: the items are marked

@@ -37,8 +37,8 @@ import * as SSX from './interior/spacesyntax.js?v=acc-20261130-2';
 import * as ISO from './interior/isovist.js?v=acc-20261130-2';
 import * as VWS from './interior/views.js?v=acc-20261130-2';
 import * as CAMS from './interior/cameras.js?v=acc-20261130-2';
-import * as DAY from './interior/daylight.js?v=day-20261201-1';
-import { daylightInputs, daylightRecord } from './daylight-run.js?v=fix-20261201-1';
+import * as DAY from './interior/daylight.js?v=fig-20261203-1';
+import { daylightInputs, daylightRecord } from './daylight-run.js?v=fig-20261203-1';
 import * as EGX from './interior/egress.js?v=acc-20261130-2';
 import * as ECODE from './interior/egresscode.js?v=acc-20261130-2';
 import { maturityOf } from './capabilities.js';
@@ -386,7 +386,7 @@ export function mountChrome(app, api) {
       return; }
     runEl.hidden = true; if (RUN.title != null) { document.title = RUN.title; RUN.title = null; } }
   // ---- the export list (2026-11-09): views, series and sections kept for the report, under Add simulation; see export-list.js
-  let XLM = null; const xlMod = () => (XLM ||= import('./export-list.js?v=acc-20261130-2'));
+  let XLM = null; const xlMod = () => (XLM ||= import('./export-list.js?v=fig-20261203-1'));
   const XL = { list: { title: '', items: [] }, busy: '' };
   xlMod().then((m) => m.loadList(p.id)).then((l) => { XL.list = l; xlBadge(); }).catch(() => { });
   function xlBadge() { const b = app.querySelector('.sp-xlb .sp-badge'), n = XL.list.items.length; if (!b) return; b.hidden = !n; b.textContent = String(n); }
@@ -513,7 +513,7 @@ export function mountChrome(app, api) {
     return xlAdd({ kind: 'view', study: id, title: ttl, sub: `${simName(id)} · ${qualOf().name} · ${maturityOf(id, r && !r.onSection ? r.view : null).label}`, pictures: [{ label: ttl, blob }], cols: 1, legend: null, rows: (r.rows || []).map(([k, v]) => [m.plain(k), m.plain(v)]), method: m.plain(r.method || ''), basis: basisLine(qualOf(), r.cell), objective: objectiveOf(id), inputs: inputsFor(id, r) }); }
   // what every item records: how it was computed
   const basisLine = (q = qualOf(), cell = 0) => { const c = xlCtx(); return `Quality ${q.name}${cell ? ` · ground grid ${fmt(cell, 2)} m` : ''} · model ${c.version} · conditions revision ${c.revision ?? '–'}${c.site ? ' · ' + c.site : ''}`; };
-  const legendOf = (V, r) => { const cols = V.legendCols || INST.persp.ws.rampColors?.(r.ramp) || ['#ddd', '#333']; return { lo: V.lo, hi: V.hi, unit: V.unit || r.unit || '', dec: V.dec ?? r.dec ?? 1, stops: V.legendLabels ? cols.slice().reverse() : cols }; };
+  const legendOf = (V, r) => { const cols = V.legendCols || INST.persp.ws.rampColors?.(r.ramp) || ['#ddd', '#333']; return { lo: V.lo, hi: V.hi, unit: V.unit || r.unit || '', dec: V.dec ?? r.dec ?? 1, stops: cols, ord: 'lh', ...(V.legendLabels ? { labels: V.legendLabels.slice().reverse() } : {}) }; };   // colours and labels low → high, as the values (2026-12-03: labelled views were drawn in reverse in the PDF and slides)
   async function xlAdd(item) { const m = await xlMod(); void m; XL.list.items.push({ id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), modelKey: modelHash(), ...item }); await xlSave(); toastXL(`Added to the export list (${XL.list.items.length}).`); return true; }
   const toastXL = (t) => { const b = app.querySelector('.sp-xlb'); if (!b) return; b.classList.remove('sp-pulse'); void b.offsetWidth; b.classList.add('sp-pulse'); b.title = t; };
   // what a report chapter states (2026-11-09): the analysis objective (the study's own description) and its inputs and boundary conditions
@@ -538,7 +538,15 @@ export function mountChrome(app, api) {
     else { if (!INST.persp.ready) return; if (UI.view !== 'persp') { await goView('persp'); await new Promise((res) => setTimeout(res, 400)); }
       const fr = app.querySelector('#fPersp')?.getBoundingClientRect() || { width: 1200, height: 800 }, sc = 1800 / (Math.max(400, fr.width) * (devicePixelRatio || 1)); c = INST.persp.ws.snapAt?.(fr.width, fr.height, sc); }
     if (!c) return;
-    const m = await xlMod(), V = (r.views && r.views[r.view]) || r, blob = await m.canvasBlob(c), ex = r.xlExtra ? await r.xlExtra().catch((e) => { console.warn(e); return null; }) : null;   // (2026-11-25) a study's own sheet: more pictures, tables, notes
+    const m = await xlMod(), V = (r.views && r.views[r.view]) || r;
+    // (2026-12-03) a report figure that reads on its own: title and unit, where and from what, the legend, north, and the grid,
+    // weather, date and build under it
+    try { const F = await import('./figure-frame.js?v=fig-20261203-1'), ctx0 = xlCtx(), lvN = PER_LEVEL.has(id) ? (() => { try { const L = INST.persp.ws.levels?.(); return (L?.list || []).find((l) => l.id === curLv())?.name || ''; } catch { return ''; } })() : '';
+      let north = null; if (!plan2d) { try { const w = INST.persp.ws, nb = (JSON.parse(INST.plan.ws.model()).north || 0) * Math.PI / 180, a0 = w.toScreen([0, 0]), a1 = w.toScreen([-Math.sin(nb) * 10, Math.cos(nb) * 10]); north = { dx: a1[0] - a0[0], dy: a1[1] - a0[1] }; } catch { } }
+      const ins = Object.fromEntries(inputsFor(id, r));
+      c = F.frameFigure(c, { title: m.plain(V.title || r.title || simName(id)) + (at ? ' · ' + at : ''), sub: [ctx0.project, lvN, `model ${ctx0.version}`, maturityOf(id, r && !r.onSection ? r.view : null).label].filter(Boolean).join(' · '),
+        legend: legendOf(V, r), north, footer: [ins['Analysis grid'] ? `Grid ${ins['Analysis grid']}` : '', ins['Analysis settings'] || '', ins['Climate data'] ? `Weather: ${ins['Climate data']}` : '', ctx0.coords || '', `Computed ${new Date().toISOString().slice(0, 10)}`, `SimuSite ${BUILD}`, 'Design-stage analysis, not a compliance result'] }); } catch (e) { console.warn('figure frame', e); }
+    const blob = await m.canvasBlob(c, 'image/png'), ex = r.xlExtra ? await r.xlExtra().catch((e) => { console.warn(e); return null; }) : null;   // (2026-11-25) a study's own sheet: more pictures, tables, notes
     return xlAdd({ kind: 'view', study: id, ...(ex && ex.tables ? { tables: ex.tables } : {}), ...(ex && ex.notes ? { notes: ex.notes } : {}), title: (ex && ex.title) || m.plain(V.title || r.title || simName(id)) + (at ? ' · ' + at : ''), sub: `${simName(id)} · ${qualOf().name} · ${maturityOf(id, r && !r.onSection ? r.view : null).label}${at ? ' · ' + at : ''}`, pictures: [...((ex && ex.picturesFirst) || []), { label: m.plain(V.title || r.title || '') + (at ? ' · ' + at : ''), blob }], cols: ex && ex.picturesFirst ? ex.picturesFirst.length + 1 : 1, legend: ex && ex.noLegend ? null : legendOf(V, r), rows: (r.rows || []).map(([k, v]) => [m.plain(k), m.plain(v)]), method: m.plain(r.method || ''), basis: basisLine(qualOf(), r.cell), objective: objectiveOf(id), inputs: inputsFor(id, r) }); }
   // ---- section (2026-11-07, after Revit's Section): the line is part of the model, drawn and edited on the plan (drag the line or a
   // head, click an arrow to flip, drag the dashed far edge); here: draw it, the Section view (square to the cut, parallel, with the
@@ -935,7 +943,7 @@ export function mountChrome(app, api) {
     closeHost(); closeStudy(); openCard(false); closePops(); palOpen(false); openSheet(false);
     const token = ++HOST.token, el = el2('section', 'sp-host'); el.setAttribute('aria-label', simName(id)); HOST.el = el; HOST.id = id; root.append(el); root.classList.add('sp-hosting');
     el.addEventListener('click', (e) => { const a = e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href') || ''; if (/^#\/workspace(\/|$)/.test(h) || (a.closest('.shbar') && /Back/.test(a.textContent))) { e.preventDefault(); closeHost(); } }, true);
-    try { const mod = await import('./pages/simulations.js?v=whole-20261202-1'); const r = await mod.render(el, [id], new URLSearchParams('autorun=workspace'), { isCurrent: () => HOST.token === token && !!HOST.el }); if (HOST.token === token) HOST.cleanup = typeof r === 'function' ? r : null; else if (typeof r === 'function') r(); }
+    try { const mod = await import('./pages/simulations.js?v=fig-20261203-1'); const r = await mod.render(el, [id], new URLSearchParams('autorun=workspace'), { isCurrent: () => HOST.token === token && !!HOST.el }); if (HOST.token === token) HOST.cleanup = typeof r === 'function' ? r : null; else if (typeof r === 'function') r(); }
     catch (e) { el.innerHTML = `<div class="sp-hosterr"><p>${esc(simName(id))} could not open here: ${esc(e.message || e)}.</p><a class="btn sm" href="#/simulations/${esc(id)}">Open it on its own page</a></div>`; }
   }
   function closeHost() { if (!HOST.el) return; try { HOST.cleanup?.(); } catch { } HOST.cleanup = null; HOST.el.remove(); HOST.el = null; HOST.id = null; HOST.token++; root.classList.remove('sp-hosting'); }
@@ -1477,7 +1485,7 @@ export function mountChrome(app, api) {
       // walls that do not close (2026-11-14): the study then counts the whole drawing area; the floor is shown only where daylight reaches
       // (a daylight factor above 0.05 %), so the outdoors and the terraces are not painted as dark rooms
       const { RES, sm } = out, o = sc.origin || [0, 0], RM = DAY.RAMPS, AP = !!out.R?.approx, keep = (e) => !AP || (e && e.df > 0.05), grid = (f) => { const g = new Float32Array(RES.PW * RES.PH).fill(NaN); RES.pts.forEach((q, k) => { if (keep(RES.ev[k])) g[q.j * RES.PW + q.i] = f(RES.ev[k]); }); return g; }, pc = (v) => fmt(v * 100, 0) + '%';
-      const sSt = stopsOf(RM.SRAMP), aSt = stopsOf(RM.ARAMP), oSt = [[0, '#4668a8'], [0.5, '#38a060'], [1, '#ec783c']];
+      const sSt = stopsOf(RM.SRAMP), aSt = stopsOf(RM.ARAMP), oSt = RM.OPT2 || [[0, '#0072B2'], [0.5, '#009E73'], [1, '#D55E00']];
       const views = { sda: { vals: grid((e) => e.da * 100), unit: '% of occupied hours ≥ 300 lux', ramp: 'heat', lo: 0, hi: 100, dec: 0, avg: sm.sda * 100, title: 'Daylight autonomy (300 lux)', legendCols: sSt.map((x) => x[1]), legendLabels: ['100% of hours', '50% (sDA threshold)', '0%'], stops: sSt },
         ase: { vals: grid((e) => Math.min(1000, e.ase)), unit: 'h of direct sun ≥ 1,000 lux', ramp: 'heat', lo: 0, hi: 1000, dec: 0, avg: sm.ase * 100, title: 'Annual sun exposure', legendCols: aSt.map((x) => x[1]), legendLabels: ['1,000 h+', '250 h (ASE limit)', 'None'], stops: aSt },
         df: { vals: grid((e) => Math.min(6, e.df)), unit: '% daylight factor', ramp: 'heat', lo: 0, hi: 6, dec: 1, avg: sm.df, title: 'Daylight factor', legendCols: sSt.map((x) => x[1]), legendLabels: ['6%+', '3%', '0%'], stops: sSt },
@@ -1946,7 +1954,7 @@ export function mountChrome(app, api) {
       method: (r) => `The hourly direct sun and diffuse sky of the project weather over each period, with the same shading; each ${fmt(r.cell, 1)} m ground cell sums the sunlight that reaches it in kWh/m² (direct sun by its height, sky by the share each cell sees; no light reflected from the ground).`,
       months: MONTHN.map((n, i) => ({ v: `m${i + 1}`, label: n })), seasons: [['q-mam', 'March–May'], ['q-jja', 'June–August'], ['q-son', 'September–November'], ['q-djf', 'December–February']].map(([v, label]) => ({ v, label })),
       monthsNote: 'Each month', seasonsNote: 'Three-month seasons' } };
-  let SERMOD = null; const seriesUI = () => (SERMOD ||= import('./series-export.js?v=sims-20261121-1'));
+  let SERMOD = null; const seriesUI = () => (SERMOD ||= import('./series-export.js?v=fig-20261203-1'));
   async function runSeries(kind, opts = {}) {
     const id = ST.id, def = SERIES[id]; if (!def || ST.busy) return; if (!canUse(id, p)) { ST.err = paidNote(simName(id)); drawStudy(); return; }
     if (UI.view !== 'persp') { await goView('persp'); for (let i = 0; i < 60 && !INST.persp.ready; i++) await new Promise((r) => setTimeout(r, 100)); }

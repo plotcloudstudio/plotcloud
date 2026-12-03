@@ -7,6 +7,7 @@
 //   meta: { project, site, lat, lon, study, what, basis, quality, grid, title, unit, lo, hi, dec, cols (legend colours),
 //           labels, method, version, revision, at (Date), station }
 import { zip } from './zip-store.js';
+import { legendModel } from './legend-model.js?v=fig-20261203-1';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = (v, d = 1) => Number(v || 0).toLocaleString('en', { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -27,12 +28,12 @@ export function notesOf(m, n) {
 }
 
 // the legend as a horizontal bar: colours low → high (legend colours run high → low, as the study legend lists them)
-function legendStops(m) { const c = m.cols && m.cols.length ? m.cols.slice() : ['#ddd', '#333']; return m.labels ? c.slice().reverse() : c; }
+function legendStops(m) { return m.cols && m.cols.length ? m.cols.slice() : ['#ddd', '#333']; }   // low → high, as the numbers under them (2026-12-03)
 function drawLegend(g, x, y, w, h, m, fs) {
   const stops = legendStops(m), gr = g.createLinearGradient(x, 0, x + w, 0); stops.forEach((c, i) => gr.addColorStop(stops.length === 1 ? 0 : i / (stops.length - 1), c));
   g.fillStyle = gr; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(17,24,39,.35)'; g.lineWidth = Math.max(1, fs / 12); g.strokeRect(x, y, w, h);
   g.fillStyle = '#111827'; g.font = `500 ${fs}px Inter, system-ui, sans-serif`; g.textBaseline = 'top';
-  const ticks = [0, 0.25, 0.5, 0.75, 1]; for (const t of ticks) { const v = m.lo + (m.hi - m.lo) * t, tx = x + w * t; g.fillRect(tx - 0.5, y + h, 1, fs * 0.35); g.textAlign = t === 0 ? 'left' : t === 1 ? 'right' : 'center'; g.fillText(num(v, m.dec), tx, y + h + fs * 0.45); }
+  for (const k of legendModel({ ...m, stops, labels: m.labels ? m.labels.slice().reverse() : null }).ticks) { const tx = x + w * k.t; g.fillRect(tx - 0.5, y + h, 1, fs * 0.35); g.textAlign = k.t <= 0.02 ? 'left' : k.t >= 0.98 ? 'right' : 'center'; g.fillText(k.text, tx, y + h + fs * 0.45); }   // the view's labels where it has them (2026-12-03)
   g.textAlign = 'left'; g.fillStyle = '#374151'; g.fillText(m.unit, x + w + fs * 0.6, y - fs * 0.05);
 }
 

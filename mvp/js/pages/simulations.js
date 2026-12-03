@@ -20,7 +20,7 @@ export async function render(app, [simId], params, context={}) {
   const sim = SIMS.find((s) => s.id === simId);
   if(sim?.family==='environment')return(await import('./environment-study.js?v=whole-20261202-1')).render(app,sim,params,context);
   if (sim?.id==='structure') return (await import('./structure-study.js?v=whole-20261202-1')).render(app,sim,params,context);
-  if (sim) return (await import('./sim-engine.js?v=whole-20261202-1')).render(app, sim, params,context);   // every simulation runs its SimuSite engine
+  if (sim) return (await import('./sim-engine.js?v=fig-20261203-1')).render(app, sim, params,context);   // every simulation runs its SimuSite engine
   return catalog(app, params, access);
 }
 
