@@ -13,7 +13,11 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     const ms = () => p.evaluate(() => __ws2.inst.persp.ws.motionState());
     const run = async (id) => { await p.evaluate((i) => window.__wsStudy.open(i), id); await p.waitForTimeout(1000); await p.click('.sp-studycard [data-st=run]'); await p.waitForFunction(() => { const s = window.__wsStudy.state(); return !s.busy && (s.res || s.err); }, null, { timeout: 900000 }); };
     // 1 · the reveal (slowed ten times for the check)
-    await run('sunhours'); let m = await ms(); assert(m.active.includes('topo') && m.topo != null && m.topo < 1, 'the ground revealing: ' + JSON.stringify(m)); assert(m.active.includes('surf'), 'the facades rising: ' + JSON.stringify(m));
+    // the ground's reveal is timed on the clock and can start while the run still computes, so it is sampled through the run (2026-12-03:
+    // read only at the end, the check depended on how long the computation held the page)
+    await p.evaluate(() => { window.__rev = []; window.__revT = setInterval(() => { try { const s = __ws2.inst.persp.ws.motionState(); if (s.active.includes('topo') && s.topo != null) __rev.push(s.topo); } catch { } }, 50); });
+    await run('sunhours'); let m = await ms(); const rev = await p.evaluate(() => { clearInterval(window.__revT); return __rev; });
+    assert(rev.some((v) => v > 0 && v < 1) || (m.active.includes('topo') && m.topo != null && m.topo < 1), 'the ground revealing: ' + JSON.stringify({ m, rev: rev.slice(-5) })); assert(m.active.includes('surf'), 'the facades rising: ' + JSON.stringify(m));
     assert.equal(await p.locator('.sp-studycard svg.sp-hist.sp-grow').count(), 1, 'the chart bars grow');
     await p.screenshot({ path: `${out}/motion-reveal.png` }); await p.waitForFunction(() => __ws2.inst.persp.ws.motionState().active.length === 0, null, { timeout: 40000 }).catch(async (e) => { console.log('STATE', JSON.stringify(await ms())); throw e; }); console.log('PASS the reveal:', JSON.stringify(m));
     // 2 · Play the day fills the ground with the hours so far
