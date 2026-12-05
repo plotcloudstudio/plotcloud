@@ -126,6 +126,7 @@
   - `batch3-options` 在 PR 100 的 CI 上失败过一次，原因是外部天气下载返回 HTTP 504（`Weather download returned HTTP 504`），重跑后通过。这个测试依赖在线 EPW 服务，应改用仓库里的固定天气文件。
   - 文章由 AI 辅助起草，页面上写明“human review pending”；建议你回来后读一遍再推广。
 - PR：https://github.com/plotcloudstudio/plotcloud/pull/101，CI 全部通过，合并为 f4e9232。
+- 线上：部署后 `TEST_BASE=https://simusites.com node tests/blog-case-articles.cjs` 通过（两篇文章可打开，表格与 CSV 一致，图和数据文件可下载）。项 14 勾选。
 
 ## 2026-12-05 · 项 14b · 不另写，现有文章已覆盖
 - 判断：Blog 上已有用真实运行写成的 Fallingwater 模型文章（第 5 节逐个研究，Fig. 2 日照、Fig. 6 风），以及疏散的准确度研究文章和两篇方法报告（Fire Evacuation、Everyday circulation），内容已覆盖“Fallingwater 风与日照”和“疏散方法与局限”。再写一遍只会重复，不增加可信度（AGENTS.md：内容数量不算进展）。勾选并跳过；推广时直接引用这些文章。
