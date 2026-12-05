@@ -172,3 +172,6 @@
   - Workspace 的笔记本测试（`tests/laptop-layout.cjs`）原有 1536、1366、1280、1093、1024 五种尺寸，加上了 1440×900，通过。
   - 新测试 `tests/public-laptop-layout.cjs`（加入回归列表）：11 个公开页面（首页、Pricing、About、Blog 及一篇文章、Resources、Legal、研究索引页和一个研究页、两个指南）在 1366×768 和 1440×900 下，都没有横向滚动，标题和 Pricing 导航在屏幕上，没有文字溢出，也没有报错。全部通过，没有发现需要修的布局问题。
 - 没做到的：第 1 项记下的 “离开 Workspace 时停顿 18–48 秒” 只在无 GPU 的 CI 上出现，这里同样没有 GPU，无法量出真实用户的情况。列入回来后待办：在有独立显卡或集成显卡的电脑上，跑完一次重的研究后离开 Workspace，看是否有明显停顿。
+- 顺带修的 CI 问题（同一 PR）：
+  - 天气下载经业主的天气代理到外部发布方，后者偶尔几分钟内返回 HTTP 502/503/504，一次就让 5 个无关的 CI 任务同时失败（PR 102 第二轮）。新文件 `tests/ci-weather-retry.cjs`，只在 CI 预加载（regression、browser-smoke、handoff-review 三个 workflow）：5xx 或断线时最多重试 4 次（间隔 5、15、30 秒），成功下载的压缩包在本次运行内缓存到磁盘，同一站点只下载一次。页面拿到的是发布方原始字节，测试的断言不变。本地验证：`shared-conditions` 带预加载通过；第二次请求从缓存返回，字节数相同（405,498）；模拟 504 和断线会重试，404 立即返回。
+  - PR 102 上两处测试时序问题：`workspace-large-import` 等 Cancel 按钮“稳定”时读取已结束，改为进度框出现就点；`workspace-quality` 在慢机器上运行条已显示 “taking longer than estimated”，测试改为也接受这一真实状态。

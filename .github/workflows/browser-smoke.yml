@@ -45,6 +45,7 @@ jobs:
         env:
           TEST_BASE: http://127.0.0.1:8765
           CHECK_SCRIPTS: ${{ matrix.scripts }}
+          NODE_OPTIONS: --require ${{ github.workspace }}/tests/ci-weather-retry.cjs
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/plotcloud-http.log 2>&1 &
           for check in $CHECK_SCRIPTS; do node tests/run-browser-check.cjs "$check" || exit $?; done
