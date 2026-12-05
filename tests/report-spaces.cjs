@@ -19,7 +19,7 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
 
     // 1 · daylight on the plan: the spaces line, the table in the export list, the vector drawing with walls
     await run('daylight');
-    const line = await p.evaluate(() => [...document.querySelectorAll('.sp-studycard tr, .sp-studycard .sp-row, .sp-studycard dl > div')].map((x) => x.innerText).find((t) => /^Spaces/.test(t.trim())) || document.querySelector('.sp-studycard').innerText);
+    const line = await p.evaluate(() => [...document.querySelectorAll('.sp-kv')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()).find((t) => /^Spaces/.test(t)) || document.body.innerText.split('\n').find((t) => /counted/.test(t)) || '(no Spaces row on the result card)');
     assert.match(line, /(\d+) of (\d+) counted/, 'the spaces line on the card: ' + line.slice(0, 300)); const named = +(/(\d+) named from the plan/.exec(line) || [])[1]; assert(named > 0, 'rooms named from the plan: ' + line.slice(0, 200));
     await toPlan(); await p.evaluate(() => document.querySelector('[data-st=xlview]')?.click()); await count(1);
     let L = await list(); const D = L[0]; assert.equal(D.study, 'daylight');
