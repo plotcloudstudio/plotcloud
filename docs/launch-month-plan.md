@@ -49,7 +49,7 @@
 - **主工作流和电脑端优先：** 主工作流是 Site analysis → Plan Studio → Simulation → Reports；不新增渲染或排版板功能。
 
 ## 第 1 周：修基础、清除不可信内容
-- [ ] **1. 修 `main` 的 CI。**
+- [x] **1. 修 `main` 的 CI。**
   - 看 `.github/workflows/` 里每个失败 workflow 的最近日志（`gh api repos/plotcloudstudio/plotcloud/actions/runs?branch=main`）。
   - 修过时的路径和测试，例如 `browser-smoke.yml` 引用了不存在的 `server/render-api.test.mjs`。
   - 目标：所有 workflow 在 main 上通过。不靠跳过测试来变绿。
@@ -72,7 +72,7 @@
 
 ## 第 2 周：执业建筑师的交付成果
 - [x] **7. 研究卡片里的逐空间表。** 在采光和 Quality Views 卡片的 Spaces 行下加可折叠表，复用 `mvp/js/space-table.js` 的 `table`。
-- [ ] **8. LEED 筛查文档包（筛查名义）。**
+- [x] **8. LEED 筛查文档包（筛查名义）。**
   - 采光和 Quality Views 的报告章节包括：方法、输入、逐空间表、阈值来源、局限说明。
   - 分数档等 owner 提供 LEED 原文后再加，不在这一项里。
 - [x] **9. 统一两种报告的版式。** export-list 报告（`mvp/js/export-list.js`）和对比报告（`mvp/js/comparison-report.js`）使用相同的纸张（Letter）、字体、图表编号、目录和页脚版本信息。
