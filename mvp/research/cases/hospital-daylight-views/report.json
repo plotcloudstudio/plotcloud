@@ -1,0 +1,784 @@
+{
+  "title": "Building Performance Simulation Report",
+  "project": "Hospital example (inpatient building)",
+  "location": "",
+  "coordinates": "",
+  "climateData": null,
+  "generated": "2026-12-05T20:55:53.448Z",
+  "items": [
+    {
+      "number": 1,
+      "analysis": "Daylight Performance (sDA300/50% and ASE1000,250)",
+      "kind": "view",
+      "study": "daylight",
+      "figures": [
+        "Figure 1.1 Daylight autonomy (300 lux)"
+      ],
+      "legend": {
+        "from": 0,
+        "to": 100,
+        "unit": "% of occupied hours ≥ 300 lux"
+      },
+      "results": [
+        [
+          "sDA300/50%",
+          "12% with blinds operated (low end)"
+        ],
+        [
+          "sDA without blinds (high end)",
+          "22%"
+        ],
+        [
+          "Hours with blinds closed",
+          "1,072 of 3,378 occupied daylit hours"
+        ],
+        [
+          "ASE1000/250 h",
+          "7%"
+        ],
+        [
+          "Mean daylight factor",
+          "0.93%"
+        ],
+        [
+          "sDA against the LEED v4.1 thresholds",
+          "under 55% (screening, not a LEED submission)"
+        ],
+        [
+          "300–3,000 lux at 9:00 and 15:00",
+          "19% of the floor (screening)"
+        ],
+        [
+          "Regularly occupied floor",
+          "644 m²"
+        ],
+        [
+          "Weather",
+          "Richmond.Operation.Centre"
+        ],
+        [
+          "Spaces",
+          "22 of 22 counted · 21 named from the plan · per-space table in the report"
+        ]
+      ],
+      "objective": "Daylight on the work plane of this level over a year of the project weather: where it is daylit enough (sDA), where direct sun is too much (ASE), the daylight factor and a 300–3,000 lux check at 9:00 and 15:00 (the illuminance test LEED v4.1 option 2 uses). A screening, not a LEED submission.",
+      "method": "Illuminance on the work plane (0.80 m) for every daylit hour of the project weather (Richmond.Operation.Centre): the sky in 145 patches seen through the windows (glass light 0.60), the sun where it reaches the spot, reflections outside and inside (floor 0.2, walls 0.5, ceiling 0.8; inside, a radiosity of each room's floor, ceiling and walls), the Perez all-weather sky, window head 2.40 m; occupied 8:00–18:00. sDA300/50% and ASE1000/250 h as in IES LM-83 and LEED v4.1 (against Radiance's annual daylight coefficients in Toronto weather in four test rooms, 1 December 2026: the daylight autonomy at single spots 1.0 to 1.4 points off on average, ASE within 2 points; sDA within 2 points in three rooms and 6.7 points low in the open south room, where many spots sit near the 50 % line; a screening estimate, not a substitute for a Radiance run); blinds close in an hour when more than 2% of the spots get direct sun of 1,000 lux (LM-83-12) and then pass 20% of the light, the sun patch removed; the sunlight they diffuse into the room is not added, so an LM-83 sDA lies between this value and the sDA without blinds; ASE with the blinds open; option 2 at 9:00 and 15:00 on 21 March and 21 September (clear sky). The method of the Daylight study; a screening, not a certified simulation.",
+      "references": [
+        "IES LM-83, Approved Method: IES Spatial Daylight Autonomy (sDA) and Annual Sunlight Exposure (ASE)",
+        "LEED v4.1 BD+C, EQ Credit: Daylight, Option 1 (informative)"
+      ],
+      "inputs": [
+        [
+          "Simulation resolution",
+          "Draft: the automatic grids; Sun hours every 15 min (Ladybug timestep 4), Sky view on 145 sky patches (Ladybug resolution 1)"
+        ],
+        [
+          "Analysis grid",
+          "0.50 m"
+        ],
+        [
+          "Analysis settings",
+          "Draft, glass 0.6"
+        ],
+        [
+          "Location",
+          "Example hospital site (generic location) · 49.2448° N, 123.0071° W"
+        ],
+        [
+          "Model",
+          "unsaved draft"
+        ],
+        [
+          "Project conditions",
+          "Revision 2"
+        ],
+        [
+          "Computed",
+          "December 5, 2026 at 8:55 PM"
+        ]
+      ],
+      "tables": [
+        {
+          "title": "Daylight against the cited thresholds (screening)",
+          "head": [
+            "Criterion",
+            "Value cited",
+            "Cited from",
+            "This model",
+            "Status"
+          ],
+          "rows": [
+            [
+              "sDA300/50%, occupied floor",
+              "≥ 55% (nominally accepted)",
+              "IES LM-83-12; LEED v4.1 BD+C EQ Daylight, Option 1 (as cited)",
+              "12%",
+              "Below it (screening)"
+            ],
+            [
+              "sDA300/50%, occupied floor",
+              "≥ 75% (preferred)",
+              "IES LM-83-12; LEED v4.1 BD+C EQ Daylight, Option 1 (as cited)",
+              "12%",
+              "Below it (screening)"
+            ],
+            [
+              "ASE1000,250h, occupied floor",
+              "≤ 10%",
+              "IES LM-83-12; LEED v4.1 BD+C EQ Daylight, Option 1 (as cited)",
+              "7%",
+              "Within it (screening)"
+            ],
+            [
+              "Spaces at sDA300/50% ≥ 55%",
+              "none applied",
+              "reported for review",
+              "0 of 22 counted spaces",
+              "Not assessed"
+            ],
+            [
+              "300–3,000 lux at 9:00 and 15:00",
+              "none applied",
+              "LEED v4.1 BD+C EQ Daylight, Option 2 (as cited)",
+              "19% of the floor",
+              "Not assessed"
+            ]
+          ],
+          "note": "Thresholds as cited in the method of this study; check them against the current text of IES LM-83 and the LEED rating system before relying on them. Screening estimate, not a LEED submission or review: LEED points, which spaces count as regularly occupied, space-type exclusions and documentation requirements are not assessed here."
+        },
+        {
+          "title": "Daylight space by space (screening)",
+          "head": [
+            "Space",
+            "Area m²",
+            "sDA300/50%",
+            "ASE1000,250h",
+            "300–3,000 lux 9:00 & 15:00",
+            "Mean DF",
+            "Counted"
+          ],
+          "rows": [
+            [
+              "Café",
+              "86.8",
+              "5%",
+              "0%",
+              "12%",
+              "0.92%",
+              "Yes"
+            ],
+            [
+              "Clinic waiting",
+              "41.3",
+              "28%",
+              "23%",
+              "50%",
+              "1.91%",
+              "Yes"
+            ],
+            [
+              "Outpatient pharmacy",
+              "41.3",
+              "10%",
+              "0%",
+              "31%",
+              "1.80%",
+              "Yes"
+            ],
+            [
+              "Staff lockers",
+              "41.3",
+              "10%",
+              "0%",
+              "32%",
+              "1.80%",
+              "Yes"
+            ],
+            [
+              "Exit stair East",
+              "35.8",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Volunteer office",
+              "35.3",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Clinic reception",
+              "34.3",
+              "40%",
+              "27%",
+              "56%",
+              "2.25%",
+              "Yes"
+            ],
+            [
+              "Registration",
+              "30.8",
+              "42%",
+              "31%",
+              "58%",
+              "2.46%",
+              "Yes"
+            ],
+            [
+              "Electrical",
+              "27.3",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Exam 3",
+              "23.8",
+              "48%",
+              "36%",
+              "60%",
+              "2.89%",
+              "Yes"
+            ],
+            [
+              "Exam 4",
+              "23.8",
+              "49%",
+              "37%",
+              "59%",
+              "2.88%",
+              "Yes"
+            ],
+            [
+              "Clean linen",
+              "23.5",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Health records",
+              "23.3",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "IT room",
+              "23.5",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Mechanical",
+              "23.5",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Staff washroom",
+              "23.5",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Mail",
+              "23.5",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Imaging control",
+              "20.3",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Housekeeping",
+              "19.3",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Unnamed space 1",
+              "18.8",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Exit stair East (flight)",
+              "10.5",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Exit stair West (flight)",
+              "11.3",
+              "0%",
+              "0%",
+              "0%",
+              "0.00%",
+              "Yes"
+            ],
+            [
+              "Counted spaces together",
+              "642",
+              "12%",
+              "7%",
+              "19%",
+              "0.93%",
+              ""
+            ]
+          ],
+          "note": "Shares of each space's floor area on the analysis grid. sDA300/50%: daylight autonomy of 300 lux for at least half of the occupied hours; ASE1000,250h: direct sun of 1,000 lux for more than 250 hours; the thresholds as cited for IES LM-83 and LEED v4.1. Spaces are the closed areas between walls, named from the plan's room names; spaces left out of the study are listed but not counted. Screening estimate, not a LEED submission: LEED points and space-type rules are not assessed here."
+        }
+      ],
+      "limitations": [
+        "A screening of the metrics LEED v4.1 Daylight uses, not a simulation prepared for a LEED submission.",
+        "Space by space: shares of each space’s floor area against the thresholds the method cites; a screening estimate, not a LEED submission (LEED points and space-type rules are not assessed).",
+        "Not assessed here: LEED points, which spaces count as regularly occupied, space-type exclusions and the documentation a LEED submission needs; the thresholds are those the method cites, to be checked against the current rating system text."
+      ],
+      "computed": "2026-12-05T20:55:38.355Z"
+    },
+    {
+      "number": 2,
+      "analysis": "Quality Views",
+      "kind": "view",
+      "study": "views",
+      "figures": [
+        "Figure 2.1 Quality views"
+      ],
+      "legend": {
+        "from": 0,
+        "to": 2,
+        "unit": "view out"
+      },
+      "results": [
+        [
+          "Quality views",
+          "11%"
+        ],
+        [
+          "Line of sight out",
+          "58%"
+        ],
+        [
+          "Against the LEED v4.1 75% thresholds",
+          "under one or both (screening, not a LEED submission)"
+        ],
+        [
+          "1 · Directions 90° apart",
+          "2%"
+        ],
+        [
+          "2 · Nature/sky, movement, far",
+          "1%"
+        ],
+        [
+          "3 · Within 3× head height",
+          "49%"
+        ],
+        [
+          "4 · View factor 3+",
+          "10%"
+        ],
+        [
+          "Occupied floor",
+          "644 m²"
+        ],
+        [
+          "Eye",
+          "seated 1.07 m · window head 2.40 m"
+        ],
+        [
+          "Spaces",
+          "22 of 22 counted · 21 named from the plan · per-space table in the report"
+        ]
+      ],
+      "objective": "Where on this level people see out through the windows, and whether those are quality views, by the four criteria of LEED v4.1 Quality Views (a screening, not a LEED submission): directions, nature or sky, movement, distance and how much of the view the window fills.",
+      "method": "Horizontal sight lines (360 from each spot, a spot every 50 cm on the occupied floor) at eye 1.07 m: walls 2 m or taller and anything as high as the eye stop them, vision glazing lets them out above its sill. Criteria as LEED v4.1 Quality Views: views in directions 90° apart; two of nature or sky, movement and objects 7.5 m+ away; a window within three head heights; view factor 3+. The method of the View analysis study; a screening, not a LEED review.",
+      "references": [
+        "LEED v4.1 BD+C, EQ Credit: Quality Views (informative)"
+      ],
+      "inputs": [
+        [
+          "Simulation resolution",
+          "Draft: the automatic grids; Sun hours every 15 min (Ladybug timestep 4), Sky view on 145 sky patches (Ladybug resolution 1)"
+        ],
+        [
+          "Analysis grid",
+          "0.50 m"
+        ],
+        [
+          "Analysis settings",
+          "Draft, eye 1.07 m"
+        ],
+        [
+          "Location",
+          "Example hospital site (generic location) · 49.2448° N, 123.0071° W"
+        ],
+        [
+          "Model",
+          "unsaved draft"
+        ],
+        [
+          "Project conditions",
+          "Revision 2"
+        ],
+        [
+          "Computed",
+          "December 5, 2026 at 8:55 PM"
+        ]
+      ],
+      "tables": [
+        {
+          "title": "Quality views against the cited thresholds (screening)",
+          "head": [
+            "Criterion",
+            "Value cited",
+            "Cited from",
+            "This model",
+            "Status"
+          ],
+          "rows": [
+            [
+              "Line of sight to the outdoors, occupied floor",
+              "≥ 75%",
+              "LEED v4.1 BD+C EQ Quality Views (as cited)",
+              "58%",
+              "Below it (screening)"
+            ],
+            [
+              "Quality view (2 of the 4 criteria), occupied floor",
+              "≥ 75%",
+              "LEED v4.1 BD+C EQ Quality Views (as cited)",
+              "11%",
+              "Below it (screening)"
+            ],
+            [
+              "Spaces with quality views on ≥ 75% of their floor",
+              "none applied",
+              "reported for review",
+              "0 of 22 counted spaces",
+              "Not assessed"
+            ]
+          ],
+          "note": "Thresholds as cited in the method of this study; check them against the current text of IES LM-83 and the LEED rating system before relying on them. Screening estimate, not a LEED submission or review: LEED points, which spaces count as regularly occupied, space-type exclusions and documentation requirements are not assessed here."
+        },
+        {
+          "title": "Quality views space by space (screening)",
+          "head": [
+            "Space",
+            "Area m²",
+            "View out",
+            "Quality view",
+            "1 · 90° apart",
+            "2 · 2+ kinds",
+            "3 · near window",
+            "4 · view factor 3+",
+            "Counted"
+          ],
+          "rows": [
+            [
+              "Café",
+              "86.8",
+              "99%",
+              "14%",
+              "2%",
+              "5%",
+              "91%",
+              "10%",
+              "Yes"
+            ],
+            [
+              "Clinic waiting",
+              "41.3",
+              "100%",
+              "22%",
+              "5%",
+              "3%",
+              "100%",
+              "19%",
+              "Yes"
+            ],
+            [
+              "Outpatient pharmacy",
+              "41.3",
+              "100%",
+              "22%",
+              "5%",
+              "3%",
+              "100%",
+              "19%",
+              "Yes"
+            ],
+            [
+              "Staff lockers",
+              "41.3",
+              "100%",
+              "23%",
+              "4%",
+              "4%",
+              "100%",
+              "20%",
+              "Yes"
+            ],
+            [
+              "Exit stair East",
+              "35.8",
+              "9%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Volunteer office",
+              "35.3",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Clinic reception",
+              "34.3",
+              "100%",
+              "25%",
+              "5%",
+              "1%",
+              "100%",
+              "24%",
+              "Yes"
+            ],
+            [
+              "Registration",
+              "30.8",
+              "100%",
+              "27%",
+              "7%",
+              "2%",
+              "100%",
+              "25%",
+              "Yes"
+            ],
+            [
+              "Electrical",
+              "27.3",
+              "61%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Exam 3",
+              "23.8",
+              "100%",
+              "32%",
+              "8%",
+              "0%",
+              "100%",
+              "32%",
+              "Yes"
+            ],
+            [
+              "Exam 4",
+              "23.8",
+              "100%",
+              "33%",
+              "7%",
+              "1%",
+              "100%",
+              "33%",
+              "Yes"
+            ],
+            [
+              "Clean linen",
+              "23.5",
+              "68%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Health records",
+              "23.3",
+              "71%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "IT room",
+              "23.5",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Mechanical",
+              "23.5",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Staff washroom",
+              "23.5",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Mail",
+              "23.5",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Imaging control",
+              "20.3",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Housekeeping",
+              "19.3",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Unnamed space 1",
+              "18.8",
+              "8%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Exit stair East (flight)",
+              "10.5",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Exit stair West (flight)",
+              "11.3",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "0%",
+              "Yes"
+            ],
+            [
+              "Counted spaces together",
+              "642",
+              "59%",
+              "11%",
+              "2%",
+              "1%",
+              "49%",
+              "10%",
+              ""
+            ]
+          ],
+          "note": "Shares of each space's floor area on the analysis grid: a line of sight to the outdoors through vision glazing, and a quality view (at least two of the four criteria), as cited for LEED v4.1 Quality Views. Spaces are the closed areas between walls, named from the plan's room names; spaces left out are listed but not counted. Screening estimate, not a LEED submission."
+        }
+      ],
+      "limitations": [
+        "A screening of view access from the floor; not a LEED submission.",
+        "Space by space: shares of each space’s floor area with a view out and a quality view; a screening estimate, not a LEED submission.",
+        "Not assessed here: LEED points, which spaces count as regularly occupied, space-type exclusions and the documentation a LEED submission needs; the thresholds are those the method cites, to be checked against the current rating system text."
+      ],
+      "computed": "2026-12-05T20:55:52.935Z"
+    }
+  ],
+  "disclaimer": "The analyses in this report were computed in SimuSite from the model, inputs and settings stated in each chapter. They are design-stage screening analyses intended to inform design decisions. They are not a certification, a code-compliance demonstration, a LEED submission or an engineering sign-off. Each result applies only to the model version and the project conditions it states; when either changes, the analysis should be run again."
+}

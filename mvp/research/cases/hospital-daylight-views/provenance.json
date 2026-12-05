@@ -1,0 +1,16 @@
+{
+  "generated": "2026-12-05T20:55:53.582Z",
+  "commit": "86aeb67808f04f6dc09dcaa88ff7db2be9075193",
+  "base": "http://127.0.0.1:8795",
+  "script": "tools/case-hospital-daylight.cjs",
+  "browser": "Chromium (Playwright), software WebGL",
+  "files": [
+    "01-figure-1-1-daylight-autonomy-300-lux.svg",
+    "01-table-1-1-daylight-against-the-cited-thresholds-screening.csv",
+    "01-table-1-2-daylight-space-by-space-screening.csv",
+    "02-figure-2-1-quality-views.svg",
+    "02-table-2-1-quality-views-against-the-cited-thresholds-screening.csv",
+    "02-table-2-2-quality-views-space-by-space-screening.csv",
+    "report.json"
+  ]
+}
