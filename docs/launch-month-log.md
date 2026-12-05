@@ -74,7 +74,7 @@
   - 修了一批依赖桌面速度的测试（固定等待、点击后立刻读页面、字段 fill 和 change 分两步），以及 mvp-dashboard、acoustics、ui-unification、日照验证（墙长 80 m，见 `mvp/VALIDATION.md` §2）。
   - 合并后才跑的 5 个 workflow 一直卡在“等网站上线”这一步：它们查的是 github.io 地址，现在会 301 跳到 simusites.com，curl 不跟随。改为直接查 simusites.com。study-unified 等的是页面已不用的 CSS 版本号，改为比对 index.html。
   - structural-study 的线上检查在未登录状态下跑：结构研究在示例项目以外需要会员，这是设计如此。线上改为检查这一点（courtyard 示例可以跑，teaching frame 打开会员页并写明示例项目免费）；会员流程仍在本地副本上完整跑。
-- 测了什么：PR 95、97 的全部检查通过；main 在 eda22f5 上，合并后才跑的 workflow（laptop-layout、local-compute、structural-study、environment-studies、study-unified、handoff 等）全部通过，回归 8 个分片中 7 个通过；第 8 个是 workspace-water-objects 的字段竞态，PR 98 修复。
+- 测了什么：PR 95、97 的全部检查通过；main 在 eda22f5 上，合并后才跑的 workflow（laptop-layout、local-compute、structural-study、environment-studies、study-unified、simulation entries、pages 部署）全部通过，回归 8 个分片中 7 个通过；第 8 个是 workspace-water-objects 的字段竞态，PR 98 修复。
 - PR：https://github.com/plotcloudstudio/plotcloud/pull/95（32f41b4）、https://github.com/plotcloudstudio/plotcloud/pull/97（eda22f5）、https://github.com/plotcloudstudio/plotcloud/pull/98。
 - 线上：只改测试和 CI，网站内容不变。
 - 留给后续：
