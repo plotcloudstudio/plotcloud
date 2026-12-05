@@ -561,7 +561,7 @@ body.sp-full .pc-start-min{top:20px!important;right:auto!important;left:612px!im
 .sp-drop-n{margin:12px 0 0;font-size:11.5px;color:rgba(255,255,255,.62)}
 .sp-drop.bad .sp-drop-card{background:rgba(127,29,29,.7)}
 /* Generate pictures (2026-11-09): tick the simulations, a view or a series each, each one's time and the total */
-.w2.sp .sp-pop-xl .xl-gen{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #eef0f3}
+.w2.sp .sp-pop-xl .xl-lst{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #eef0f3}   /* (2026-12-05) the list first, Generate pictures under it */
 .xl-gl{display:flex;flex-direction:column;gap:2px;margin-top:8px}
 .xl-gr{display:block;padding:6px 8px;border-radius:8px}
 /* a study: its name in full, the time and Preview; when ticked, the figures it gives as chips (2026-11-13) */
