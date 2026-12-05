@@ -29,7 +29,10 @@ const base=process.env.TEST_BASE||'http://127.0.0.1:8790';
  assert.equal(records.length,2);assert.deepEqual(records.map(r=>r.settings.tau),[0.6,0.5]);assert(records.every(r=>r.settings.sharedConditions?.signature&&r.versionId),'each result keeps its version and shared conditions');
  assert.equal(records[0].versionId,records[1].versionId,'the second run on the same model is kept with the same version');
  // Results: the two runs side by side, exported as a pair
- await p.goto(base+'/mvp/#/results/'+id);await p.reload();await p.locator('#runComparison>summary').click();const indices=await p.locator('#compareRunA option').evaluateAll(options=>options.map(o=>o.value).slice(-2));assert.equal(indices.length,2);
+ await p.goto(base+'/mvp/#/results/'+id);
+ // leaving the Workspace frees its WebGL contexts, which waits for the GPU work the runs queued (18-48 s measured on
+ // the software renderer CI uses). Wait until the page answers again before reloading it (2026-12-05).
+ await p.evaluate(()=>1);await p.reload({waitUntil:'domcontentloaded'});await p.locator('#runComparison>summary').waitFor({timeout:60000});await p.locator('#runComparison>summary').click();const indices=await p.locator('#compareRunA option').evaluateAll(options=>options.map(o=>o.value).slice(-2));assert.equal(indices.length,2);
  await p.selectOption('#compareRunA',String(indices[0]));await p.selectOption('#compareRunB',String(indices[1]));assert.match(await p.locator('#compareRunValues').innerText(),/sDA/);
  const download=p.waitForEvent('download');await p.locator('#exportRunPair').click();const pair=JSON.parse(fs.readFileSync(await(await download).path(),'utf8'));assert.equal(pair.length,2);assert(pair.every(r=>r.settings.sharedConditions));
  // a change to the project's conditions leaves history as it was, marked stale
