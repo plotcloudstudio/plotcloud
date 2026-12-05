@@ -65,3 +65,24 @@
   - og 图 200；首页描述是 27 个研究。
   - not-found 测试对线上通过；About 公开页没有 Sample 内容。
 - 遗留：第 1 项的浏览器 CI 还在修（见下一条）。
+
+## 2026-12-05 · 项 1 · 修 `main` 的 CI（基本完成，等最后一次 main 全绿后勾选）
+- 改了什么：
+  - browser-smoke 只跑仍有页面的测试；9 个只针对已移除页面（`#eng` 独立研究页、旧 `#grid` 目录、`#/home-classic`）的测试退出 CI，每个都写明现在由哪些测试覆盖（`docs/retired-tests.md`）。没有用跳过来变绿。
+  - 新增 `regression.yml`：每个 PR 和 main 都跑完整回归清单（105 项），分 8 个并行任务；装上导出测试需要的 poppler-utils 和 unzip。
+  - CI 机器只有 2 核、没有 GPU（软件 WebGL），比桌面慢几倍：只在 CI 上把 Playwright 默认时限放到 120 秒、固定等待乘 3（`tests/ci-slow-runner.cjs`，不改任何断言）；失败的测试再跑一次，需要重跑的会在日志和 `retried.txt` 里列出，两次都失败才算失败。
+  - 修了一批依赖桌面速度的测试（固定等待、点击后立刻读页面、字段 fill 和 change 分两步），以及 mvp-dashboard、acoustics、ui-unification、日照验证（墙长 80 m，见 `mvp/VALIDATION.md` §2）。
+  - 合并后才跑的 5 个 workflow 一直卡在“等网站上线”这一步：它们查的是 github.io 地址，现在会 301 跳到 simusites.com，curl 不跟随。改为直接查 simusites.com。study-unified 等的是页面已不用的 CSS 版本号，改为比对 index.html。
+  - structural-study 的线上检查在未登录状态下跑：结构研究在示例项目以外需要会员，这是设计如此。线上改为检查这一点（courtyard 示例可以跑，teaching frame 打开会员页并写明示例项目免费）；会员流程仍在本地副本上完整跑。
+- 测了什么：PR 95、97 的全部检查通过；main 在 eda22f5 上，合并后才跑的 workflow（laptop-layout、local-compute、structural-study、environment-studies、study-unified、handoff 等）全部通过，回归 8 个分片中 7 个通过；第 8 个是 workspace-water-objects 的字段竞态，PR 98 修复。
+- PR：https://github.com/plotcloudstudio/plotcloud/pull/95（32f41b4）、https://github.com/plotcloudstudio/plotcloud/pull/97（eda22f5）、https://github.com/plotcloudstudio/plotcloud/pull/98。
+- 线上：只改测试和 CI，网站内容不变。
+- 留给后续：
+  - workspace-fire-evacuation 在 PR 96 的一次运行中需要重跑（显式 30 秒等待）；如再出现就修。
+  - 第 16 项：CI 的软件渲染下，重度运行后离开 Workspace 页面会停 18–48 秒（释放 WebGL 时等待排队的 GPU 工作）。需要在有真实 GPU 的电脑上量一下用户是否会感觉到。
+
+## 2026-12-05 · 项 7 · 研究卡片里的逐空间表
+- 改了什么：采光和 Quality Views 结果卡片里加了折叠的 “Space by space (N spaces)” 表，和导出清单、PDF 里是同一张表（`mvp/js/space-table.js`），导出前可以在屏幕上核对房间。默认折叠，卡片重绘时保持展开。表注仍写明是筛查估算，不是 LEED 提交。
+- 测了什么：`tests/report-spaces.cjs` 检查折叠表（默认折叠、行数与导出表一致、合计行、重绘后保持展开）。CI 首次运行发现一个真问题：toggle 事件在点击之后才到，紧接着的重绘会把表收起；已改为重绘前读取当前状态。PR 全部检查通过（105 项回归，1 项无关测试重跑后通过）。
+- PR：https://github.com/plotcloudstudio/plotcloud/pull/96，合并 SHA d73897b。
+- 线上：版本号 `lm7-20261205-1`，合并后约 5 分钟上线；`tests/report-spaces.cjs` 对 simusites.com 运行通过。
