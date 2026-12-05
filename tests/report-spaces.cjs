@@ -26,6 +26,12 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     assert(D.vec[0] && D.vec[0].n > 100 && D.vec[0].edges > 10, 'a vector drawing with cells and walls: ' + JSON.stringify(D.vec)); assert.match(D.vec[0].title || '', /Daylight/);
     const T = D.tables[0]; assert(T && /Daylight space by space/.test(T.title), 'the daylight table'); assert.equal(T.rows.at(-1)[0], 'Counted spaces together');
     const roomNames = T.rows.slice(0, -1).map((r) => r[0]).filter((n) => !/^Unnamed space/.test(n)); assert(roomNames.length >= named, 'named rows: ' + roomNames.slice(0, 5).join(', '));
+    // the same table, folded on the study card (2026-12-05): closed at first, opens, stays open while the card redraws
+    const fold = await p.evaluate(() => { const d = document.querySelector('.sp-studyres [data-spaces]'); return d && { open: d.open, rows: d.querySelectorAll('tbody tr').length, total: d.querySelector('tr.sp-total td')?.textContent, sum: d.querySelector('summary').textContent }; });
+    assert(fold && !fold.open && fold.rows === T.rows.length && fold.total === 'Counted spaces together', 'the folded table on the card: ' + JSON.stringify(fold));
+    await p.click('.sp-studyres [data-spaces] summary'); await p.evaluate(() => window.__wsStudy.open('daylight')); await p.waitForTimeout(600);
+    assert(await p.evaluate(() => document.querySelector('.sp-studyres [data-spaces]')?.open), 'stays open after the card redraws');
+    await p.screenshot({ path: path.join(out, 'report-spaces-card.png') });
     console.log('PASS daylight spaces:', line.replace(/\s+/g, ' ').slice(0, 140), '| e.g.', roomNames.slice(0, 3).join(', '));
 
     // 2 · quality views on the plan: its table
