@@ -50,7 +50,7 @@ export function daylightScreen(sm, S) {
   const rows = [
     ['sDA300/50%, occupied floor', '≥ 55% (nominally accepted)', 'IES LM-83-12; LEED v4.1 BD+C EQ Daylight, Option 1 (as cited)', pct(sm.sda), meets(sm.sda >= 0.55)],
     ['sDA300/50%, occupied floor', '≥ 75% (preferred)', 'IES LM-83-12; LEED v4.1 BD+C EQ Daylight, Option 1 (as cited)', pct(sm.sda), meets(sm.sda >= 0.75)],
-    ['ASE1000,250h, occupied floor', '≤ 10%', 'IES LM-83-12; LEED v4.1 BD+C EQ Daylight, Option 1 (as cited)', pct(sm.ase), Number.isFinite(sm.ase) ? meets(sm.ase <= 0.1) : '–'],
+    ['ASE1000,250h, occupied floor', '≤ 10%', 'IES LM-83-12; LEED v4.1 BD+C EQ Daylight, Option 1 (as cited)', pct(sm.ase), Number.isFinite(sm.ase) ? (sm.ase <= 0.1 ? 'Within it (screening)' : 'Over it (screening)') : '–'],
     ...(C.length ? [['Spaces at sDA300/50% ≥ 55%', 'none applied', 'reported for review', `${n55} of ${C.length} counted spaces`, 'Not assessed']] : []),
     ...(Number.isFinite(sm.o2) ? [['300–3,000 lux at 9:00 and 15:00', 'none applied', 'LEED v4.1 BD+C EQ Daylight, Option 2 (as cited)', `${pct(sm.o2)} of the floor`, 'Not assessed']] : [])];
   return { title: 'Daylight against the cited thresholds (screening)', head: ['Criterion', 'Value cited', 'Cited from', 'This model', 'Status'], widths: [0.24, 0.16, 0.28, 0.14, 0.18], rows, note: SCREEN_NOTE };

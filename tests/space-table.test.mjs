@@ -29,9 +29,9 @@ test('screening against the cited thresholds: values, sources, status; never a L
   const D = daylightSpaces(sm, names, roomOf), T = daylightScreen(sm, D);
   assert.deepEqual(T.head, ['Criterion', 'Value cited', 'Cited from', 'This model', 'Status']);
   for (const r of T.rows) assert.equal(r.length, T.head.length);
-  assert.equal(T.rows[0][3], '58%'); assert.match(T.rows[0][4], /^Reaches it/); assert.match(T.rows[1][4], /^Below it/); assert.match(T.rows[2][4], /^Reaches it/);
+  assert.equal(T.rows[0][3], '58%'); assert.match(T.rows[0][4], /^Reaches it/); assert.match(T.rows[1][4], /^Below it/); assert.match(T.rows[2][4], /^Within it/);
   assert.match(T.rows[0][2], /IES LM-83/); assert.equal(T.rows[3][3], '1 of 2 counted spaces');   // the left-out room is not counted
   assert.match(T.note, /not a LEED submission/); assert.match(T.note, /points/); assert(!T.rows.flat().some((c) => /point|certif|complian/i.test(c)));
-  assert.equal(daylightScreen(null), null); assert.equal(daylightScreen({ sda: 0.8, ase: 0.2 }).rows[2][4].startsWith('Below'), true);
+  assert.equal(daylightScreen(null), null); assert.equal(daylightScreen({ sda: 0.8, ase: 0.2 }).rows[2][4].startsWith('Over'), true);
   const V = viewScreen({ q: 0.8, los: 0.7 }, null); assert.equal(V.rows.length, 2); assert.match(V.rows[0][4], /^Below/); assert.match(V.rows[1][4], /^Reaches/);
 });

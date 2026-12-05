@@ -27,7 +27,7 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     const T = D.tables.find((x) => /Daylight space by space/.test(x.title)); assert(T, 'the daylight table');
     // (2026-12-05) the LEED screening package: the study against the thresholds its method cites, first on the sheet
     const S0 = D.tables[0]; assert(/Daylight against the cited thresholds/.test(S0.title) && S0.head.join('|') === 'Criterion|Value cited|Cited from|This model|Status', 'the daylight screening table: ' + JSON.stringify(S0 && S0.head));
-    assert(S0.rows.some((r) => /IES LM-83/.test(r[2]) && /^(Reaches|Below) it/.test(r[4])) && /not a LEED submission/.test(S0.note) && !S0.rows.flat().some((c) => /point|certif|complian/i.test(c)), 'screening rows: ' + JSON.stringify(S0.rows.slice(0, 2)));
+    assert(S0.rows.some((r) => /IES LM-83/.test(r[2]) && /^(Reaches|Below|Within|Over) it/.test(r[4])) && /not a LEED submission/.test(S0.note) && !S0.rows.flat().some((c) => /point|certif|complian/i.test(c)), 'screening rows: ' + JSON.stringify(S0.rows.slice(0, 2)));
     assert(D.notes.some((t) => /Not assessed here: LEED points/.test(t)), 'the not-assessed note'); assert.equal(T.rows.at(-1)[0], 'Counted spaces together');
     const roomNames = T.rows.slice(0, -1).map((r) => r[0]).filter((n) => !/^Unnamed space/.test(n)); assert(roomNames.length >= named, 'named rows: ' + roomNames.slice(0, 5).join(', '));
     // the same table, folded on the study card (2026-12-05): closed at first, opens, stays open while the card redraws
