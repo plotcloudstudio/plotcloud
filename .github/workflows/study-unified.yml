@@ -48,7 +48,7 @@ jobs:
         run: |
           python - <<'PY'
           import time,urllib.request
-          url='https://plotcloudstudio.github.io/plotcloud/mvp/index.html?verify='+str(time.time())
+          url='https://simusites.com/mvp/index.html?verify='+str(time.time())
           for attempt in range(36):
               try:
                   with urllib.request.urlopen(url,timeout=20) as response: body=response.read().decode()
@@ -57,10 +57,10 @@ jobs:
               time.sleep(5)
           else: raise SystemExit('The published study shell did not become available.')
           PY
-          TEST_BASE=https://plotcloudstudio.github.io/plotcloud ARTIFACT_DIR=/tmp/study-unified/live node tests/run-browser-check.cjs tests/study-unified-ui.cjs
-          TEST_BASE=https://plotcloudstudio.github.io/plotcloud node tests/run-browser-check.cjs tests/environment-ui.cjs
-          TEST_BASE=https://plotcloudstudio.github.io/plotcloud node tests/run-browser-check.cjs tests/structural-study-ui.cjs
-          TEST_BASE=https://plotcloudstudio.github.io/plotcloud node tests/run-browser-check.cjs tests/local-compute-ui.cjs
+          TEST_BASE=https://simusites.com ARTIFACT_DIR=/tmp/study-unified/live node tests/run-browser-check.cjs tests/study-unified-ui.cjs
+          TEST_BASE=https://simusites.com node tests/run-browser-check.cjs tests/environment-ui.cjs
+          TEST_BASE=https://simusites.com node tests/run-browser-check.cjs tests/structural-study-ui.cjs
+          TEST_BASE=https://simusites.com node tests/run-browser-check.cjs tests/local-compute-ui.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
