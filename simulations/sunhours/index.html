@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sun hours simulation for architects · SimuSite</title><meta name="description" content="How SimuSite counts hours of direct sun, where every input comes from (the NOAA/Meeus solar position, the Ladybug Direct Sun Hours procedure), and the checks against NREL SPA, an exact shadow solution and ladybug-core.">
+<link rel="canonical" href="https://simusites.com/simulations/sunhours/"><link rel="icon" href="/mvp/img/brand/simusite-icon.svg" type="image/svg+xml">
+<meta property="og:type" content="article"><meta property="og:site_name" content="SimuSite"><meta property="og:url" content="https://simusites.com/simulations/sunhours/">
+<meta property="og:title" content="Sun hours simulation for architects · SimuSite"><meta property="og:description" content="How SimuSite counts hours of direct sun, where every input comes from (the NOAA/Meeus solar position, the Ladybug Direct Sun Hours procedure), and the checks against NREL SPA, an exact shadow solution and ladybug-core.">
+<meta property="og:image" content="https://simusites.com/mvp/img/research/fallingwater/sunhours.jpg"><meta property="og:image:alt" content="Sun hours on the Fallingwater example, a SimuSite result"><meta name="twitter:card" content="summary_large_image">
+<!-- Built by tools/build-study-pages.mjs; edit the sources it names, not this file. -->
+<style>:root{--ink:#16202b;--muted:#5b6672;--line:#dfe3e8;--bg:#f6f7f9;--card:#fff;--accent:#1f5fd1}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:1040px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:20px;padding-bottom:20px}
+header img{height:26px;display:block}header nav{display:flex;gap:18px;flex-wrap:wrap;font-size:15px}header nav a{color:var(--ink);text-decoration:none}
+.eyebrow{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.02em;margin:10px 0 14px}h2{font-size:22px;margin:40px 0 12px}
+.lede{font-size:19px;color:var(--muted);max-width:720px;margin:0}.cta{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 8px}
+.btn{display:inline-block;padding:11px 18px;border-radius:999px;text-decoration:none;font-weight:600;border:1px solid var(--accent)}
+.btn.primary{background:var(--accent);color:#fff}.btn.ghost{background:#fff;color:var(--accent)}
+figure{margin:32px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{width:100%;height:auto;display:block}figcaption{padding:12px 16px;font-size:14px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;margin-right:6px;color:var(--muted);background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h3{margin:0 0 8px;font-size:16px}.card ul{margin:0;padding-left:18px}ul.facts li{margin:0 0 10px}
+.limits{border-left:3px solid #d9a441;padding:4px 0 4px 16px;color:var(--muted)}
+footer{padding-top:40px;padding-bottom:48px;font-size:14px;color:var(--muted)}
+.list a.card{display:block;text-decoration:none;color:var(--ink)}.list a.card img{width:100%;border-radius:8px;display:block;margin-bottom:10px}</style></head><body>
+<header><a href="/mvp/"><img src="/mvp/img/brand/simusite.svg" alt="SimuSite"></a><nav><a href="/simulations/">Simulations</a><a href="/mvp/#/blog">Blog</a><a href="/mvp/#/pricing">Pricing</a><a href="/mvp/#/login?signup">Get started</a></nav></header>
+<main><span class="eyebrow">Climate · Exterior</span>
+<h1>Sun hours</h1><p class="lede">Hours of direct sun on ground, roofs and facades through the year.</p>
+<div class="cta"><a class="btn primary" href="/mvp/#/simulations/sunhours">Open Sun hours in SimuSite</a><a class="btn ghost" href="/mvp/#/blog/report-sunhours">Read the method and data report</a></div>
+<figure><img src="/mvp/img/research/fallingwater/sunhours.jpg" alt="Sun hours result on the Fallingwater example model" width="1200" height="675" loading="eager">
+<figcaption><span class="tag">Real run</span>Sun hours on the Fallingwater model, as the Workspace shows it after the run (Average on the ground 11.9 h; Range 0.0–12.0 h). Fallingwater example model, run of 16 November 2026, from the <a href="/mvp/#/blog/fallingwater-model-sources">Fallingwater model note</a>. The screen and the numbers are those of that run; changes to the method since then are listed in the report below.</figcaption></figure>
+<h2>What it computes</h2><p>How SimuSite counts hours of direct sun, where every input comes from (the NOAA/Meeus solar position, the Ladybug Direct Sun Hours procedure), and the checks against NREL SPA, an exact shadow solution and ladybug-core.</p>
+<div class="grid"><div class="card"><h3>What you give it</h3><ul><li>Model massing</li><li>Site and north from Account</li></ul></div>
+<div class="card"><h3>What you get</h3><ul><li>Ground, mean (h)</li><li>Ground with ≥ 2 h (%)</li><li>Roofs, mean (h)</li><li>Facades, mean (h)</li></ul></div></div>
+<h2>Method, sources and checks</h2><ul class="facts"><li>Sun hours counts the time steps in which a ray from a point to the sun meets no geometry.</li><li>Solar position follows the NOAA implementation of Meeus; it differs from NREL SPA by at most 0.015°.</li><li>Against an exact shadow solution the ground hours agree to 0.000 h on 44,686 samples.</li><li>Against ladybug-core&#39;s Direct Sun Hours procedure every point agrees to 32-bit precision.</li><li>The result depends on the chosen day, time step and grid; no weather or cloud is involved.</li></ul>
+<p class="limits">From the method and data report “Direct sun hours on ground, roofs and facades: a ray-cast method checked step for step against Ladybug” (Method and data report, published 20 November 2026, checked 20 November 2026). The report gives every parameter's source, the verification cases and the limits; read it before relying on a number. The reports were drafted with AI assistance from the engine source and the test results they name; human subject-matter review is pending.</p>
+<div class="cta"><a class="btn primary" href="/mvp/#/simulations/sunhours">Try it on an example project</a><a class="btn ghost" href="/simulations/">All simulations</a></div>
+</main><footer><p>SimuSite results are design-stage analyses for comparing options: each says whether it matches a reference tool, is verified against known answers, or is a screening estimate. None is a certification or a code-compliance result.</p><p><a href="/mvp/">SimuSite</a> · <a href="/mvp/#/legal">Terms and privacy</a></p></footer></body></html>
