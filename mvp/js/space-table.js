@@ -38,3 +38,29 @@ export function viewSpaces(sm, names, roomOf) {
     note: 'Shares of each space\'s floor area on the analysis grid: a line of sight to the outdoors through vision glazing, and a quality view (at least two of the four criteria), as cited for LEED v4.1 Quality Views. Spaces are the closed areas between walls, named from the plan\'s room names; spaces left out are listed but not counted. Screening estimate, not a LEED submission.' };
   return { spaces, total, table };
 }
+
+// (2026-12-05) the study against the thresholds its method cites, as one table for a reviewer: criterion, the value cited, where it
+// is cited from, this model's value, and whether it reaches it. A screening: the values are those the method cites (to be checked
+// against the rating system's own text); LEED points, regularly occupied space types and exclusions are not assessed.
+const SCREEN_NOTE = 'Thresholds as cited in the method of this study; check them against the current text of IES LM-83 and the LEED rating system before relying on them. Screening estimate, not a LEED submission or review: LEED points, which spaces count as regularly occupied, space-type exclusions and documentation requirements are not assessed here.';
+const meets = (ok) => (ok ? 'Reaches it (screening)' : 'Below it (screening)');
+export function daylightScreen(sm, S) {
+  if (!sm || !Number.isFinite(sm.sda)) return null;
+  const C = S && S.spaces ? S.spaces.filter((x) => x.counted && Number.isFinite(x.sda)) : [], n55 = C.filter((x) => x.sda >= 0.55).length;
+  const rows = [
+    ['sDA300/50%, occupied floor', '≥ 55% (nominally accepted)', 'IES LM-83-12; LEED v4.1 BD+C EQ Daylight, Option 1 (as cited)', pct(sm.sda), meets(sm.sda >= 0.55)],
+    ['sDA300/50%, occupied floor', '≥ 75% (preferred)', 'IES LM-83-12; LEED v4.1 BD+C EQ Daylight, Option 1 (as cited)', pct(sm.sda), meets(sm.sda >= 0.75)],
+    ['ASE1000,250h, occupied floor', '≤ 10%', 'IES LM-83-12; LEED v4.1 BD+C EQ Daylight, Option 1 (as cited)', pct(sm.ase), Number.isFinite(sm.ase) ? meets(sm.ase <= 0.1) : '–'],
+    ...(C.length ? [['Spaces at sDA300/50% ≥ 55%', 'none applied', 'reported for review', `${n55} of ${C.length} counted spaces`, 'Not assessed']] : []),
+    ...(Number.isFinite(sm.o2) ? [['300–3,000 lux at 9:00 and 15:00', 'none applied', 'LEED v4.1 BD+C EQ Daylight, Option 2 (as cited)', `${pct(sm.o2)} of the floor`, 'Not assessed']] : [])];
+  return { title: 'Daylight against the cited thresholds (screening)', head: ['Criterion', 'Value cited', 'Cited from', 'This model', 'Status'], widths: [0.24, 0.16, 0.28, 0.14, 0.18], rows, note: SCREEN_NOTE };
+}
+export function viewScreen(sm, S) {
+  if (!sm || !Number.isFinite(sm.q)) return null;
+  const C = S && S.spaces ? S.spaces.filter((x) => x.counted && Number.isFinite(x.q)) : [], n75 = C.filter((x) => x.q >= 0.75).length;
+  const rows = [
+    ['Line of sight to the outdoors, occupied floor', '≥ 75%', 'LEED v4.1 BD+C EQ Quality Views (as cited)', pct(sm.los), Number.isFinite(sm.los) ? meets(sm.los >= 0.75) : '–'],
+    ['Quality view (2 of the 4 criteria), occupied floor', '≥ 75%', 'LEED v4.1 BD+C EQ Quality Views (as cited)', pct(sm.q), meets(sm.q >= 0.75)],
+    ...(C.length ? [['Spaces with quality views on ≥ 75% of their floor', 'none applied', 'reported for review', `${n75} of ${C.length} counted spaces`, 'Not assessed']] : [])];
+  return { title: 'Quality views against the cited thresholds (screening)', head: ['Criterion', 'Value cited', 'Cited from', 'This model', 'Status'], widths: [0.26, 0.12, 0.28, 0.14, 0.2], rows, note: SCREEN_NOTE };
+}

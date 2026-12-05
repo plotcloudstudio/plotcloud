@@ -2,7 +2,7 @@
 // out listed but not counted, and the counted rooms together equal to the whole floor's figure.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { daylightSpaces, viewSpaces, namesOf } from '../mvp/js/space-table.js';
+import { daylightSpaces, viewSpaces, namesOf, daylightScreen, viewScreen } from '../mvp/js/space-table.js';
 
 const rooms = [{ k: 0, n: 40, sda: 30, ase: 4, o2: 20, df: 80, area: 10 }, { k: 1, n: 20, sda: 5, ase: 0, o2: 2, df: 10, area: 5 }, { k: 2, n: 8, sda: 8, ase: 8, o2: 0, df: 40, area: 2, out: true }];
 const sm = { rooms, sda: 35 / 60, ase: 4 / 60, o2: 22 / 60, df: 90 / 60 };
@@ -25,3 +25,13 @@ test('quality views: view out and quality view shares, the four criteria', () =>
   for (const r of V.table.rows) assert.equal(r.length, V.table.head.length);
 });
 test('no rooms: an empty table, no failure', () => { const D = daylightSpaces({ rooms: [] }, [], () => -1); assert.equal(D.spaces.length, 0); });
+test('screening against the cited thresholds: values, sources, status; never a LEED verdict', () => {
+  const D = daylightSpaces(sm, names, roomOf), T = daylightScreen(sm, D);
+  assert.deepEqual(T.head, ['Criterion', 'Value cited', 'Cited from', 'This model', 'Status']);
+  for (const r of T.rows) assert.equal(r.length, T.head.length);
+  assert.equal(T.rows[0][3], '58%'); assert.match(T.rows[0][4], /^Reaches it/); assert.match(T.rows[1][4], /^Below it/); assert.match(T.rows[2][4], /^Reaches it/);
+  assert.match(T.rows[0][2], /IES LM-83/); assert.equal(T.rows[3][3], '1 of 2 counted spaces');   // the left-out room is not counted
+  assert.match(T.note, /not a LEED submission/); assert.match(T.note, /points/); assert(!T.rows.flat().some((c) => /point|certif|complian/i.test(c)));
+  assert.equal(daylightScreen(null), null); assert.equal(daylightScreen({ sda: 0.8, ase: 0.2 }).rows[2][4].startsWith('Below'), true);
+  const V = viewScreen({ q: 0.8, los: 0.7 }, null); assert.equal(V.rows.length, 2); assert.match(V.rows[0][4], /^Below/); assert.match(V.rows[1][4], /^Reaches/);
+});
