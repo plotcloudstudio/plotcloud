@@ -23,6 +23,9 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     const drag = async (a, c, steps = 6) => { await onScreen(a); await onScreen(c); await p.mouse.move(...(await S(a))); await p.mouse.down(); await p.mouse.move(...(await S(c)), { steps }); await p.mouse.up(); await p.waitForTimeout(400); };
     const fit = (id) => persp().evaluate((id) => S3._waterFit(id), id);
     const settle = () => p.waitForTimeout(1200);
+    // a value and its change event in one step: the card can redraw between a separate fill and dispatch on a slow runner,
+    // and the event then reaches a fresh input holding the old value (2026-12-05)
+    const setField = (sel, v) => p.evaluate(([q, x]) => { const e = document.querySelector(q); e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]);
     // the old moving-water setting is cleared on load, and nothing animates
     assert.equal(await p.evaluate(() => localStorage.getItem('pc-water-anim')), null, 'the old setting cleared'); assert.equal((await persp().evaluate(() => S3._water())).anim, false);
     const n0 = (await waters()).length;
@@ -39,13 +42,13 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     console.log(`PASS 2 Follow the ground: every one of ${F.n} vertices on the drawn ground (${F.above} / ${F.below} m off); spread ${F.spread} m over the slope`);
     await p.click('.sp-watercard [data-watplace=level]'); await settle();
     // 3. a level set 1 m above the lowest shore: the warning, drawn at the shore
-    const shore = (await waters()).find((x) => x.id === R.id).shore; await p.fill('.sp-watercard [data-wat=level]', String((shore + 1).toFixed(2))); await p.locator('.sp-watercard [data-wat=level]').dispatchEvent('change'); await settle();
+    const shore = (await waters()).find((x) => x.id === R.id).shore; await setField('.sp-watercard [data-wat=level]', String((shore + 1).toFixed(2))); await settle();
     await p.waitForFunction(() => /The water would spill at the shore/.test(document.querySelector('.sp-watercard')?.innerText || ''), null, { timeout: 10000 }).catch(() => {}); assert.match(await p.locator('.sp-watercard').innerText(), /The water would spill at the shore/); F = await fit(R.id); assert(F.shoreAbove <= 0.001 && Math.abs(F.y0 - shore) < 0.002, 'drawn at the shore: ' + JSON.stringify(F));
-    await p.fill('.sp-watercard [data-wat=level]', ''); await p.locator('.sp-watercard [data-wat=level]').dispatchEvent('change'); await settle();
+    await setField('.sp-watercard [data-wat=level]', ''); await settle();
     console.log(`PASS 3 a level 1 m above the shore (${shore.toFixed(2)} m): "The water would spill at the shore", drawn at the shore, not floating`);
     // 5 (part). width and rotation in the card
-    await p.fill('.sp-watercard [data-wsh=w]', '16'); await p.locator('.sp-watercard [data-wsh=w]').dispatchEvent('change'); await settle();
-    await p.fill('.sp-watercard [data-wsh=rot]', '30'); await p.locator('.sp-watercard [data-wsh=rot]').dispatchEvent('change'); await settle();
+    await setField('.sp-watercard [data-wsh=w]', '16'); await settle();
+    await setField('.sp-watercard [data-wsh=rot]', '30'); await settle();
     let R2 = (await waters()).find((x) => x.id === R.id); assert(Math.abs(R2.shape.w - 16) < 1e-6 && Math.abs(R2.shape.rot * 180 / Math.PI - 30) < 1e-6 && Math.abs(R2.area - 16 * R2.shape.l) < 0.5, JSON.stringify([R2.shape, R2.area]));
     { const F5 = await fit(R.id); assert(F5.shoreAbove <= 0.001, 'after resize: ' + JSON.stringify([F5, R2.level, R2.shore, R2.set])); }
     console.log(`PASS 5 the card: width 16 m and rotation 30°: ${R2.area.toFixed(1)} m², still on the ground`);
