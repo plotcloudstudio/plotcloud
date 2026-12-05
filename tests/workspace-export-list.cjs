@@ -52,6 +52,11 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     console.log('PASS Preview: the view set and kept');
     // 3 · generate: one after another, the run at the top says which; all three join the list
     await p.click('[data-g=go]'); await p.waitForFunction(() => /1 of 3 · Sun hours/i.test(document.querySelector('.sp-runbar')?.innerText || ''), null, { timeout: 30000 });
+    // (2026-12-05) on the live site a project of one's own needs monthly access for Natural ventilation: the run says so and makes the
+    // other two; the rest of the check needs all three, so it ends there (checked in full on a local server)
+    if (!/127\.0\.0\.1|localhost/.test(base)) { await p.waitForFunction(() => +document.querySelector('.sp-xlb .sp-badge')?.textContent === 3 || /could not be made/.test(document.querySelector('.sp-runbar')?.innerText || ''), null, { timeout: 900000 });
+      const said = await p.evaluate(() => document.body.innerText);
+      if (/needs monthly access/.test(said)) { assert.equal(+(await p.locator('.sp-xlb .sp-badge').textContent()), 2, 'the two free studies made'); console.log('NOTE live site: Natural ventilation needs monthly access on a project of one\'s own; 2 of 3 made, the rest of the check runs locally'); assert.deepEqual(errs, []); console.log('PASS live (generation up to the members-only study)'); return; } }
     await p.waitForFunction(() => +document.querySelector('.sp-xlb .sp-badge')?.textContent === 3, null, { timeout: 900000 });
     await p.waitForFunction(() => /3 figures from 3 of 3 studies made for the export list/.test(document.querySelector('.sp-runbar')?.innerText || ''), null, { timeout: 60000 });
     assert.equal(await p.locator('.sp-pop-sec [data-sec=xl]').count(), 0, 'no Add to export list on the Section card');
