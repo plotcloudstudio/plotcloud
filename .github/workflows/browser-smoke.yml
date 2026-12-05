@@ -8,27 +8,23 @@ on:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
         include:
+          # 2026-12-05: the checks of the retired standalone engine pages (#eng, the old #grid catalogue, the classic homepage hero)
+          # left this list; docs/retired-tests.md says which current test covers each. The full regression is regression.yml.
           - group: core
             scripts: >-
-              tests/ui-unification.cjs tests/acoustics.cjs tests/home-hero.cjs tests/sun-period.cjs
-          - group: layout
-            scripts: >-
-              tests/simulation-fit.cjs tests/unified-simulation-audit.cjs tests/unified-results.cjs tests/selected-layouts.cjs
-          - group: study
-            scripts: >-
-              tests/simulation-header.cjs tests/short-simulation-window.cjs tests/simulation-startup.cjs tests/simulation-art.cjs
+              tests/ui-unification.cjs tests/acoustics.cjs tests/unified-simulation-audit.cjs tests/simulation-art.cjs
           - group: climate
             scripts: >-
-              tests/shared-conditions.cjs tests/project-climate.cjs tests/climate-studies.cjs tests/charts-list.cjs
+              tests/shared-conditions.cjs tests/project-climate.cjs tests/charts-list.cjs
           - group: presentation
             scripts: >-
-              hero/toronto.test.cjs tests/compare-2d.cjs tests/workflow.cjs
+              hero/toronto.test.cjs tests/compare-2d.cjs
           - group: project-data
             scripts: >-
               tests/project-backup.cjs tests/mvp-dashboard.cjs

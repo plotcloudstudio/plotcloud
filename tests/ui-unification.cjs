@@ -5,6 +5,10 @@ const {resourceAccessFixture,cacheCDN}=require('./resource-access-fixture.cjs');
 const paidEngines=['furniture','facade','detaillab','topo','stairs3d','doors3d'];
 const base=process.env.TEST_BASE||'http://127.0.0.1:8765';
 let currentTarget='browser startup';
+// the shared text colour is the --pc-ui-text token (it changed with the one page language, 2026-11-16), so read it rather than repeat it
+// (the members-only resource tools keep the Resources palette, ui/resource-tools.css)
+const tokenText=(file)=>{const h=/--pc-ui-text:\s*#([0-9a-f]{6})/i.exec(fs.readFileSync(path.join(__dirname,'..',file),'utf8'))[1];return `rgb(${parseInt(h.slice(0,2),16)}, ${parseInt(h.slice(2,4),16)}, ${parseInt(h.slice(4),16)})`;};
+const uiText=tokenText('ui/tokens.css'),resourceText=tokenText('ui/resource-tools.css');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader']});
  const results=[];const members=await browser.newContext({viewport:{width:1440,height:900}});await resourceAccessFixture(members);await cacheCDN(members);
@@ -20,7 +24,7 @@ let currentTarget='browser startup';
     if(resource){const frame=await page.locator('#resourceEngine').elementHandle();target=await frame.contentFrame();}
     await target.waitForFunction(()=>window.PlotCloudUI?.version===1);
     const actual=await target.evaluate(()=>({surface:document.documentElement.dataset.pcSurface,font:getComputedStyle(document.body).fontFamily,text:getComputedStyle(document.body).color,scheme:getComputedStyle(document.documentElement).colorScheme,switches:document.querySelectorAll('#themeSeg,.pc-ui-theme').length}));
-    assert.equal(actual.surface,host.surface);assert(actual.font.includes('Inter'));assert.equal(actual.text,'rgb(32, 36, 43)');assert.equal(actual.scheme,'light');assert.equal(actual.switches,0);
+    assert.equal(actual.surface,host.surface);assert(actual.font.includes('Inter'));assert.equal(actual.text,resource?resourceText:uiText);assert.equal(actual.scheme,'light');assert.equal(actual.switches,0);
     results.push({file:host.file,status:'passed',pageErrors:errors});
    }catch(error){results.push({file:host.file,status:'failed',reason:error.message,pageErrors:errors})}
    finally{await page.close()}
@@ -34,6 +38,8 @@ let currentTarget='browser startup';
    await routePage.waitForFunction(()=>window.PlotCloudUI?.version===1);
    await routePage.locator('#app').waitFor({state:'attached'});
    await routePage.waitForFunction(()=>document.querySelector('#app')?.children.length>0);
+   // the Workspace builds its panels a moment after the shell (2026-11): wait for content, then assert it
+   await routePage.waitForFunction(()=>(document.querySelector('#app')?.innerText.trim().length||0)>10||document.querySelector('#app iframe[data-emb]'),null,{timeout:15000}).catch(()=>{});
    assert((await routePage.locator('#app').innerText()).trim().length>10||await routePage.locator('#app iframe[data-emb]').count()>0,url+' must contain content or its embedded tool');
    assert.equal(await routePage.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
    assert.deepEqual(errors,[],url+' startup errors');routeChecks.push(url);
