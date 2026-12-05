@@ -100,3 +100,12 @@
 - 测了什么：`node --test tests/space-table.test.mjs` 5/5 通过；`tests/report-spaces.cjs`（医院示例）通过：两张筛查表都在导出清单里，ZIP 有 `table-1-1-daylight-against-the-cited…` CSV，PDF 文字含 “Value cited” 和 “Not assessed here”，22 个空间的行都在续页上，没有被截断。
 - PR：https://github.com/plotcloudstudio/plotcloud/pull/99
 - 修正（PR 99 内）：合并 PR 98 时我用脚本处理版本号冲突，脚本把 `mvp/index.html` 导入映射里 16 个旧版本别名键（例如 `./js/data.js?v=founder-20261102-1`）改成了新版本号，产生重复键、丢了别名。现有代码已不再引用这些旧网址，所以线上没有可见影响；本 PR 按合并前（d73897b）的导入映射恢复了全部 66 个键（66 个唯一），只更新实际改过的文件的版本号。以后合并版本号冲突时逐行核对导入映射，不再用正则批量替换。
+
+## 2026-12-05 · 项 12 · 新用户第一份报告
+- 怎么做的：按新访客的样子，只用页面上能看到的按钮走一遍：首页 → Try an example → 选 Daylight → Create example and start → ▶ Start → Add to Export list → 导出 PDF，逐步记录点击和时间。
+- 发现并修了三个问题：
+  - 加入导出清单后，卡片上没有去清单的入口，只能在左侧图标栏里找。现在按钮旁边出现 “Open the list →”。
+  - 导出清单打开后最上面是 27 个研究的 “Generate pictures” 勾选列表，刚加入的项目和 Report (PDF) 按钮在 900 px 高的屏幕上看不到。现在清单和导出按钮在上，Generate pictures 在下；空清单的提示也改为先说明 “Add to Export list”。
+  - 示例里 “Studio room” 的名字落在家具上，逐空间表把它写成 “Unnamed space 1”。现在名字点不在任何房间时，向外每 25 cm 一圈、最远 2 m 找最近的房间（`roomNear`，有单元测试）。
+- 结果：从首页到下载 PDF 共 7 次操作，本地约 16–21 秒；打开清单时 PDF 按钮在视野内；PDF 中两个房间都有名字。
+- 测了什么：新增 `tests/first-report-path.cjs`（加入回归清单），检查操作数 ≤ 7、PDF 按钮在视野内、PDF 含采光章节和两个房间名、没有页面错误；`space-table` 单元测试 6/6；本地跑了导出相关的旧测试（export-list、figsets、export-area、plan-picture-sunpath、report-spaces、first-study-report）全部通过。`mvp-workspace-panes` 在本机两边（main 和本分支）都超过 10 分钟没跑完，以 CI 结果为准。
