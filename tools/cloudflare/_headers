@@ -1,0 +1,23 @@
+# Cloudflare Pages response headers (2026-12-05, prepared; GitHub Pages ignores this file). The Content-Security-Policy stays in
+# mvp/index.html's <meta>, so both hosts send the same one. The app's own scripts and pictures carry ?v= tokens, so they can be
+# cached for a day; the pages themselves are always checked again so a release shows at once.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/mvp/
+  Cache-Control: no-cache
+/mvp/index.html
+  Cache-Control: no-cache
+/mvp/js/*
+  Cache-Control: public, max-age=86400
+/mvp/css/*
+  Cache-Control: public, max-age=86400
+/mvp/img/*
+  Cache-Control: public, max-age=86400

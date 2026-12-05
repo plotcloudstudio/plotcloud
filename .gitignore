@@ -5,3 +5,4 @@ tests/site-cities.out.json
 
 # screenshot written by tests/sun-period.cjs
 sun-period-check.png
+dist/
