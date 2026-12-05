@@ -1,6 +1,6 @@
 // Replan items 02 and 04 in the real app: schema-2 migration of stored legacy data (with its pre-migration copy), then a complete
 // project backup made in one browser profile and restored through Account → Backup & data in a second, separate profile, where
-// the EPW still drives a real UTCI run. Damaged files are rejected without changing anything; ID conflicts become copies.
+// the EPW still drives a real Daylight run (UTCI until 2026-12; Daylight is free on a project of one's own). Damaged files are rejected without changing anything; ID conflicts become copies.
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{chromium}=require('playwright');
 const base=process.env.TEST_BASE||'http://127.0.0.1:8765',out=process.env.EVIDENCE_DIR||path.join(os.tmpdir(),'plotcloud-project-backup');fs.mkdirSync(out,{recursive:true});
 // Synthetic test weather (not a real station): the same generator as tests/climate-studies.cjs, at the sample site.
@@ -11,14 +11,17 @@ function epw(){const lat=49.28,lon=-123.12,tz=-8,lines=[`LOCATION,QA Climate,BC,
   const row=Array(35).fill('0');Object.assign(row,{0:'2025',1:String(d.getUTCMonth()+1),2:String(d.getUTCDate()),3:String(d.getUTCHours()+1),4:'60',6:t,7:(t-6).toFixed(1),8:'65',9:'101000',12:'310',13:String(ghi),14:String(dni),15:String(dhi),20:String((i*7)%360),21:(2+3*Math.abs(Math.sin(i/37))).toFixed(1)});lines.push(row.join(','));}
  return Buffer.from(lines.join('\n'));}
 const ok=(m)=>console.log('PASS',m);
+// Studies run in the Workspace (2026-11 onwards; the old engine pages were retired). On a project of one's own, signed out, Sun hours
+// and Daylight are the free studies (2026-11-17); Daylight reads the project's EPW, so it shows the restored weather drives a real run.
 async function runUtci(p,pid){
- await p.goto(base+'/mvp/#/simulations/utci');await p.locator('#eng[data-emb="utci"][data-pc-visible-ready="true"]').waitFor({timeout:120000});const f=p.frameLocator('#eng');
- await f.locator('#projectClimateSummary').filter({hasText:'qa.epw'}).waitFor({state:'attached',timeout:90000});
- await p.evaluate(()=>{const d=document.querySelector('#eng').contentDocument;d.querySelector('#lvlSeg [data-l=custom]').click();const g=d.getElementById('grid');g.value='4';g.dispatchEvent(new Event('change',{bubbles:true}));});
- await p.locator('#autoSaveResult').uncheck();await p.evaluate(()=>document.querySelector('#eng').contentDocument.getElementById('run').click());await require('./confirm-solar-inputs.cjs')(f);
- await p.waitForFunction(()=>{const s=document.querySelector('#eng').contentWindow.__sun.S;return s.lastR&&s.lastR.mode==='utci'&&!s.busy;},null,{timeout:240000});
- await p.locator('#save').click();
- return p.evaluate(async pid=>{const S=await import('./js/store.js');return S.clone(S.project(pid).runs.filter(r=>r.simId==='utci').at(-1));},pid);
+ await p.goto(base+'/mvp/#/workspace/'+pid);await p.waitForFunction(()=>window.__ws2?.inst.persp.ready&&window.__ws2?.inst.plan.ready,null,{timeout:180000});
+ await p.evaluate(()=>document.querySelector('.pc-start .x')?.click());
+ await p.click('#addSimInt');await p.click('.w2-simmenu [data-addsim=daylight]');await p.waitForFunction(()=>window.__wsStudy?.state?.().id==='daylight',null,{timeout:60000});
+ const before=await p.evaluate(async pid=>{const S=await import('./js/store.js');return S.project(pid).runs.filter(r=>r.simId==='daylight').length;},pid);
+ await p.click('.sp-studycard [data-st=run]');await p.waitForFunction(()=>{const s=window.__wsStudy.state();return !s.busy&&(s.res||s.err);},null,{timeout:300000});assert.equal(await p.evaluate(()=>window.__wsStudy.state().err||''),'');
+ if(!(await p.evaluate(()=>window.__wsStudy.state().saved))){await p.click('[data-st=save]');await p.waitForTimeout(300);if(await p.evaluate(()=>/Save as version v\d+\?/.test(document.querySelector('.sp-studyres')?.innerText||'')))await p.click('[data-st=save]');}
+ await p.waitForFunction(async([pid,n])=>{const S=await import('./js/store.js');return S.project(pid).runs.filter(r=>r.simId==='daylight').length>n;},[pid,before],{timeout:60000});
+ return p.evaluate(async pid=>{const S=await import('./js/store.js');return S.clone(S.project(pid).runs.filter(r=>r.simId==='daylight').at(-1));},pid);
 }
 const storeState=(p)=>p.evaluate(async()=>{const S=await import('./js/store.js');S.reload();return S.clone(S.projects().map(x=>({id:x.id,name:x.name,versions:x.versions.length,runs:x.runs.map(r=>r.id),revs:(x.planRevisions||[]).length,cond:x.sharedConditions})));});
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--enable-unsafe-swiftshader']});
@@ -31,6 +34,7 @@ try{
   const p=D.projects[0];p.runs.push({id:'rLegacy',versionId:p.versions[0].id,simId:'daylight',settings:{note:'legacy'},results:{kpis:[['Mean DF','2.1 %']]},created:'2026-10-01T00:00:00Z',source:'full-tool'});
   localStorage.setItem('pc-mvp-v1',JSON.stringify(D));return D;});
  for(let i=0;i<2;i++){await m.reload();await m.waitForFunction(()=>document.querySelector('#app h1'));}   // a real page load each time
+ await m.waitForFunction(async()=>{const S=await import('./js/store.js');return !!(await S.preMigrationBackup());},null,{timeout:15000});   // the copy is written to IndexedDB asynchronously
  const mig=await m.evaluate(async()=>{const S=await import('./js/store.js'),C=await import('./js/project-contract.js'),P=await import('./js/parameters.js');const p=S.projects()[0],pre=await S.preMigrationBackup();
   return {schema:p.contract.schema,from:p.contract.migratedFrom,revs:p.planRevisions.map(r=>r.id),run:p.runs.find(r=>r.id==='rLegacy'),lat:P.resolve(p,{path:'site.lat'}),problems:C.integrityProblems(p),mism:P.mirrorMismatches(p),pre:pre&&JSON.parse(pre)};});
  assert.equal(mig.schema,2);assert.equal(mig.from,1);assert.equal(mig.revs.length,legacy.projects[0].versions.length,'one legacy revision per version, not duplicated on reopen');
@@ -41,7 +45,7 @@ try{
  ok('legacy data migrated once to schema 2; pre-migration v1 copy kept in IndexedDB');
  await ctx0.close();
 
- // ---- 04 · profile A: project with an uploaded EPW, a real UTCI result, a derived plan B
+ // ---- 04 · profile A: project with an uploaded EPW, a real Daylight result, a derived plan B
  const ctxA=await browser.newContext({acceptDownloads:true}),a=await ctxA.newPage();a.on('pageerror',e=>errors.push(e.message));
  await a.goto(base+'/mvp/');await a.waitForFunction(()=>document.querySelector('#app h1'));
  const pid=await a.evaluate(async()=>{const S=await import('./js/store.js');S.reset();S.account().user={name:'Backup QA',email:'qa@example.test'};S.save();return S.projects()[0].id;});
@@ -89,10 +93,10 @@ try{
  ok('profile B has the same plans, revisions, parameter sources, runs and EPW');
  // open the restored result in Results, then run the study again from the restored EPW
  await b.evaluate(pid=>localStorage.setItem('pc-mvp-current',pid),rid);await b.goto(base+'/mvp/#/results');await b.waitForFunction(()=>document.querySelector('#app h1'));
- assert.match(await b.locator('#app').innerText(),/Outdoor thermal comfort|UTCI/i);await b.screenshot({path:path.join(out,'restored-results.png'),fullPage:false});
+ assert.match(await b.locator('#app').innerText(),/Daylight/i);await b.screenshot({path:path.join(out,'restored-results.png'),fullPage:false});
  const runB=await runUtci(b,rid);assert.equal(runB.inputs.values['weather.epw'],backup.assets[0].hash);assert.equal(runB.inputHash,runA.inputHash,'same model and inputs after restore');assert.notEqual(runB.planRevisionId,runA.planRevisionId,'the rerun belongs to plan B, derived before the backup');
  const noTiming=k=>k.filter(([label])=>label!=='Computed');assert.deepEqual(noTiming(runB.results.kpis),noTiming(runA.results.kpis),'same inputs, same engine → same result in the other browser (compute time aside)');await b.screenshot({path:path.join(out,'restored-utci-rerun.png')});
- ok('restored EPW drives a real UTCI run in profile B with identical results: '+JSON.stringify(runB.results.kpis.slice(0,3)));
+ ok('restored EPW drives a real Daylight run in profile B with identical results: '+JSON.stringify(runB.results.kpis.slice(0,3)));
  // the same file again: the project already here is kept, the restored one is a copy
  const keep=await storeState(b);const again=await restore(fs.readFileSync(file));assert.match(again,/2 already existed here and were added as a copy/);
  const after=await storeState(b);for(const x of keep)assert.deepEqual(after.find(y=>y.id===x.id),x,'existing project unchanged');assert.equal(after.length,keep.length+2);
