@@ -100,6 +100,32 @@
 - 测了什么：`node --test tests/space-table.test.mjs` 5/5 通过；`tests/report-spaces.cjs`（医院示例）通过：两张筛查表都在导出清单里，ZIP 有 `table-1-1-daylight-against-the-cited…` CSV，PDF 文字含 “Value cited” 和 “Not assessed here”，22 个空间的行都在续页上，没有被截断。
 - PR：https://github.com/plotcloudstudio/plotcloud/pull/99
 - 修正（PR 99 内）：合并 PR 98 时我用脚本处理版本号冲突，脚本把 `mvp/index.html` 导入映射里 16 个旧版本别名键（例如 `./js/data.js?v=founder-20261102-1`）改成了新版本号，产生重复键、丢了别名。现有代码已不再引用这些旧网址，所以线上没有可见影响；本 PR 按合并前（d73897b）的导入映射恢复了全部 66 个键（66 个唯一），只更新实际改过的文件的版本号。以后合并版本号冲突时逐行核对导入映射，不再用正则批量替换。
+- 线上（补记）：PR 99 合并为 86aeb67，部署后 main 的全部 workflow 通过；`tests/report-spaces.cjs` 对 simusites.com 运行通过，`tests/importmap.test.mjs` 对线上 `index.html` 通过（键唯一，别名指向当前版本）。项 8 勾选。
+
+## 2026-12-05 · 项 12 · 新用户第一份报告
+- 怎么做的：按新访客的样子，只用页面上能看到的按钮走一遍：首页 → Try an example → 选 Daylight → Create example and start → ▶ Start → Add to Export list → 导出 PDF，逐步记录点击和时间。
+- 发现并修了三个问题：
+  - 加入导出清单后，卡片上没有去清单的入口，只能在左侧图标栏里找。现在按钮旁边出现 “Open the list →”。
+  - 导出清单打开后最上面是 27 个研究的 “Generate pictures” 勾选列表，刚加入的项目和 Report (PDF) 按钮在 900 px 高的屏幕上看不到。现在清单和导出按钮在上，Generate pictures 在下；空清单的提示也改为先说明 “Add to Export list”。
+  - 示例里 “Studio room” 的名字落在家具上，逐空间表把它写成 “Unnamed space 1”。现在名字点不在任何房间时，向外每 25 cm 一圈、最远 2 m 找最近的房间（`roomNear`，有单元测试）。
+- 结果：从首页到下载 PDF 共 7 次操作，本地约 16–21 秒；打开清单时 PDF 按钮在视野内；PDF 中两个房间都有名字。
+- 测了什么：新增 `tests/first-report-path.cjs`（加入回归清单），检查操作数 ≤ 7、PDF 按钮在视野内、PDF 含采光章节和两个房间名、没有页面错误；`space-table` 单元测试 6/6；本地跑了导出相关的旧测试（export-list、figsets、export-area、plan-picture-sunpath、report-spaces、first-study-report）全部通过。`mvp-workspace-panes` 在本机两边（main 和本分支）都超过 10 分钟没跑完，以 CI 结果为准。
+- PR：https://github.com/plotcloudstudio/plotcloud/pull/100，合并为 ff5f9bf（`batch3-options` 一次外部天气服务 504，重跑后全部通过）。
+- 线上：部署到 `lm12-20261205-2` 后，`TEST_BASE=https://simusites.com node tests/first-report-path.cjs` 通过：7 次操作、17 秒到 PDF。项 12 勾选。
+
+## 2026-12-05 · 项 14 · Blog：医院采光与视野案例、sDA/ASE 筛查表读法
+- 谁用、为什么：推广时给建筑师和学生看的第一批英文内容。案例说明 SimuSite 在一个真实示例上算出了什么、能得出什么结论、不能得出什么；读法指南解释报告里那张筛查表的每一行。
+- 数据来源（不编数字）：新脚本 `tools/case-hospital-daylight.cjs` 在无头浏览器里打开医院示例，在 Level 1 的 2D 平面跑采光和 Quality Views，加入导出清单并导出 ZIP；图、4 张 CSV、`report.json` 和 `provenance.json`（时间、commit 86aeb67、浏览器）存到 `mvp/research/cases/hospital-daylight-views/`，随文章公开下载。文章里的数字都来自这些文件：sDA 12%（有遮阳帘，下限）/ 22%（无遮阳帘，上限），ASE 7%，平均 DF 0.93%，300–3,000 lux 19%，视线 58%，质量视野 11%，22 个空间，644 m²。
+- 我自己算的部分已标明：去掉楼梯、机电和储藏间后按面积加权重算（不是重新模拟，按四舍五入后的表计算，误差约 1 个百分点）：sDA 约 19%，ASE 约 13%，超过 10%。用来说明“哪些空间算作经常使用”会改变结论；这个选择 SimuSite 不替用户做。
+- 改了什么：
+  - 两篇文章：`mvp/research/articles/case-hospital-daylight-views.md`（Case study）、`guide-reading-sda-ase-table.md`（Guide）。
+  - `tools/build-simulation-reports.py` 也读 `mvp/research/articles/`。之所以单独放一个目录：`reports/` 目录是每个研究一篇方法报告，有测试要求两者一一对应。文章的 Data availability 列出运行的数据文件链接。
+  - 文章写明是筛查，不是 LEED 提交，不评估分数、经常使用空间的选择、空间类型排除；测试检查文章里没有 “LEED compliant / 得分 / certified” 字样。
+- 测了什么：新测试 `tests/blog-case-articles.cjs`（加入回归列表）：两篇都在 Blog 列表里、能打开；文章表格和导出的 CSV 逐行一致；两张 SVG 图加载；数据文件都能下载；`report.json` 的关键数字和文中一致；指南链接到案例。`tests/workspace-help.test.mjs`、`tests/study-pages.test.mjs` 通过（方法报告的对应关系没变）。
+- 留给后续：
+  - `batch3-options` 在 PR 100 的 CI 上失败过一次，原因是外部天气下载返回 HTTP 504（`Weather download returned HTTP 504`），重跑后通过。这个测试依赖在线 EPW 服务，应改用仓库里的固定天气文件。
+  - 文章由 AI 辅助起草，页面上写明“human review pending”；建议你回来后读一遍再推广。
+- PR：https://github.com/plotcloudstudio/plotcloud/pull/101，CI 全部通过，合并为 f4e9232。
 
 ## 2026-12-05 · 项 14b · 不另写，现有文章已覆盖
 - 判断：Blog 上已有用真实运行写成的 Fallingwater 模型文章（第 5 节逐个研究，Fig. 2 日照、Fig. 6 风），以及疏散的准确度研究文章和两篇方法报告（Fire Evacuation、Everyday circulation），内容已覆盖“Fallingwater 风与日照”和“疏散方法与局限”。再写一遍只会重复，不增加可信度（AGENTS.md：内容数量不算进展）。勾选并跳过；推广时直接引用这些文章。
