@@ -3,7 +3,7 @@
 // mature the method is), the legend with its ticks and labels, a north arrow where the picture has none (3D), and a footer
 // with the grid, the weather and the period, the date it was computed and the SimuSite build.
 // src: the picture (canvas); o: { title, sub, legend (see legend-model.js), footer: [text…], north: { dx, dy } | null }
-import { drawLegendBar } from './legend-model.js?v=fig-20261203-1';
+import { drawLegendBar } from './legend-model.js?v=fig2-20261205-1';
 
 const INK = '#111827', SUB = '#4b5563', LINE = '#d1d5db', FONT = 'Inter, "DejaVu Sans", system-ui, Arial, sans-serif';
 function fit(g, text, max) { let t = String(text || ''); if (g.measureText(t).width <= max) return t; while (t.length > 3 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; }

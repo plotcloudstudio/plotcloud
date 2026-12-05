@@ -35,11 +35,11 @@ import * as WK from './wayfinding-walk.js?v=acc-20261130-2';
 import * as SA from './site-access-ui.js?v=whole-20261202-1';
 import * as SSX from './interior/spacesyntax.js?v=acc-20261130-2';
 import * as ISO from './interior/isovist.js?v=acc-20261130-2';
-import * as VWS from './interior/views.js?v=acc-20261130-2';
+import * as VWS from './interior/views.js?v=fig2-20261205-1';
 import * as CAMS from './interior/cameras.js?v=acc-20261130-2';
-import { VIRIDIS } from './legend-model.js?v=fig-20261203-1';
-import * as DAY from './interior/daylight.js?v=fig-20261203-1';
-import { daylightInputs, daylightRecord } from './daylight-run.js?v=fig-20261203-1';
+import { VIRIDIS } from './legend-model.js?v=fig2-20261205-1';
+import * as DAY from './interior/daylight.js?v=fig2-20261205-1';
+import { daylightInputs, daylightRecord } from './daylight-run.js?v=fig2-20261205-1';
 import * as EGX from './interior/egress.js?v=acc-20261130-2';
 import * as ECODE from './interior/egresscode.js?v=acc-20261130-2';
 import { maturityOf } from './capabilities.js';
@@ -387,7 +387,7 @@ export function mountChrome(app, api) {
       return; }
     runEl.hidden = true; if (RUN.title != null) { document.title = RUN.title; RUN.title = null; } }
   // ---- the export list (2026-11-09): views, series and sections kept for the report, under Add simulation; see export-list.js
-  let XLM = null; const xlMod = () => (XLM ||= import('./export-list.js?v=fig-20261203-1'));
+  let XLM = null; const xlMod = () => (XLM ||= import('./export-list.js?v=fig2-20261205-1'));
   const XL = { list: { title: '', items: [] }, busy: '' };
   xlMod().then((m) => m.loadList(p.id)).then((l) => { XL.list = l; xlBadge(); }).catch(() => { });
   function xlBadge() { const b = app.querySelector('.sp-xlb .sp-badge'), n = XL.list.items.length; if (!b) return; b.hidden = !n; b.textContent = String(n); }
@@ -532,7 +532,7 @@ export function mountChrome(app, api) {
       return true; } finally { if (!was) await sectionView(false); } }
   // (2026-12-05) the rooms of a daylight or quality-views run, named from the plan's room names (the wayfinding scene of the level
   // carries them, in the same coordinates as the study's), as a space-by-space table; null when the study found no rooms
-  async function spacesOf(kind, sm, roomOf) { try { if (!sm || !sm.rooms || !sm.rooms.length || typeof roomOf !== 'function') return null; const T = await import('./space-table.js?v=fig-20261203-1');
+  async function spacesOf(kind, sm, roomOf) { try { if (!sm || !sm.rooms || !sm.rooms.length || typeof roomOf !== 'function') return null; const T = await import('./space-table.js?v=fig2-20261205-1');
       let names = []; try { names = INST.persp.ws.planScene?.('wayfinding')?.names || []; } catch { } return kind === 'views' ? T.viewSpaces(sm, names, roomOf) : T.daylightSpaces(sm, names, roomOf); } catch (e) { console.warn('spaces', e); return null; } }
   const spacesLine = (S) => { const c = S.spaces.filter((x) => x.counted).length, n = S.spaces.length, named = S.spaces.filter((x) => !/^Unnamed space/.test(x.name)).length; return `${c} of ${n} counted${n > c ? ` (${n - c} left out)` : ''} · ${named} named from the plan · the table goes into the export list`; };
   // a 2D grid result as a vector drawing (2026-12-05): the cells, the level's walls and windows (in the plan's metres), the legend
@@ -554,7 +554,7 @@ export function mountChrome(app, api) {
     const m = await xlMod(), V = (r.views && r.views[r.view]) || r; let FIGTXT = null;
     // (2026-12-03) a report figure that reads on its own: title and unit, where and from what, the legend, north, and the grid,
     // weather, date and build under it
-    try { const F = await import('./figure-frame.js?v=fig-20261203-1'), ctx0 = xlCtx(), lvN = PER_LEVEL.has(id) ? (() => { try { const L = INST.persp.ws.levels?.(); return (L?.list || []).find((l) => l.id === curLv())?.name || ''; } catch { return ''; } })() : '';
+    try { const F = await import('./figure-frame.js?v=fig2-20261205-1'), ctx0 = xlCtx(), lvN = PER_LEVEL.has(id) ? (() => { try { const L = INST.persp.ws.levels?.(); return (L?.list || []).find((l) => l.id === curLv())?.name || ''; } catch { return ''; } })() : '';
       let north = null; if (!plan2d) { try { const w = INST.persp.ws, nb = (JSON.parse(INST.plan.ws.model()).north || 0) * Math.PI / 180, a0 = w.toScreen([0, 0]), a1 = w.toScreen([-Math.sin(nb) * 10, Math.cos(nb) * 10]); north = { dx: a1[0] - a0[0], dy: a1[1] - a0[1] }; } catch { } }
       const ins = Object.fromEntries(inputsFor(id, r));
       FIGTXT = { title: m.plain(V.title || r.title || simName(id)) + (at ? ' · ' + at : ''), sub: [ctx0.project, lvN, `model ${ctx0.version}`, maturityOf(id, r && !r.onSection ? r.view : null).label].filter(Boolean).join(' · '), footer: [ins['Analysis grid'] ? `Grid ${ins['Analysis grid']}` : '', ins['Analysis settings'] || '', ins['Climate data'] ? `Weather: ${ins['Climate data']}` : '', ctx0.coords || '', `Computed ${new Date().toISOString().slice(0, 10)}`, `SimuSite ${BUILD}`, 'Design-stage analysis, not a compliance result'] };
@@ -961,7 +961,7 @@ export function mountChrome(app, api) {
     closeHost(); closeStudy(); openCard(false); closePops(); palOpen(false); openSheet(false);
     const token = ++HOST.token, el = el2('section', 'sp-host'); el.setAttribute('aria-label', simName(id)); HOST.el = el; HOST.id = id; root.append(el); root.classList.add('sp-hosting');
     el.addEventListener('click', (e) => { const a = e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href') || ''; if (/^#\/workspace(\/|$)/.test(h) || (a.closest('.shbar') && /Back/.test(a.textContent))) { e.preventDefault(); closeHost(); } }, true);
-    try { const mod = await import('./pages/simulations.js?v=fig-20261203-1'); const r = await mod.render(el, [id], new URLSearchParams('autorun=workspace'), { isCurrent: () => HOST.token === token && !!HOST.el }); if (HOST.token === token) HOST.cleanup = typeof r === 'function' ? r : null; else if (typeof r === 'function') r(); }
+    try { const mod = await import('./pages/simulations.js?v=fig2-20261205-1'); const r = await mod.render(el, [id], new URLSearchParams('autorun=workspace'), { isCurrent: () => HOST.token === token && !!HOST.el }); if (HOST.token === token) HOST.cleanup = typeof r === 'function' ? r : null; else if (typeof r === 'function') r(); }
     catch (e) { el.innerHTML = `<div class="sp-hosterr"><p>${esc(simName(id))} could not open here: ${esc(e.message || e)}.</p><a class="btn sm" href="#/simulations/${esc(id)}">Open it on its own page</a></div>`; }
   }
   function closeHost() { if (!HOST.el) return; try { HOST.cleanup?.(); } catch { } HOST.cleanup = null; HOST.el.remove(); HOST.el = null; HOST.id = null; HOST.token++; root.classList.remove('sp-hosting'); }
@@ -1977,7 +1977,7 @@ export function mountChrome(app, api) {
       method: (r) => `The hourly direct sun and diffuse sky of the project weather over each period, with the same shading; each ${fmt(r.cell, 1)} m ground cell sums the sunlight that reaches it in kWh/m² (direct sun by its height, sky by the share each cell sees; no light reflected from the ground).`,
       months: MONTHN.map((n, i) => ({ v: `m${i + 1}`, label: n })), seasons: [['q-mam', 'March–May'], ['q-jja', 'June–August'], ['q-son', 'September–November'], ['q-djf', 'December–February']].map(([v, label]) => ({ v, label })),
       monthsNote: 'Each month', seasonsNote: 'Three-month seasons' } };
-  let SERMOD = null; const seriesUI = () => (SERMOD ||= import('./series-export.js?v=fig-20261203-1'));
+  let SERMOD = null; const seriesUI = () => (SERMOD ||= import('./series-export.js?v=fig2-20261205-1'));
   async function runSeries(kind, opts = {}) {
     const id = ST.id, def = SERIES[id]; if (!def || ST.busy) return; if (!canUse(id, p)) { ST.err = paidNote(simName(id)); drawStudy(); return; }
     if (UI.view !== 'persp') { await goView('persp'); for (let i = 0; i < 60 && !INST.persp.ready; i++) await new Promise((r) => setTimeout(r, 100)); }

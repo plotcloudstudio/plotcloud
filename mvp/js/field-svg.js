@@ -3,7 +3,7 @@
 // when enlarged and can be placed in CAD or layout software. The same drawing goes into the PDF with jsPDF (fieldOnPdf).
 // F: { X0, Y0, cell, nx, ny, vals (row j·nx+i; NaN where nothing was computed), lo, hi, ramp ([[t, '#hex'], …] or ['#hex', …],
 //      low → high), legend (see legend-model.js), edges ([{ a: [x, y], b: [x, y], glass? }] in the plan's metres, +Y up), north (°) }
-import { legendModel } from './legend-model.js?v=fig-20261203-1';
+import { legendModel } from './legend-model.js?v=fig2-20261205-1';
 
 const hex = (c) => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(String(c)); return m ? m.slice(1).map((v) => parseInt(v, 16)) : (/rgb\((\d+),\s*(\d+),\s*(\d+)/.exec(String(c)) || [0, 128, 128, 128]).slice(1).map(Number); };
 const toHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');

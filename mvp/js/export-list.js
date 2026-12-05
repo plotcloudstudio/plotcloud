@@ -8,8 +8,8 @@
 //           tables?: [{ title, head, rows, widths?, note? }] (printed on the page after the item's own) }
 import { zip } from './zip-store.js';
 import { buildPptx } from './pptx.js';
-import { legendModel, rgbAt, drawLegendBar } from './legend-model.js?v=fig-20261203-1';
-import { fieldSVG, fieldOnPdf } from './field-svg.js?v=fig-20261203-1';
+import { legendModel, rgbAt, drawLegendBar } from './legend-model.js?v=fig2-20261205-1';
+import { fieldSVG, fieldOnPdf } from './field-svg.js?v=fig2-20261205-1';
 const csvOf = (T) => [T.head, ...T.rows].map((r) => r.map((c) => { const v = plain(String(c ?? '')); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
 
 const DB = 'plotcloud-export-list', STORE = 'lists';
