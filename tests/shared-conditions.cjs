@@ -41,7 +41,8 @@ try{
  }
  state.model=await p.evaluate(async pid=>JSON.stringify((await import('./js/store.js')).project(pid).versions.at(-1).model),state.id);   // the version the Workspace result was saved with
  const history=await p.evaluate(async pid=>{const S=await import('./js/store.js'),pr=S.project(pid);return JSON.stringify(pr.runs);},state.id);
- await p.goto(base+'/mvp/#/project-settings/'+state.id);await p.locator('#sharedNorth').fill('25');await p.getByRole('button',{name:'Save shared conditions',exact:true}).click();assert.match(await p.locator('#sharedNotice').innerText(),/1 saved result/);
+ // leaving the Workspace after the runs frees its WebGL contexts, which waits on queued GPU work (18-48 s on CI's software renderer; see handoff-ui.cjs)
+ await p.goto(base+'/mvp/#/project-settings/'+state.id);await p.locator('#sharedNorth').waitFor({timeout:90000});await p.locator('#sharedNorth').fill('25');await p.getByRole('button',{name:'Save shared conditions',exact:true}).click();assert.match(await p.locator('#sharedNotice').innerText(),/1 saved result/);
  assert.equal(await p.evaluate(async pid=>{const S=await import('./js/store.js'),pr=S.project(pid);return JSON.stringify(pr.runs);},state.id),history,'Changing shared conditions must not rewrite historical results');
  await p.goto(base+'/mvp/#/results/'+state.id);await p.locator('[data-conditions-stale]').first().waitFor();assert.equal(await p.locator('[data-conditions-stale]').count(),1);
  const final=await p.evaluate(async pid=>{const S=await import('./js/store.js'),E=await import('./js/pages/sim-engine.js'),pr=S.project(pid);return{model:JSON.stringify(pr.versions.at(-1).model),plane:E.batchInfo('daylight',pr,pr.versions.at(-1)).fields.find(x=>x.id==='wp').value};},state.id);

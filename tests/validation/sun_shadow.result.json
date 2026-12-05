@@ -1,8 +1,8 @@
 {
  "03-20": {
   "date": "2026-03-20",
-  "samples": 17568,
-  "grid_m": 0.63,
+  "samples": 104800,
+  "grid_m": 0.25,
   "step_min": 10,
   "suns": 71,
   "mean_abs_h": 0.0,
@@ -11,22 +11,26 @@
   "passed": true,
   "north_of_wall": {
    "1": {
-    "engine": 0.0,
-    "reference": 0.0
+    "engine": 0.09,
+    "reference": 0.09
    },
    "3": {
-    "engine": 0.14,
-    "reference": 0.14
+    "engine": 0.62,
+    "reference": 0.62
    },
    "5": {
-    "engine": 0.35,
-    "reference": 0.35
+    "engine": 1.12,
+    "reference": 1.12
    },
    "10": {
-    "engine": 0.84,
-    "reference": 0.84
+    "engine": 2.33,
+    "reference": 2.33
    },
    "15": {
+    "engine": 11.83,
+    "reference": 11.83
+   },
+   "20": {
     "engine": 11.83,
     "reference": 11.83
    }
@@ -34,8 +38,8 @@
  },
  "12-21": {
   "date": "2026-12-21",
-  "samples": 27118,
-  "grid_m": 0.51,
+  "samples": 104800,
+  "grid_m": 0.25,
   "step_min": 10,
   "suns": 47,
   "mean_abs_h": 0.0,
@@ -60,6 +64,10 @@
     "reference": 0.0
    },
    "15": {
+    "engine": 0.0,
+    "reference": 0.0
+   },
+   "20": {
     "engine": 0.0,
     "reference": 0.0
    }

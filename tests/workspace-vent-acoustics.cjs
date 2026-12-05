@@ -70,7 +70,8 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     for (const v of ['rt', 'sti']) { await p.click(`.sp-studycard [data-st-view=${v}]`); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => window.__wsStudy.state().res.view), v); }
     console.log('PASS acoustics:', r.rows.slice(0, 4).map((x) => x.join(' ')).join(' · '), '· Sabine', sab);
     // the old pages open the Workspace; the detailed ventilation page stays
-    await p.goto(base + '/mvp/#/simulations/acoustics'); await p.waitForFunction(() => location.hash.startsWith('#/workspace'), null, { timeout: 30000 });
+    // leaving the Workspace after these runs frees its WebGL contexts, which waits on the queued GPU work (18-48 s on CI's software renderer; see handoff-ui.cjs)
+    await p.goto(base + '/mvp/#/simulations/acoustics'); await p.waitForFunction(() => location.hash.startsWith('#/workspace'), null, { timeout: 90000 });
     await p.goto(base + '/mvp/#/simulations/vent'); await p.waitForFunction(() => location.hash.startsWith('#/workspace'), null, { timeout: 30000 });
     await p.goto(base + '/mvp/#/simulations/vent?detail=1'); await p.waitForTimeout(4000); assert(!(await p.evaluate(() => location.hash)).startsWith('#/workspace'), 'the detailed page opens');
     console.log('PASS the old pages open the Workspace; the detailed ventilation page stays');

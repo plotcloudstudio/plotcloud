@@ -5,6 +5,8 @@
 //  3 a saved version shares the draft's mesh records (no second copy); pieces with the same mesh share one record; storage use is
 //    the text plus every distinct mesh once; no page errors.
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+// waitForFunction treats an async predicate's Promise as true at once, so poll the awaited result from Node instead
+const pollUntil=async(pg,fn,arg,ms)=>{const t0=Date.now();for(;;){if(await pg.evaluate(fn,arg))return;if(Date.now()-t0>ms)throw new Error('pollUntil timed out after '+ms+' ms');await new Promise(r=>setTimeout(r,250));}};
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
@@ -27,7 +29,7 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     // 1. the text holds references once the records are stored; a save's time
     const before = await p.evaluate(async () => { const S = await import('./js/store.js'), ms = []; for (let k = 0; k < 3; k++) { const t = performance.now(); JSON.stringify(S.load()); ms.push(performance.now() - t); }   /* what each save did before: the whole store as text, every mesh in it */
       const pr = S.project(location.hash.split('/').pop()); return { n: Object.keys(pr.draft.meshes).length, ms, text: JSON.stringify(S.load()).length }; });
-    await p.waitForFunction(async () => { const S = await import('./js/store.js'); const pr = S.project(location.hash.split('/').pop()); return Object.values(pr.draft.meshes).every((a) => S.meshStore.has(a)); }, null, { timeout: 120000, polling: 500 }); await p.waitForTimeout(500);
+    await pollUntil(p,async () => { const S = await import('./js/store.js'); const pr = S.project(location.hash.split('/').pop()); return Object.values(pr.draft.meshes).every((a) => S.meshStore.has(a)); }, null, 120000); await p.waitForTimeout(500);
     const after = await p.evaluate(async () => { const S = await import('./js/store.js'), ms = []; for (let k = 0; k < 5; k++) { const t = performance.now(); S.save(); ms.push(performance.now() - t); }
       const raw = localStorage.getItem('pc-mvp-v1') || ''; return { ms, raw: raw.length, refs: (raw.match(/"\$m":/g) || []).length, mode: localStorage.getItem('pc-mvp-store'), use: S.storageUse(), recs: S.meshStore.stored() }; });
     const med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];

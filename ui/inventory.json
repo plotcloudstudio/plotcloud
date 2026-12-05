@@ -47,11 +47,6 @@
       "url": "/emb/stairs3d.html"
     },
     {
-      "file": "emb/stormwater.html",
-      "surface": "tool",
-      "url": "/emb/stormwater.html"
-    },
-    {
       "file": "emb/structure.html",
       "surface": "tool",
       "url": "/emb/structure.html"
@@ -70,11 +65,6 @@
       "file": "emb/vent.html",
       "surface": "tool",
       "url": "/emb/vent.html"
-    },
-    {
-      "file": "emb/wind.html",
-      "surface": "tool",
-      "url": "/emb/wind.html"
     }
   ],
   "mvpRoutes": [

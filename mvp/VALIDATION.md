@@ -34,14 +34,14 @@ Tolerance 0.1°: **passed**. The engine's own time step (Sun hours: 5–15 minut
 
 ## 2. Sun hours shadows (`sun_shadow.py`)
 
-Test: a wall 200 m long (east–west), 1 m thick, 10 m high on open ground at Vancouver (49.28° N). The engine is run as a person runs it (file in, date, Calculate). For every ground sample it makes, the reference sums the time weights of the engine's own sun directions whose ray misses the wall.
+Test: a wall 80 m long (east–west), 1 m thick, 10 m high on open ground at Vancouver (49.28° N). The engine is run as a person runs it (file in, date, Custom settings: 0.25 m grid, +25 m margin, 10 min steps; Calculate, then *Run with these settings* on the size note). For every ground sample it makes, the reference sums the time weights of the engine's own sun directions whose ray misses the wall.
 
 | Date | Ground samples | Mean \|difference\| | Max \|difference\| |
 |---|---|---|---|
-| Mar 20 | 17,568 | 0.000 h | 0.000 h |
-| Dec 21 | 27,118 | 0.000 h | 0.000 h |
+| Mar 20 | 104,800 | 0.000 h | 0.000 h |
+| Dec 21 | 104,800 | 0.000 h | 0.000 h |
 
-**Passed.** Plausibility against hand calculation: at the equinox the noon sun is 40.7° up, so the 10 m wall casts an 11.6 m shadow; the engine gives 0.84 h 10 m north of the wall (only the early and late sun gets in) and 11.83 h at 15 m (outside the noon shadow). On Dec 21 the ground within 15 m north of the wall gets no sun.
+**Passed** (re-run 2026-12-05). Until 2026-11 the wall was 200 m long; the engine now requires a grid that resolves the 1 m thickness and refuses runs over 2.5 million points, which a 200 m wall at that grid exceeds, so the test wall was shortened. Plausibility against hand calculation: at the equinox the noon sun is 40.7° up, so the 10 m wall casts an 11.6 m shadow; the engine gives 2.33 h 10 m north of the wall (early and late sun gets in, round the ends of the 80 m wall as well) and 11.83 h at 15 m (outside the noon shadow), the reference the same. On Dec 21 the ground within 20 m north of the wall gets no sun.
 
 What this does not cover: the accuracy of the sun hours *distribution* depends on the time step and the grid spacing the person chooses; the geometry itself is exact.
 

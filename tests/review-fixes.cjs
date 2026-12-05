@@ -49,8 +49,9 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     const e1 = await run(); assert(e1.res && !e1.err, 'level 1 daylight runs ' + JSON.stringify(e1));
     await p.evaluate(() => document.querySelector('.sp-studyres [data-st=save]')?.click()); await p.waitForTimeout(600);
     if (await p.evaluate(() => /Save as version v\d+\?/.test(document.querySelector('.sp-studyres')?.innerText || ''))) await p.evaluate(() => document.querySelector('.sp-studyres [data-st=save]')?.click());
-    await p.waitForTimeout(2000);
-    const saved = await p.evaluate(async (id) => { const S = await import('./js/store.js'); const r = (S.project(id).runs || []).filter((x) => x.simId === 'daylight').at(-1); return r ? { thumb: (r.results.thumb || '').slice(0, 23), len: (r.results.thumb || '').length } : null; }, id);
+    // poll for the saved run: saving (with its picture) takes longer than 2 s on the CI runner (2026-12-05)
+    const savedRun = () => p.evaluate(async (id) => { const S = await import('./js/store.js'); const r = (S.project(id).runs || []).filter((x) => x.simId === 'daylight').at(-1); return r ? { thumb: (r.results.thumb || '').slice(0, 23), len: (r.results.thumb || '').length } : null; }, id);
+    let saved = null; for (const t0 = Date.now(); Date.now() - t0 < 30000; await p.waitForTimeout(500)) { saved = await savedRun(); if (saved && saved.len > 2000) break; }
     assert(saved && /^data:image\/(jpeg|png)/.test(saved.thumb) && saved.len > 2000, 'the saved daylight result has a picture ' + JSON.stringify(saved));
     console.log(`PASS the Daylight result saved from the 2D plan has a picture (${Math.round(saved.len / 1024)} KB)`);
     // 4 · Getting started does not cover the result panel

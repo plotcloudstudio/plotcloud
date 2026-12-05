@@ -1,12 +1,14 @@
 """Shadows of the Sun hours engine (emb/sunhours.html) against exact ray-box geometry.
-A wall 200 m long (east-west), 1 m thick, 10 m high stands on open ground at Vancouver (49.28 N). For every ground sample
+A wall 80 m long (east-west), 1 m thick, 10 m high stands on open ground at Vancouver (49.28 N). For every ground sample
 the engine makes, the reference sums the time weights of the engine's own sun directions whose ray from the sample misses
 the wall (slab test, exact). Sun positions are checked separately (sun_position.py), so this isolates the shadow geometry.
 Two dates: equinox (Mar 20) and winter solstice (Dec 21). Pass: mean |difference| under 0.05 h and 99 % of samples within
 one time step. Also reported: the hours against distance north of the wall, with the analytic profile-angle answer."""
 import json, subprocess, sys, pathlib, numpy as np
 HERE = pathlib.Path(__file__).parent
-X0, X1, Y0, Y1, H = -100.0, 100.0, -0.5, 0.5, 10.0
+# 80 m, not the 200 m used until 2026-11: the engine now asks for a grid that resolves the 1 m thickness (0.25 m) and refuses runs above
+# 2.5 million points, which a 200 m wall at that grid exceeds. The comparison is exact either way (same wall in engine and reference).
+X0, X1, Y0, Y1, H = -40.0, 40.0, -0.5, 0.5, 10.0
 scene = {'format': 'plotcloud-scene', 'v': 1, 'kind': 'masses', 'name': 'validation wall', 'loc': {'lat': 49.2827, 'lon': -123.1207, 'tz': -8, 'dst': 0},
          'north': 0, 'masses': [{'id': 'wall', 'role': 'proposed', 'base': 0, 'h': H, 'outer': [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]], 'holes': []}]}
 def blocked(o, d):
@@ -28,7 +30,7 @@ for day in ['03-20', '12-21']:
     for x, y, z, h in e['ground']:
         o = (x - dx, y - dy, z); ref = sum(wi for d, wi in zip(suns, w) if not blocked(o, d))
         diffs.append(h - ref)
-        if abs(o[0]) < 20 and o[1] > Y1: prof.setdefault(round(o[1] - Y1), []).append((h, ref))
+        if abs(o[0]) < 10 and o[1] > Y1: prof.setdefault(round(o[1] - Y1), []).append((h, ref))
     diffs = np.abs(np.array(diffs)); m, within = float(diffs.mean()), float((diffs <= step + 1e-6).mean())
     p = m < 0.05 and within >= 0.99; ok &= p
     out[day] = dict(date=e['date'], samples=len(diffs), grid_m=e['grid'], step_min=e['step'], suns=len(suns), mean_abs_h=round(m, 4), max_abs_h=round(float(diffs.max()), 3),
