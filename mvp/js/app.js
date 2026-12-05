@@ -61,6 +61,7 @@ function who() {
 document.addEventListener('click', (e) => { const m = $('#whoMenu'); if (m && !e.target.closest('.who-w')) { m.hidden = true; $('#whoBtn')?.setAttribute('aria-expanded', 'false'); } });
 
 const PAGES = {
+  'not-found':()=>import('./pages/not-found.js'),
   founder:()=>import('./pages/founder.js'),
   'local-compute':()=>import('./pages/local-compute.js?v=fig2-20261205-1'),
   'comparison-report':()=>import('./pages/comparison-report.js?v=muse3-20261124-2'),
@@ -71,7 +72,7 @@ const PAGES = {
   about: () => import('./pages/marketing-info.js').then(m=>({render:m.renderAbout})), blog: () => import('./pages/marketing-info.js').then(m=>({render:m.renderBlog})), results: () => import('./pages/results.js?v=fig2-20261205-1'), resources: () => import('./pages/resources.js'), pricing: () => import('./pages/pricing.js?v=round2-20261124-1'), 'project-settings':()=>import('./pages/project-settings.js'),
   login: () => import('./pages/login.js'), account: () => import('./pages/account.js'), home: () => import('./pages/projects-home.js?v=round2-20261124-1'), activity: () => import('./pages/dashboard.js'), 'new-project': () => import('./pages/project-map.js'), 'new-site': () => import('./pages/new-site.js'), 'batch-run': () => import('./pages/batch-run.js?v=fig2-20261205-1'),
 };
-const TITLES = { founder:'Founder workspace', 'comparison-report':'Simulation comparison report', about:'About', blog:'Blog', project:'Project', tables:'Tables', 'local-compute':'Local compute', admin:'Account access', '': 'Home', workspace: 'Workspace', simulations: 'Simulations', results: 'Results', resources: 'Resources', legal: 'Legal', pricing: 'Pricing', login: 'Log in', account: 'Account', home: 'Projects', activity: 'Activity', 'new-project': 'New project', 'new-site': 'New project from the map', 'batch-run': 'Batch run', 'project-settings':'Project shared conditions' };
+const TITLES = { 'not-found':'Page not found', founder:'Founder workspace', 'comparison-report':'Simulation comparison report', about:'About', blog:'Blog', project:'Project', tables:'Tables', 'local-compute':'Local compute', admin:'Account access', '': 'Home', workspace: 'Workspace', simulations: 'Simulations', results: 'Results', resources: 'Resources', legal: 'Legal', pricing: 'Pricing', login: 'Log in', account: 'Account', home: 'Projects', activity: 'Activity', 'new-project': 'New project', 'new-site': 'New project from the map', 'batch-run': 'Batch run', 'project-settings':'Project shared conditions' };
 let cleanup = null, prevHash = '', routeGeneration=0;
 // Render removed (2026-11-24): forget the OpenAI key and model the Render panel kept in this browser; its saved pictures (IndexedDB plotcloud-renders) are left as they are
 try{for(const k of ['pc-openai-key','pc-render-model']){localStorage.removeItem(k);sessionStorage.removeItem(k);}}catch(e){}
@@ -94,9 +95,9 @@ export async function route() {
   prevHash = location.hash || '#/';
   const [, page = '', ...rest] = location.hash.replace(/^#/, '').split('/');
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
-  const key = PAGES[page.split('?')[0]] ? page.split('?')[0] : '';
+  const asked = page.split('?')[0], key = PAGES[asked] && asked !== 'not-found' ? asked : (asked ? 'not-found' : '');   // an unknown address says so (2026-12-05); it used to show the home page
   document.body.classList.toggle('pc-project-entry', key === 'new-project'); document.body.dataset.page = key || 'home';   // the page's own styles key on it; the shared page language skips the Workspace (2026-11-16)
-  const publicRoute=['pricing','about','blog','login','resources','legal','founder','admin'].includes(key);
+  const publicRoute=['pricing','about','blog','login','resources','legal','founder','admin','not-found'].includes(key);
   // the Workspace, its simulations and a project's results are one place, reached from the Dashboard (2026-10-30)
   const navKey = ['workspace', 'simulations', 'results', 'project', 'activity'].includes(key) ? 'home' : key;
   $$('[data-nav]').forEach((a) => { if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
