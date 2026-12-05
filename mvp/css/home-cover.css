@@ -408,3 +408,13 @@ body.pc-project-entry > header.top { min-height: 64px; }
   body.pc-project-entry > header.top { padding-inline: 16px; }
   body.pc-project-entry > header.top .logo { width: 132px; }
 }
+
+/* results in motion (2026-12-05): three short loops from the examples, each labelled as an illustrative animation */
+.lp-motion { padding-bottom: 0; }
+.lp-motion-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.lp-motion-clip { margin: 0; background: white; border: 1px solid var(--brand-border); border-radius: 12px; overflow: hidden; }
+.lp-motion-clip video { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #e9eef2; }
+.lp-motion-clip figcaption { padding: 12px 14px 14px; font-size: 14px; line-height: 1.45; color: var(--pc-ui-secondary); }
+.lp-motion-clip figcaption b { display: block; color: var(--pc-ui-primary, #172739); margin-bottom: 4px; }
+.lp-motion-tag { display: inline-block; margin-right: 4px; padding: 1px 7px; border-radius: 99px; background: #fff4d6; color: #7a5300; font-size: 12px; font-weight: 600; }
+@media (max-width: 860px) { .lp-motion-grid { grid-template-columns: 1fr; } }
