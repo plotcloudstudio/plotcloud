@@ -9,6 +9,8 @@
 import { zip } from './zip-store.js';
 import { buildPptx } from './pptx.js';
 import { legendModel, rgbAt, drawLegendBar } from './legend-model.js?v=fig-20261203-1';
+import { fieldSVG, fieldOnPdf } from './field-svg.js?v=fig-20261203-1';
+const csvOf = (T) => [T.head, ...T.rows].map((r) => r.map((c) => { const v = plain(String(c ?? '')); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
 
 const DB = 'plotcloud-export-list', STORE = 'lists';
 const idb = () => new Promise((res, rej) => { const q = indexedDB.open(DB, 1); q.onupgradeneeded = () => q.result.createObjectStore(STORE); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
@@ -114,8 +116,13 @@ function legendCanvas(L, w = 900, h = 150) { const c = document.createElement('c
 
 export async function exportList(kind, list, ctx) {
   const items = list.items, title = list.title || 'Building Performance Simulation Report', base = `${slug(ctx.project)}-simulation-report-${day(Date.now())}`;
-  if (kind === 'zip') { const files = []; for (const [n, it] of items.entries()) for (const [k, p] of it.pictures.entries()) files.push({ name: `${String(n + 1).padStart(2, '0')}-${slug(headOf(it))}/figure-${n + 1}-${k + 1}-${slug(p.label || it.title)}.${isPng(p.blob) ? 'png' : 'jpg'}`, data: await bytes(p.blob) });
-    files.push({ name: 'report.json', data: JSON.stringify({ title, project: ctx.project, location: ctx.site, coordinates: ctx.coords, climateData: ctx.weather || null, generated: new Date().toISOString(), items: items.map((it, n) => ({ number: n + 1, analysis: headOf(it), kind: it.kind, study: it.study, figures: it.pictures.map((p, k) => `Figure ${n + 1}.${k + 1} ${p.label || ''}`.trim()), legend: it.legend && { from: it.legend.lo, to: it.legend.hi, unit: it.legend.unit }, results: it.rows, objective: it.objective || null, method: methodText(it.method), references: docOf(it).refs, inputs: inputsOf(it), limitations: [docOf(it).limit, ...(it.notes || []).map(usage)].filter(Boolean), computed: it.at })), disclaimer: LIMITS }, null, 2) });
+  if (kind === 'zip') { const files = []; for (const [n, it] of items.entries()) { const dir = `${String(n + 1).padStart(2, '0')}-${slug(headOf(it))}`;
+      for (const [k, p] of it.pictures.entries()) { const nm = `${dir}/figure-${n + 1}-${k + 1}-${slug(p.label || it.title)}`; files.push({ name: `${nm}.${isPng(p.blob) ? 'png' : 'jpg'}`, data: await bytes(p.blob) });
+        // (2026-12-05) a result on the plan also as a vector drawing (SVG): sharp at any size, for CAD and layout software
+        if (p.vec) try { files.push({ name: `${nm}.svg`, data: fieldSVG(p.vec, p.vec.text || { title: p.label || it.title }) }); } catch (e) { console.warn('svg', e); } }
+      // and its tables (the space-by-space results) as CSV
+      for (const [k, T] of (it.tables || []).entries()) files.push({ name: `${dir}/table-${n + 1}-${k + 1}-${slug(T.title || 'table')}.csv`, data: csvOf(T) }); }
+    files.push({ name: 'report.json', data: JSON.stringify({ title, project: ctx.project, location: ctx.site, coordinates: ctx.coords, climateData: ctx.weather || null, generated: new Date().toISOString(), items: items.map((it, n) => ({ number: n + 1, analysis: headOf(it), kind: it.kind, study: it.study, figures: it.pictures.map((p, k) => `Figure ${n + 1}.${k + 1} ${p.label || ''}`.trim()), legend: it.legend && { from: it.legend.lo, to: it.legend.hi, unit: it.legend.unit }, results: it.rows, objective: it.objective || null, method: methodText(it.method), references: docOf(it).refs, inputs: inputsOf(it), tables: (it.tables || []).map((T) => ({ title: T.title, head: T.head, rows: T.rows, note: T.note || null })), limitations: [docOf(it).limit, ...(it.notes || []).map(usage)].filter(Boolean), computed: it.at })), disclaimer: LIMITS }, null, 2) });
     return { name: base + '.zip', blob: new Blob([zip(files)], { type: 'application/zip' }) }; }
   if (kind === 'pptx') return { name: base + '.pptx', blob: new Blob([await pptx(items, title, ctx)], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }) };
   return { name: base + '.pdf', blob: await pdf(items, title, ctx) };
@@ -159,7 +166,9 @@ async function pdf(items, title, ctx) {
     const infoH = 122, gx = mg, gw = W - 2 * mg, gy = 31 + ty, gh = H - gy - 20 - infoH - 3, P = it.pictures, cols = it.cols || (P.length === 12 ? 4 : P.length === 4 ? 2 : Math.ceil(Math.sqrt(P.length))), rows = Math.ceil(P.length / cols);
     const im0 = await imgOf(P[0].blob), ar = im0.height / im0.width, gap = 3.5, cap = 4.6, fw = Math.min((gw - (cols - 1) * gap) / cols, ((gh - (rows - 1) * gap) / rows - cap) / ar), fh = fw * ar, x0 = gx + (gw - (cols * fw + (cols - 1) * gap)) / 2;
     for (const [k, pic] of P.entries()) { const x = x0 + (k % cols) * (fw + gap), yy = gy + Math.floor(k / cols) * (fh + cap + gap); d.setFontSize(8); d.setTextColor(...ink); d.text(`Figure ${n}.${k + 1}${pic.label ? '  ' + pic.label : ''}`, x, yy + 3.4);
-      d.addImage(await dataURL(pic.blob), isPng(pic.blob) ? 'PNG' : 'JPEG', x, yy + cap, fw, fh, undefined, 'FAST'); d.setDrawColor(229, 231, 235); d.rect(x, yy + cap, fw, fh); }
+      // (2026-12-05) a result on the plan is drawn as vectors (its cells, walls and windows); the picture otherwise
+      let vecDone = false; if (pic.vec) try { fieldOnPdf(d, x, yy + cap, fw, fh, pic.vec); vecDone = true; } catch (e) { console.warn('vector figure', e); }
+      if (!vecDone) { d.addImage(await dataURL(pic.blob), isPng(pic.blob) ? 'PNG' : 'JPEG', x, yy + cap, fw, fh, undefined, 'FAST'); d.setDrawColor(229, 231, 235); d.rect(x, yy + cap, fw, fh); } }
     const iy = H - 20 - infoH, colW = (W - 2 * mg - 10) / 2, c1 = mg, c2 = mg + colW + 10, c3 = c2; d.setDrawColor(...line); d.line(mg, iy - 3, W - mg, iy - 3);
     // column 1: objective, method
     let y1 = iy + 3; if (it.objective) { y1 = head('Objective', c1, y1); y1 = wrap(usage(plain(it.objective)), colW, 7.8, c1, y1, sub) + 3; }
