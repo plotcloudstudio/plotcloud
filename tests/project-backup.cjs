@@ -2,6 +2,8 @@
 // project backup made in one browser profile and restored through Account → Backup & data in a second, separate profile, where
 // the EPW still drives a real Daylight run (UTCI until 2026-12; Daylight is free on a project of one's own). Damaged files are rejected without changing anything; ID conflicts become copies.
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{chromium}=require('playwright');
+// waitForFunction treats an async predicate's Promise as true at once, so poll the awaited result from Node instead
+const pollUntil=async(pg,fn,arg,ms)=>{const t0=Date.now();for(;;){if(await pg.evaluate(fn,arg))return;if(Date.now()-t0>ms)throw new Error('pollUntil timed out after '+ms+' ms');await new Promise(r=>setTimeout(r,250));}};
 const base=process.env.TEST_BASE||'http://127.0.0.1:8765',out=process.env.EVIDENCE_DIR||path.join(os.tmpdir(),'plotcloud-project-backup');fs.mkdirSync(out,{recursive:true});
 // Synthetic test weather (not a real station): the same generator as tests/climate-studies.cjs, at the sample site.
 function epw(){const lat=49.28,lon=-123.12,tz=-8,lines=[`LOCATION,QA Climate,BC,CAN,TEST,000,${lat},${lon},${tz},12`,...Array(7).fill('TEST')],R=Math.PI/180;
@@ -20,7 +22,9 @@ async function runUtci(p,pid){
  const before=await p.evaluate(async pid=>{const S=await import('./js/store.js');return S.project(pid).runs.filter(r=>r.simId==='daylight').length;},pid);
  await p.click('.sp-studycard [data-st=run]');await p.waitForFunction(()=>{const s=window.__wsStudy.state();return !s.busy&&(s.res||s.err);},null,{timeout:300000});assert.equal(await p.evaluate(()=>window.__wsStudy.state().err||''),'');
  if(!(await p.evaluate(()=>window.__wsStudy.state().saved))){await p.click('[data-st=save]');await p.waitForTimeout(300);if(await p.evaluate(()=>/Save as version v\d+\?/.test(document.querySelector('.sp-studyres')?.innerText||'')))await p.click('[data-st=save]');}
- await p.waitForFunction(async([pid,n])=>{const S=await import('./js/store.js');return S.project(pid).runs.filter(r=>r.simId==='daylight').length>n;},[pid,before],{timeout:60000});
+ // the store module first, so the wait condition is synchronous (an async predicate returns a Promise, which counts as true at once)
+ await p.evaluate(async()=>{window.__bkS=await import('./js/store.js');});
+ await p.waitForFunction(([pid,n])=>window.__bkS.project(pid).runs.filter(r=>r.simId==='daylight').length>n,[pid,before],{timeout:60000});
  return p.evaluate(async pid=>{const S=await import('./js/store.js');return S.clone(S.project(pid).runs.filter(r=>r.simId==='daylight').at(-1));},pid);
 }
 const storeState=(p)=>p.evaluate(async()=>{const S=await import('./js/store.js');S.reload();return S.clone(S.projects().map(x=>({id:x.id,name:x.name,versions:x.versions.length,runs:x.runs.map(r=>r.id),revs:(x.planRevisions||[]).length,cond:x.sharedConditions})));});
@@ -34,7 +38,7 @@ try{
   const p=D.projects[0];p.runs.push({id:'rLegacy',versionId:p.versions[0].id,simId:'daylight',settings:{note:'legacy'},results:{kpis:[['Mean DF','2.1 %']]},created:'2026-10-01T00:00:00Z',source:'full-tool'});
   localStorage.setItem('pc-mvp-v1',JSON.stringify(D));return D;});
  for(let i=0;i<2;i++){await m.reload();await m.waitForFunction(()=>document.querySelector('#app h1'));}   // a real page load each time
- await m.waitForFunction(async()=>{const S=await import('./js/store.js');return !!(await S.preMigrationBackup());},null,{timeout:15000});   // the copy is written to IndexedDB asynchronously
+ await pollUntil(m,async()=>{const S=await import('./js/store.js');return !!(await S.preMigrationBackup());},null,15000);   // the copy is written to IndexedDB asynchronously
  const mig=await m.evaluate(async()=>{const S=await import('./js/store.js'),C=await import('./js/project-contract.js'),P=await import('./js/parameters.js');const p=S.projects()[0],pre=await S.preMigrationBackup();
   return {schema:p.contract.schema,from:p.contract.migratedFrom,revs:p.planRevisions.map(r=>r.id),run:p.runs.find(r=>r.id==='rLegacy'),lat:P.resolve(p,{path:'site.lat'}),problems:C.integrityProblems(p),mism:P.mirrorMismatches(p),pre:pre&&JSON.parse(pre)};});
  assert.equal(mig.schema,2);assert.equal(mig.from,1);assert.equal(mig.revs.length,legacy.projects[0].versions.length,'one legacy revision per version, not duplicated on reopen');

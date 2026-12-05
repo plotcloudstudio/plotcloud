@@ -22,6 +22,8 @@ CI now runs the maintained regression list (`tests/regression-list.txt`, the lis
 | `workflow.cjs` | Plan Studio to study handoff through the standalone page | Waits for `#eng[data-pc-settings-ready]` | `handoff-ui` and `workbench-editing` (handoff-review.yml), `first-study-report` |
 | `simulation-fit.cjs`, `short-simulation-window.cjs` (and their shared helper `simulation-panel-scroll.cjs`) | Scrolling of the old catalogue panel at short window heights | Wait for the old `#grid` | `laptop-layout` (five window sizes, no sideways scroll, study card inside the window) |
 
+`imported-model-all-studies.cjs` was in neither CI nor the regression list, and it also waits for the old `#grid`. Imported models running every study are covered by `workspace-mesh-store`, `workspace-import-levels` and `workspace-large-import`.
+
 Tests updated rather than retired on the same day:
 
 - `mvp-dashboard.cjs` now covers the account side as it is today. The old Dashboard and Activity pages were removed on 2026-11-16, and `#/activity` redirects to the project list. The test checks the project list signed out, Log in, the avatar menu, Account tabs, backup and restore, profile, notifications and log out.
