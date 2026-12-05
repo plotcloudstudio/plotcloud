@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* Workspace mode (2026-10-24): ?ws=plan|persp|props puts this Plan Studio in a pane of the SimuSite Workspace. It keeps no drafts,
    does not become "the last project" and shows no first-run guide in this browser; the Workspace keeps the model. */
-(function(){var r=new URLSearchParams(location.search).get('ws');if(!/^(plan|persp|props)$/.test(r||''))return;window.__WSROLE=r;document.documentElement.classList.add('ws','ws-'+r);
+(function(){var r=new URLSearchParams(location.search).get('ws')||new URLSearchParams(location.hash.slice(1)).get('ws');if(!/^(plan|persp|props)$/.test(r||''))return;window.__WSROLE=r;document.documentElement.classList.add('ws','ws-'+r);
 try{var g=Storage.prototype.getItem,st=Storage.prototype.setItem;Storage.prototype.getItem=function(k){if(this===localStorage){if(k==='pc-studio-last')return null;if(k==='pc-wb-tour')return '1';}return g.call(this,k);};
 Storage.prototype.setItem=function(k,v){if(this===localStorage&&(k==='pc-studio-last'||k==='pc-wb-tour'))return;return st.call(this,k,v);};}catch(e){}})();</script>
 <style>

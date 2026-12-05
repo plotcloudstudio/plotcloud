@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');
 const{cacheCDN}=require('./resource-access-fixture.cjs');
 const base=process.env.TEST_BASE||'http://127.0.0.1:8790',art=process.env.ARTIFACT_DIR||'/tmp/plotcloud-laptop';fs.mkdirSync(art,{recursive:true});
-const sizes=[{width:1536,height:864},{width:1366,height:768},{width:1280,height:720},{width:1093,height:614},{width:1024,height:640}];
+const sizes=[{width:1536,height:864},{width:1440,height:900},{width:1366,height:768},{width:1280,height:720},{width:1093,height:614},{width:1024,height:640}];
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
  const context=await browser.newContext({viewport:sizes[0]});await cacheCDN(context);const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
  async function inside(selector){const x=await p.locator(selector).evaluate(e=>{const r=e.getBoundingClientRect(),v=e.ownerDocument.defaultView;return{visible:!!r.width&&!!r.height,inside:r.left>=-1&&r.top>=-1&&r.right<=v.innerWidth+1&&r.bottom<=v.innerHeight+1,r:{x:r.x,y:r.y,width:r.width,height:r.height}};});assert(x.visible&&x.inside,selector+' is reachable in viewport '+JSON.stringify(x));}

@@ -7,5 +7,5 @@ export async function render(app, rest, params) {
   // batch engine): say so at once instead of letting the batch wait for an engine that never starts (2026-12-02)
   if (['wind', 'stormwater', 'snow'].includes(sim?.id)) { window.parent.postMessage({ pcBatch: params.get('batch'), ok: false, why: `${sim.name} runs in the Workspace: open the project and choose it from Add simulation › Exterior.` }, location.origin); return; }
   if (!sim) { try { window.parent.postMessage({ pcBatch: params.get('batch'), ok: false, why: 'Unknown simulation.' }, location.origin); } catch (e) { } return; }
-  return (await import('./sim-engine.js?v=lm15-20261205-3')).render(app, sim, params);
+  return (await import('./sim-engine.js?v=lm16-20261205-1')).render(app, sim, params);
 }

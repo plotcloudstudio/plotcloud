@@ -3,6 +3,7 @@ auth-forms
 batch3-options
 blog-events
 home-motion-clips
+public-laptop-layout
 card-checkout-ui
 charts-list
 colour-ramps
