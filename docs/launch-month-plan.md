@@ -71,7 +71,7 @@
 - [x] **6b. 研究落地页（第二批 4 个：utci、radiation、evac、acoustics）。**
 
 ## 第 2 周：执业建筑师的交付成果
-- [ ] **7. 研究卡片里的逐空间表。** 在采光和 Quality Views 卡片的 Spaces 行下加可折叠表，复用 `mvp/js/space-table.js` 的 `table`。
+- [x] **7. 研究卡片里的逐空间表。** 在采光和 Quality Views 卡片的 Spaces 行下加可折叠表，复用 `mvp/js/space-table.js` 的 `table`。
 - [ ] **8. LEED 筛查文档包（筛查名义）。**
   - 采光和 Quality Views 的报告章节包括：方法、输入、逐空间表、阈值来源、局限说明。
   - 分数档等 owner 提供 LEED 原文后再加，不在这一项里。
