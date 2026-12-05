@@ -4,7 +4,8 @@
 #   OUT_DIR defaults to /tmp/simusite-regression; results go to OUT_DIR/sum.txt ("<exit code> <test>"), logs to OUT_DIR/<test>.log.
 #   Tests already in sum.txt are skipped, so a run can be resumed; delete sum.txt to start again.
 #   With test names after OUT_DIR only those run. A browser test is tests/<name>.cjs, a unit test tests/<name>.test.mjs.
-# Env: PORT (8774), CHROMIUM_PATH (the pre-installed Chromium when present), TIMEOUT per test in seconds (1200).
+# Env: PORT (8774), CHROMIUM_PATH (the pre-installed Chromium when present), TIMEOUT per test in seconds (1200),
+#   SHARD=i/N runs only every N-th test of the list starting at i (0-based), as CI does in .github/workflows/regression.yml.
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd); cd "$ROOT"
 OUT=${1:-/tmp/simusite-regression}; shift || true; mkdir -p "$OUT"; F=$OUT/sum.txt
@@ -16,6 +17,7 @@ if ! curl -s -o /dev/null "http://127.0.0.1:$PORT/mvp/"; then
   for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/mvp/" && break; sleep 1; done
 fi
 TESTS=("$@"); [ ${#TESTS[@]} -eq 0 ] && mapfile -t TESTS < <(grep -v '^\s*$' tests/regression-list.txt)
+if [ -n "${SHARD:-}" ]; then i=${SHARD%/*}; n=${SHARD#*/}; SEL=(); for k in "${!TESTS[@]}"; do [ $((k % n)) -eq "$i" ] && SEL+=("${TESTS[$k]}"); done; TESTS=("${SEL[@]}"); fi
 for t in "${TESTS[@]}"; do
   grep -q " $t$" "$F" 2>/dev/null && continue
   f=tests/$t.cjs; [ -f "$f" ] || f=tests/$t.test.mjs

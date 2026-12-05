@@ -53,31 +53,31 @@
   - 看 `.github/workflows/` 里每个失败 workflow 的最近日志（`gh api repos/plotcloudstudio/plotcloud/actions/runs?branch=main`）。
   - 修过时的路径和测试，例如 `browser-smoke.yml` 引用了不存在的 `server/render-api.test.mjs`。
   - 目标：所有 workflow 在 main 上通过。不靠跳过测试来变绿。
-- [ ] **2. About 页诚实化。**
+- [x] **2. About 页诚实化。**
   - `mvp/js/site-content.js` 里的 Sample 人物、引言和 logo，在公开页面不显示，只在 Founder 编辑器（`#/founder`）里提示待填。
   - 公开页改放真实、可核对的内容：方法、来源、验证报告和 Blog 研究链接。
-- [ ] **3. 修正事实性文案。**
+- [x] **3. 修正事实性文案。**
   - `mvp/index.html` 的 meta 写的是 “22 simulations”，实际 `SIMS` 有 27 个；改为由代码计数，或写不含数字的描述。
   - 更新 `docs/beta-payments.md`，使它与 Pricing 和 `FREE_STUDIES`（`mvp/js/beta-access.js`）一致。
   - 全站搜索数量和宣称，逐一核对。
-- [ ] **4. 404 页。** 未知路由显示 “Page not found” 和导航（现在静默回到首页）；再加根目录 `404.html`。
-- [ ] **5. SEO 基础。**
+- [x] **4. 404 页。** 未知路由显示 “Page not found” 和导航（现在静默回到首页）；再加根目录 `404.html`。
+- [x] **5. SEO 基础。**
   - 加 `robots.txt`、`sitemap.xml`、canonical 和 og/Twitter 标签。
   - 分享图用示例项目的真实计算结果图，标明 “screening estimate”。
-- [ ] **6. 研究落地页（第一批 4 个：daylight、sunhours、views、wind）。**
+- [x] **6. 研究落地页（第一批 4 个：daylight、sunhours、views、wind）。**
   - 纯静态 HTML，放在 `/simulations/<id>/index.html`，可被收录，由 `tools/` 下的脚本从现有数据和示例结果生成。
   - 内容：用途、输入、方法和来源、真实结果图（医院或 Fallingwater 示例，注明运行设置和版本）、局限、进入工作区的按钮。
   - 加入 sitemap。
-- [ ] **6b. 研究落地页（第二批 4 个：utci、radiation、evac、acoustics）。**
+- [x] **6b. 研究落地页（第二批 4 个：utci、radiation、evac、acoustics）。**
 
 ## 第 2 周：执业建筑师的交付成果
 - [ ] **7. 研究卡片里的逐空间表。** 在采光和 Quality Views 卡片的 Spaces 行下加可折叠表，复用 `mvp/js/space-table.js` 的 `table`。
 - [ ] **8. LEED 筛查文档包（筛查名义）。**
   - 采光和 Quality Views 的报告章节包括：方法、输入、逐空间表、阈值来源、局限说明。
   - 分数档等 owner 提供 LEED 原文后再加，不在这一项里。
-- [ ] **9. 统一两种报告的版式。** export-list 报告（`mvp/js/export-list.js`）和对比报告（`mvp/js/comparison-report.js`）使用相同的纸张（Letter）、字体、图表编号、目录和页脚版本信息。
-- [ ] **10. 方案比较图。** 两个方案共用色标，并加差值图；标明两者的基准条件（气候、网格、设置）是否一致。
-- [ ] **11. 核对导入链路。**
+- [x] **9. 统一两种报告的版式。** export-list 报告（`mvp/js/export-list.js`）和对比报告（`mvp/js/comparison-report.js`）使用相同的纸张（Letter）、字体、图表编号、目录和页脚版本信息。
+- [x] **10. 方案比较图。** 两个方案共用色标，并加差值图；标明两者的基准条件（气候、网格、设置）是否一致。
+- [x] **11. 核对导入链路。**
   - 用样例回归 DXF、OBJ 和 STL：多楼层、单位识别、大文件。
   - 写一页 “Bring your model from CAD / Rhino / Revit” 指南，只写已支持的路径。
 - [ ] **12. 新用户首次上手。**
@@ -85,7 +85,7 @@
   - 用测试测量点击数，减少不必要的步骤。
 
 ## 第 3 周：学生和英文内容
-- [ ] **13. 学生快速上手。**
+- [x] **13. 学生快速上手。**
   - 示例项目画廊；
   - 作品集友好的导出：高分辨率 PNG 和 SVG、干净图框；
   - “Getting started for students” 页面。
@@ -97,16 +97,16 @@
   - 覆盖笔记本宽度 1366 和 1440 的布局回归。
 
 ## 第 4 周：付款与上线准备（不开启）
-- [ ] **17. 付款流程准备。**
+- [x] **17. 付款流程准备。**
   - Pricing 和 Account 的订阅按钮与“管理订阅”入口做完，但放在 `CARD_CHECKOUT` 开关之后；
   - 用 `tests/stripe-billing.cjs` 和假 Supabase 走通；
   - e-transfer 说明更清楚。
-- [ ] **18. 法律文本草稿（不发布）。** Terms 和 Privacy 补上 Stripe、浏览器本地存储、邮件服务、适用法律和退款，写在 `docs/legal-drafts-2027-01.md`。
-- [ ] **19. 托管迁移准备。**
+- [x] **18. 法律文本草稿（不发布）。** Terms 和 Privacy 补上 Stripe、浏览器本地存储、邮件服务、适用法律和退款，写在 `docs/legal-drafts-2027-01.md`。
+- [x] **19. 托管迁移准备。**
   - Cloudflare Pages 所需的 `_headers`、`_redirects` 和构建说明（放 `docs/`，不影响 GitHub Pages）；
   - 中文的切换和回退步骤；
   - 不切换。
-- [ ] **20. 统计准备。** 选一个隐私友好的方案（例如 Cloudflare Web Analytics），代码里预留关闭状态的开关；Privacy 草稿里写明。
+- [x] **20. 统计准备。** 选一个隐私友好的方案（例如 Cloudflare Web Analytics），代码里预留关闭状态的开关；Privacy 草稿里写明。
 - [ ] **21. 上线前全面走查。** 6 个真实任务在桌面端端到端走一遍：入口可发现、输入可用、处理可完成、结果可理解、成果可导出。修 P0 和 P1。
 - [ ] **22. 总报告（中文）。** 写在 `docs/launch-month-report.md`，包括：
   - 已实现、已测试、已合并、已上线各是什么；

@@ -7,7 +7,8 @@ try{
  await page.goto(base+'/mvp/#/simulations');await page.locator('a[href="#/simulations/acoustics"]').first().waitFor();
  // since 2026-10-25 the acoustics route opens the level-wide engine (emb/roomacoustics.html, tests/mvp-room-acoustics.cjs); this
  // single-room ray study is kept as a page of its own and checked here directly
- await page.goto(base+'/index.html#/tool/acoustics');await page.waitForFunction(()=>/emb\/roomacoustics\.html/.test(document.querySelector('#eng')?.src||''),null,{timeout:30000});
+ // since 2026-11 the old #/tool/acoustics address lands in the Workspace with the acoustics study selected (no #eng page any more)
+ await page.goto(base+'/index.html#/tool/acoustics');await page.waitForFunction(()=>/\/mvp\/#\/workspace/.test(location.href)&&window.__wsStudy?.state?.()?.id==='acoustics',null,{timeout:30000});
  await page.goto(base+'/emb/acoustics.html?layout=unified');const work=page.mainFrame();
  await work.waitForFunction(()=>!!window.AcousticStudy?.stats);
  let report=await work.evaluate(()=>AcousticStudy.report());
