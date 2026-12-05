@@ -478,6 +478,8 @@ function summary() {
   const f = (v) => (t.n ? v / t.n : 0), sda = f(t.sda), ase = f(t.ase), o2 = f(t.o2);
   return { rooms: rooms.filter((r) => r.n), sda, sdaOpen: f(t.sdaOpen), blinds: RES.blinds || null, ase, o2, df: f(t.df), area: t.n * RES.spacing * RES.spacing };
 }
+// the room (index into summary().rooms' k) a point of the study's plan falls in, -1 outside every room (2026-12-05: the space-by-space table)
+export function roomOf(p) { try { return GC && GC.R && GC.G ? roomAt(p) : -1; } catch { return -1; } }
 function roomAt(p) { const G = GC.G, cx = Math.floor(p[0] / G.c), cy = Math.floor(p[1] / G.c); if (cx < 0 || cy < 0 || cx >= G.W || cy >= G.H) return -1; return GC.R.room[cy * G.W + cx]; }
 function luxAt(e, i) { if (!YEAR) buildYear(); if (YEAR.alt[i] <= 0.5) return 0; const L = Lof(i); return hourLux(e.sk, e.ir, L, i, e.rr)[0]; }
 // the illuminance at one hour of the project weather on every spot of the last run (2026-11-14), from the coefficients it kept: a frame

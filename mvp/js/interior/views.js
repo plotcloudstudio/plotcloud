@@ -166,6 +166,8 @@ function summary() {
   const f = (v) => (tot.n ? v / tot.n : 0), los = f(tot.los), q = f(tot.q);
   return { rooms: rooms.filter((r) => r.n), tot, los, q, crit: tot.c.map(f), area: tot.n * RES.spacing * RES.spacing, met: los >= 0.75 && q >= 0.75, exemplary: los >= 0.9 && q >= 0.9 };
 }
+// the room (index into summary().rooms' k) a point of the study's plan falls in, -1 outside every room (2026-12-05: the space-by-space table)
+export function roomOf(p) { try { return GC && GC.R && GC.G ? roomAt(p) : -1; } catch { return -1; } }
 function roomAt(p) { const G = GC.G, cx = Math.floor(p[0] / G.c), cy = Math.floor(p[1] / G.c); if (cx < 0 || cy < 0 || cx >= G.W || cy >= G.H) return -1; return GC.R.room[cy * G.W + cx]; }
 export const LEVELS = {
   draft: { name: 'Draft', T: 15, cand: [[0.5, 360], [0.75, 240], [1, 180]] },
