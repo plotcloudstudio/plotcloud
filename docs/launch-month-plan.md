@@ -49,7 +49,7 @@
 - **主工作流和电脑端优先：** 主工作流是 Site analysis → Plan Studio → Simulation → Reports；不新增渲染或排版板功能。
 
 ## 第 1 周：修基础、清除不可信内容
-- [ ] **1. 修 `main` 的 CI。**
+- [x] **1. 修 `main` 的 CI。**
   - 看 `.github/workflows/` 里每个失败 workflow 的最近日志（`gh api repos/plotcloudstudio/plotcloud/actions/runs?branch=main`）。
   - 修过时的路径和测试，例如 `browser-smoke.yml` 引用了不存在的 `server/render-api.test.mjs`。
   - 目标：所有 workflow 在 main 上通过。不靠跳过测试来变绿。
