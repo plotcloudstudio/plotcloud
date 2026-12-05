@@ -18,6 +18,7 @@ export const upcoming=(p)=>isEventPost(p)&&/^\d{4}-\d{2}-\d{2}$/.test(p.content.
 // The About page's founders, testimonials and client logos (2026-11-17) start as labelled samples: every sample item carries
 // sample:true and is shown with a "Sample" tag until the founder replaces it in the Founder workspace (#/founder › About & team).
 // The first card is the founder's own, to be completed with their name, role and LinkedIn there. Nothing here is a real claim.
+// Since 2026-12-05 the samples appear only in the Founder workspace's preview, never on the public About page (publicAbout).
 export const aboutDefault={headline:'Understand the building.\nImprove the next decision.',intro:'SimuSite is a browser workspace for architects and architecture students exploring building performance in early design.',storyTitle:'Keep your existing workflow',story:'Use supported imports and exports alongside your CAD and modelling tools. SimuSite supports design exploration; study methods and limitations remain part of the result.',teamIntro:'',
  team:[{name:'Founder · name to be added',role:'Founder',bio:'This card is for the founder: name, role, a short biography and a LinkedIn link are entered in the Founder workspace.',photo:'',linkedin:'',sample:true},{name:'Sample co-founder',role:'Sample role · e.g. Simulation lead',bio:'Sample text. A short biography of two or three sentences goes here.',photo:'',linkedin:'',sample:true},{name:'Sample co-founder',role:'Sample role · e.g. Product and design',bio:'Sample text. Replace with the real person, or remove the card.',photo:'',linkedin:'',sample:true}],
  testimonials:[{quote:'Sample quote. What a client or a studio said about working with SimuSite goes here.',name:'Sample name',role:'Sample role',org:'Sample studio',sample:true},{quote:'Sample quote. Keep each one to two or three sentences, with the person\'s permission.',name:'Sample name',role:'Sample role',org:'Sample university',sample:true},{quote:'Sample quote. A third voice, or remove this card.',name:'Sample name',role:'Sample role',org:'Sample practice',sample:true}],
@@ -64,7 +65,7 @@ export function postHTML(post,{detail=false}={}){
   return `<article class="card public-article${detail?' cms-post-detail':''}${image?'':' cms-post-no-image'}" id="${escapeText(post.id)}">${image?`<img src="${escapeText(image)}" alt="${escapeText(c.imageAlt||c.title)}" loading="lazy">`:''}<div><span class="eyebrow">${meta.map(escapeText).join(' · ')}</span><h2>${escapeText(c.title)}</h2>${post.publishedAt?`<p class="note">Published ${escapeText(new Date(post.publishedAt).toLocaleDateString('en-CA',{dateStyle:'medium'}))}</p>`:''}${detail?bodyHTML(c.body):`<p>${escapeText(c.summary||String(c.body||'').slice(0,220))}</p><a href="#/blog/${encodeURIComponent(post.id)}">Read story →</a>`}</div></article>`;
 }
 const sampleTag=(o)=>o&&o.sample?'<span class="sample-tag" title="Sample content, not a real person, quote or client">Sample</span>':'';
-const sampleNote=(list,what)=>list.some(o=>o&&o.sample)?`<p class="note sample-note">Sample content until real ${what} are entered; nothing here is a claim.</p>`:'';
+const sampleNote=(list,what)=>list.some(o=>o&&o.sample)?`<p class="note sample-note">Sample placeholders, shown only in this editor: visitors see this section once real ${what} are entered.</p>`:'';
 const httpsOnly=(u)=>{try{const x=new URL(String(u||''));return x.protocol==='https:'?x.href:'';}catch{return '';}};
 const initials=(name)=>String(name||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'·';
 export function teamHTML(about){
@@ -81,6 +82,9 @@ export function clientsHTML(about){
   return `<section class="about-clients"><div class="about-sechead"><span class="eyebrow">Working with</span><h2>Studios, schools and partners.</h2></div>${sampleNote(list,'names and logos')}<ul class="about-logos">${list.map(box).join('')}</ul></section>`;
 }
 export const aboutExtrasHTML=(about)=>teamHTML(about)+testimonialsHTML(about)+clientsHTML(about);
+// What visitors see (2026-12-05, before promotion): sample people, quotes and logos stay in the Founder workspace as placeholders
+// to fill in, but never reach the public page; a section with nothing real in it is left out.
+export const publicAbout=(about)=>{const real=(l)=>(Array.isArray(l)?l:[]).filter((o)=>o&&!o.sample);return {...about,team:real(about.team),testimonials:real(about.testimonials),clients:real(about.clients)};};
 // Resources published from the Founder workspace (2026-11-17): papers, tutorials and news; a card each, a page each
 export const resourceTypes={paper:'Papers',tutorial:'Tutorials',news:'News',library:'Library files'};
 // the resource library's categories (2026-11-17), the same as the early catalogue's
@@ -130,8 +134,8 @@ export async function editContent(action,args={}){
 
 // The whole About page from its content (2026-11-17): the public page and the founder editor's live preview both use this, so
 // what the editor shows is what visitors see
-export function aboutPageHTML(content){
-  const about={...aboutDefault,...(content||{})},L=String(about.headline||'').split('\n'),headline=escapeText(L[0])+(L.length>1?'<br><span>'+L.slice(1).map(escapeText).join('<br>')+'</span>':'');
+export function aboutPageHTML(content,{preview=false}={}){
+  const about=(preview?(x)=>x:publicAbout)({...aboutDefault,...(content||{})}),L=String(about.headline||'').split('\n'),headline=escapeText(L[0])+(L.length>1?'<br><span>'+L.slice(1).map(escapeText).join('<br>')+'</span>':'');
   const P=[['Start from the deliverable','We work back from the drawing, the figure or the report you have to hand in, and keep only the steps that get you there.'],['Keep your tools','CAD, Rhino and Revit stay where they are. SimuSite reads your model so you do not redraw it, re-enter settings or re-lay out sheets.'],['Say what a number is','Every result says whether it matches a reference tool, is verified against known answers, or is a screening estimate.'],['Compare on the same baseline','Two options are only compared when the site, the weather and the study settings are the same, and the page says so.'],['Keep the history','Each result belongs to the model version it ran on. Changing the design never overwrites the evidence behind an earlier decision.'],['Pictures are not proof','A rendering shows a space; it does not test it. Light, air, sound and movement are computed, and labelled as such.']];
   const C=[['Sun hours','Matches Ladybug Direct Sun Hours on the same inputs, point for point.','Reference check'],['Daylight factor','Within tolerance of Radiance (CIE overcast sky) at every test point.','Reference check'],['Fire evacuation','Passes 18 verification tests after IMO MSC.1/Circ.1533.','Verification'],['Everything else','Screening estimates for comparing options, and labelled that way on every result.','Labelled']];
   return `<div class="wrap about-page">
