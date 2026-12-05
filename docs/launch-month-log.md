@@ -99,3 +99,4 @@
   - 表内只写 “Reaches / Below / Within / Over it (screening)”，不出现分数、认证或合规字样（有测试检查）；表注提示按现行 IES、LEED 原文核对阈值。分数档等业主提供 LEED 原文。
 - 测了什么：`node --test tests/space-table.test.mjs` 5/5 通过；`tests/report-spaces.cjs`（医院示例）通过：两张筛查表都在导出清单里，ZIP 有 `table-1-1-daylight-against-the-cited…` CSV，PDF 文字含 “Value cited” 和 “Not assessed here”，22 个空间的行都在续页上，没有被截断。
 - PR：https://github.com/plotcloudstudio/plotcloud/pull/99
+- 修正（PR 99 内）：合并 PR 98 时我用脚本处理版本号冲突，脚本把 `mvp/index.html` 导入映射里 16 个旧版本别名键（例如 `./js/data.js?v=founder-20261102-1`）改成了新版本号，产生重复键、丢了别名。现有代码已不再引用这些旧网址，所以线上没有可见影响；本 PR 按合并前（d73897b）的导入映射恢复了全部 66 个键（66 个唯一），只更新实际改过的文件的版本号。以后合并版本号冲突时逐行核对导入映射，不再用正则批量替换。
