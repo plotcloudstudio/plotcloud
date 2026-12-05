@@ -87,3 +87,14 @@
 - 测了什么：`tests/report-spaces.cjs` 检查折叠表（默认折叠、行数与导出表一致、合计行、重绘后保持展开）。CI 首次运行发现一个真问题：toggle 事件在点击之后才到，紧接着的重绘会把表收起；已改为重绘前读取当前状态。PR 全部检查通过（105 项回归，1 项无关测试重跑后通过）。
 - PR：https://github.com/plotcloudstudio/plotcloud/pull/96，合并 SHA d73897b。
 - 线上：版本号 `lm7-20261205-1`，合并后约 5 分钟上线；`tests/report-spaces.cjs` 对 simusites.com 运行通过。
+
+## 2026-12-05 · 项 8 · LEED 筛查文档包（采光、Quality Views）
+- 谁用、为什么：准备 LEED 采光或视野评审的建筑师，需要在一页上看到每项指标的阈值、出处、本模型数值和是否达到。报告原有的方法、输入、逐空间表和局限说明不变，只补上这张“按引用阈值筛查”的表。
+- 改了什么：
+  - `mvp/js/space-table.js` 新增 `daylightScreen`、`viewScreen`，表头为 Criterion | Value cited | Cited from | This model | Status。
+  - 采光：sDA300/50% 对照 ≥ 55% 和 ≥ 75%，ASE1000,250h 对照 ≤ 10%，出处为 IES LM-83-12 和 LEED v4.1 Option 1（按方法引用）；另列 sDA ≥ 55% 的空间数和 9:00/15:00 的 300–3,000 lux 检查，这两项不设阈值。
+  - Quality Views：视线 ≥ 75%、质量视野 ≥ 75%，以及质量视野达到自身面积 75% 的空间数。
+  - 导出清单里这张表排在逐空间表之前，进入 PDF 续页、ZIP 的 CSV 和 `report.json`；另加一条 “Not assessed here” 局限说明。
+  - 表内只写 “Reaches / Below / Within / Over it (screening)”，不出现分数、认证或合规字样（有测试检查）；表注提示按现行 IES、LEED 原文核对阈值。分数档等业主提供 LEED 原文。
+- 测了什么：`node --test tests/space-table.test.mjs` 5/5 通过；`tests/report-spaces.cjs`（医院示例）通过：两张筛查表都在导出清单里，ZIP 有 `table-1-1-daylight-against-the-cited…` CSV，PDF 文字含 “Value cited” 和 “Not assessed here”，22 个空间的行都在续页上，没有被截断。
+- PR：https://github.com/plotcloudstudio/plotcloud/pull/99
