@@ -30,3 +30,12 @@ Tests updated rather than retired on the same day:
 - `acoustics.cjs`: the old `#/tool/acoustics` address now opens the Workspace with Acoustics selected.
 - `ui-unification.cjs`: waits for the Workspace to build its panels before checking it has content.
 - `tests/validation/sun_shadow_engine.cjs`: chooses Custom settings and answers the engine's scale and size notes, as a person would. The test wall in `sun_shadow.py` is now 80 m long; see `mvp/VALIDATION.md` §2.
+
+## CI on slow runners
+
+GitHub's runners have 2 cores and no GPU, so the Workspace's WebGL runs in software, several times slower than on a desktop. In the first CI runs of the full list, a different handful of tests ran out of time in each run (Playwright's 30 s default, or a fixed pause written for a desktop). None failed a check of what the product does. `.github/workflows/regression.yml` therefore:
+
+- preloads `tests/ci-slow-runner.cjs`, which raises Playwright's default limits to 120 s and makes fixed pauses 3 times longer (timing only; no check is changed);
+- runs a failed test once more (`RETRY=1` in `tests/run-regression.sh`). A test that fails twice fails the job. Tests that needed the second run are listed at the end of the job log and in `retried.txt` in the job's logs, so a test that keeps needing it can be looked at.
+
+Leaving the Workspace after heavy runs pauses the page for 18–48 s on the software renderer (freeing WebGL contexts waits on queued GPU work). Whether people notice a pause on real GPUs is a question for launch-month item 16.

@@ -35,6 +35,10 @@ jobs:
           SHARD: ${{ matrix.shard }}/8
           PORT: '8774'
           TIMEOUT: '1500'
+          # the runners have 2 cores and software WebGL: longer Playwright limits and pauses (tests/ci-slow-runner.cjs),
+          # and a failed test runs once more; tests that needed the second run are printed at the end of the job log
+          NODE_OPTIONS: --require ${{ github.workspace }}/tests/ci-slow-runner.cjs
+          RETRY: '1'
         run: bash tests/run-regression.sh /tmp/simusite-regression
       - name: Save logs
         if: always()

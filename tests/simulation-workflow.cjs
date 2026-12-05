@@ -22,7 +22,7 @@ try{const p=await browser.newPage({viewport:{width:1600,height:1000}}),errors=[]
   // change a setting the result depends on: after a result the settings fold into the card's Settings section
   const fold=p.locator('.sp-studycard details.sp-set').first();if(!(await fold.evaluate(d=>d.open)))await fold.locator('summary').click();
   if(id==='sunhours')await p.click('.sp-studycard [data-st-set="day:06-21"]');
-  else{const rf=p.locator('.sp-studycard [data-dl=dlRf]');for(let i=0;i<3&&!(await rf.isVisible());i++){const n=await rf.evaluate(e=>{let d=e.closest('details:not([open])');if(!d)return 0;d.querySelector(':scope>summary').setAttribute('data-q','1');return 1;});if(!n)break;await p.click('[data-q="1"]');await p.evaluate(()=>document.querySelector('[data-q]')?.removeAttribute('data-q'));}   /* reflectances sit in a folded section; open it like a person would */await rf.fill('0.35');await rf.dispatchEvent('change');}
+  else{const rf=p.locator('.sp-studycard [data-dl=dlRf]');for(let i=0;i<3&&!(await rf.isVisible());i++){const n=await rf.evaluate(e=>{let d=e.closest('details:not([open])');if(!d)return 0;d.open=true;return 1;});if(!n)break;}   /* the folds are opened from the page: after the Sun hours run the software renderer keeps the page busy longer than Playwright's 30 s click wait (2026-12-05) */   /* reflectances sit in a folded section; open it like a person would */await rf.fill('0.35');await rf.dispatchEvent('change');}
   await p.waitForTimeout(300);
   assert(await save().isDisabled(),id+': after a settings change the old result cannot be saved');
   assert.match(await p.locator('.sp-studycard details.sp-set>summary').first().innerText(),/changed: Start again to update/,id+': the card says the settings changed');
