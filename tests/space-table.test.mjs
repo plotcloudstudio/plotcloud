@@ -30,6 +30,7 @@ test('a name drawn over furniture takes the nearest room', () => {
   const ro = ([x, y]) => (x > 3 && x < 5 && y > 3 && y < 5 ? -1 : x < 10 ? 0 : x < 20 ? 1 : -1);
   assert.equal(roomNear(ro, 4, 4), 0); assert.equal(roomNear(ro, 12, 4), 1); assert.equal(roomNear(ro, 40, 4), -1);
   assert.deepEqual(namesOf([{ k: 0 }, { k: 1 }], [{ x: 4, y: 4, name: 'Studio room' }, { x: 12, y: 4, name: 'Office room' }], ro), ['Studio room', 'Office room']);
+});
 test('screening against the cited thresholds: values, sources, status; never a LEED verdict', () => {
   const D = daylightSpaces(sm, names, roomOf), T = daylightScreen(sm, D);
   assert.deepEqual(T.head, ['Criterion', 'Value cited', 'Cited from', 'This model', 'Status']);
