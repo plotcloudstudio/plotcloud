@@ -46,21 +46,17 @@ jobs:
           TEST_BASE=http://127.0.0.1:8790 node tests/run-browser-check.cjs tests/local-compute-ui.cjs
       - name: Check actual published website
         run: |
-          python - <<'PY'
-          import time,urllib.request
-          url='https://plotcloudstudio.github.io/plotcloud/mvp/index.html?verify='+str(time.time())
-          for attempt in range(36):
-              try:
-                  with urllib.request.urlopen(url,timeout=20) as response: body=response.read().decode()
-                  if 'css/study-unified.css?v=study-unified-20261028-1' in body: break
-              except Exception: pass
-              time.sleep(5)
-          else: raise SystemExit('The published study shell did not become available.')
-          PY
-          TEST_BASE=https://plotcloudstudio.github.io/plotcloud ARTIFACT_DIR=/tmp/study-unified/live node tests/run-browser-check.cjs tests/study-unified-ui.cjs
-          TEST_BASE=https://plotcloudstudio.github.io/plotcloud node tests/run-browser-check.cjs tests/environment-ui.cjs
-          TEST_BASE=https://plotcloudstudio.github.io/plotcloud node tests/run-browser-check.cjs tests/structural-study-ui.cjs
-          TEST_BASE=https://plotcloudstudio.github.io/plotcloud node tests/run-browser-check.cjs tests/local-compute-ui.cjs
+          # the published page is this commit's when its index.html matches the repository's (as in the other workflows)
+          ready=false
+          for attempt in $(seq 1 48); do
+            if curl --fail --silent --show-error "https://simusites.com/mvp/index.html?release=$GITHUB_SHA" -o /tmp/unified-live-index.html && cmp -s /tmp/unified-live-index.html mvp/index.html; then ready=true; break; fi
+            sleep 5
+          done
+          test "$ready" = true
+          TEST_BASE=https://simusites.com ARTIFACT_DIR=/tmp/study-unified/live node tests/run-browser-check.cjs tests/study-unified-ui.cjs
+          TEST_BASE=https://simusites.com node tests/run-browser-check.cjs tests/environment-ui.cjs
+          LIVE_SIGNED_OUT=1 TEST_BASE=https://simusites.com node tests/run-browser-check.cjs tests/structural-study-ui.cjs
+          TEST_BASE=https://simusites.com node tests/run-browser-check.cjs tests/local-compute-ui.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

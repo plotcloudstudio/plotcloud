@@ -52,7 +52,7 @@ jobs:
         run: |
           python - <<'PY'
           import time, urllib.request
-          url='https://plotcloudstudio.github.io/plotcloud/mvp/js/pages/local-compute.js?verify='+str(time.time())
+          url='https://simusites.com/mvp/js/pages/local-compute.js?verify='+str(time.time())
           for attempt in range(36):
               try:
                   with urllib.request.urlopen(url,timeout=20) as response: text=response.read().decode()
@@ -60,9 +60,9 @@ jobs:
               except Exception: pass
               time.sleep(5)
           else: raise SystemExit('Published local-compute page did not become available.')
-          urllib.request.urlretrieve('https://plotcloudstudio.github.io/plotcloud/local-compute/plotcloud_runner.py?verify='+str(time.time()),'/tmp/published-plotcloud-runner.py')
+          urllib.request.urlretrieve('https://simusites.com/local-compute/plotcloud_runner.py?verify='+str(time.time()),'/tmp/published-plotcloud-runner.py')
           PY
-          TEST_BASE=https://plotcloudstudio.github.io/plotcloud RUNNER_FILE=/tmp/published-plotcloud-runner.py ARTIFACT_DIR=/tmp/local-compute-live node tests/run-browser-check.cjs tests/local-compute-ui.cjs
+          TEST_BASE=https://simusites.com RUNNER_FILE=/tmp/published-plotcloud-runner.py ARTIFACT_DIR=/tmp/local-compute-live node tests/run-browser-check.cjs tests/local-compute-ui.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

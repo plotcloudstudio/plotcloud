@@ -815,3 +815,13 @@ select.xl-gk{height:24px;border:1px solid #e5e7eb;border-radius:6px;padding:0 4p
 .dxi-pv{width:100%;height:auto;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px}
 .dxi-win footer{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;border-top:1px solid #e5e7eb}
 @media (max-width:760px){.dxi-body{grid-template-columns:1fr}}
+
+/* the space-by-space table on the study card (2026-12-05) */
+.w2.sp .sp-spaces{margin:8px 0 4px;border:1px solid #e6e8eb;border-radius:8px;padding:6px 8px}
+.w2.sp .sp-spaces summary{cursor:pointer;font-weight:600;font-size:12px}
+.w2.sp .sp-sptable{max-height:260px;overflow:auto;margin-top:6px}
+.w2.sp .sp-sptable table{border-collapse:collapse;width:100%;font-size:11px;font-variant-numeric:tabular-nums}
+.w2.sp .sp-sptable th{position:sticky;top:0;background:#fff;text-align:left;font-weight:600;border-bottom:1px solid #d9dde2;padding:3px 4px;vertical-align:bottom}
+.w2.sp .sp-sptable td{border-bottom:1px solid #f1f2f4;padding:3px 4px}
+.w2.sp .sp-sptable td:not(:first-child),.w2.sp .sp-sptable th:not(:first-child){text-align:right;white-space:nowrap}
+.w2.sp .sp-sptable tr.sp-total td{font-weight:600;border-top:1px solid #d9dde2}

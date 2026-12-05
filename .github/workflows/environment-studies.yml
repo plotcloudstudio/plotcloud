@@ -30,7 +30,7 @@ jobs:
           node tests/free-simulations.cjs
       - name: Verify the deployed environmental studies
         env:
-          TEST_BASE: https://plotcloudstudio.github.io/plotcloud
+          TEST_BASE: https://simusites.com
         run: |
           ready=false
           for attempt in $(seq 1 48); do
