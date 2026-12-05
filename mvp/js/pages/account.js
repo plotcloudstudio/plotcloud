@@ -4,7 +4,7 @@ import { geocode, enrich, mapEmbed } from '../site.js';
 import { $, $$, esc, when, toast, refreshWho } from '../app.js';
 import * as C from '../cloud.js';
 import { buildBackup, restoreBackup } from '../project-backup.js';
-import { CARD_CHECKOUT } from '../backend-config.js?v=sims-20261121-1';
+import { CARD_CHECKOUT } from '../backend-config.js?v=lm1-20261205-1';
 
 const FIELDS = [
   ['label', 'Site', (s) => s.label, () => 'From address search'],

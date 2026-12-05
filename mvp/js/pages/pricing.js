@@ -1,7 +1,7 @@
 import * as Cloud from '../cloud.js';
 import { $, esc, toast } from '../app.js';
 import { BETA, checkAccess, accessDate, requestURL, mountActivation, clearCode } from '../beta-access.js';
-import { CARD_CHECKOUT } from '../backend-config.js?v=sims-20261121-1';
+import { CARD_CHECKOUT } from '../backend-config.js?v=lm1-20261205-1';
 
 export async function render(app) {
   const access = await checkAccess();
