@@ -5,6 +5,7 @@ import {SIMS,MODEL_TOOLS,RESOURCES} from './data.js';
 import {simulationPresentation} from './simulation-presentation.js';
 import * as C from './cloud.js';
 import {checkAccess, canUse, renderGate} from './beta-access.js';
+import {startAnalytics} from './analytics.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -160,4 +161,5 @@ $('#menuBtn').addEventListener('click', () => { const o = $('#nav').classList.to
 const fromLink = C.captureRedirect();
 addEventListener('pc-cloud', (e) => { const el = $('#whoSync'); if (el) el.textContent = syncText(); if (e.detail.user && !S.account().user) who();
   const d = e.detail; if ((d.changed || d.copies || d.removed) && /^#\/(home|account|results)?(\?|$)|^#?$/.test(location.hash)) route(); else if (d.changed || d.copies) toast('Projects updated from your other devices'); });
+startAnalytics();   // off until a token is set in backend-config.js (analytics.js)
 S.init().then(() => { C.start(); if (fromLink?.error) toast(fromLink.error); return route(); }, route);   // the store comes from IndexedDB first (see store.js)

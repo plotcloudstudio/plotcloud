@@ -8,3 +8,7 @@ export const SUPABASE_ANON_KEY = 'sb_publishable_QoFbrCcwwUbFcj1xNbHFaQ_8VOnx_43
 // Card subscriptions through Stripe (supabase/functions/stripe-billing). Turn on only after the Stripe keys are in the
 // function's secrets and a test-card run has passed; until then the pricing page offers e-transfer only.
 export const CARD_CHECKOUT = false;
+// Page-view counting (2026-12-05, prepared, off). Cloudflare Web Analytics: no cookies, no profile of the visitor; it counts the
+// page, referrer, country and browser. Paste the site token from Cloudflare › Analytics & Logs › Web Analytics here to turn it on,
+// and add the paragraph in docs/legal-drafts-2027-01.md (B4) to the privacy policy at the same time. Left empty, nothing loads.
+export const ANALYTICS_TOKEN = '';
