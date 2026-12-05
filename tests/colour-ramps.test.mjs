@@ -25,3 +25,7 @@ test('300–3,000 lux categories stay apart with red–green colour blindness', 
   const C = RAMPS.OPT2.map(([, h]) => hex(h));
   for (const [kind, M] of Object.entries(CVD)) for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const d = dE(sim(C[i], M), sim(C[j], M)); assert(d > 20, `${kind}: categories ${i} and ${j} only ΔE ${d.toFixed(1)} apart`); }
 });
+test('report colours (viridis): lightness rises all the way, also with colour blindness', async () => {
+  const { VIRIDIS } = await import('../mvp/js/legend-model.js'); const st = VIRIDIS.map((h, i) => [i / (VIRIDIS.length - 1), hex(h)]);
+  for (const M of [null, CVD.deutan, CVD.protan]) { const L = along(st).map((c) => lab(M ? sim(c.map(Math.round), M) : c)[0]); for (let i = 1; i < L.length; i++) assert(L[i] - L[i - 1] > -0.5, `viridis${M ? ' (simulated)' : ''}: lightness turns back at ${i}`); }
+});

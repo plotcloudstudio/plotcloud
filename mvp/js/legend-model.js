@@ -35,3 +35,6 @@ export function drawLegendBar(g, x, y, w, h, L, fs, o = {}) {
   for (const k of M.ticks) { const tx = x + w * k.t; g.fillRect(tx - 0.5, y + h, 1, fs * 0.35); g.textAlign = k.t <= 0.02 ? 'left' : k.t >= 0.98 ? 'right' : 'center'; g.fillText(k.text, tx, y + h + fs * 0.45); }
   return M;
 }
+// the report colours (2026-12-05): viridis (van der Walt and Smith for matplotlib, 2015), nine stops low → high; its lightness rises
+// evenly and it stays ordered with red–green colour blindness and in grey
+export const VIRIDIS = ['#440154', '#472d7b', '#3b528b', '#2c728e', '#21918c', '#28ae80', '#5ec962', '#addc30', '#fde725'];
