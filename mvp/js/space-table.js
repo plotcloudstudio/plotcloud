@@ -6,8 +6,18 @@
 const pct = (v) => (Number.isFinite(v) ? `${Math.round(v * 100)}%` : '–');
 const m2 = (v) => (Number.isFinite(v) ? (v >= 100 ? Math.round(v).toLocaleString('en-CA') : (+v.toFixed(1)).toString()) : '–');
 
+// the room a name point falls in; a name drawn over furniture or a column (a cell the study leaves out) takes the room found nearest
+// to it, ring by ring every 25 cm up to 2 m, the room most of that ring's points fall in (2026-12-05: the guided example's Studio room)
+export function roomNear(roomOf, x, y, step = 0.25, max = 2) {
+  const at = (px, py) => { try { const k = roomOf([px, py]); return k == null ? -1 : k; } catch { return -1; } };
+  const k0 = at(x, y); if (k0 >= 0) return k0;
+  for (let r = step; r <= max + 1e-9; r += step) { const n = Math.max(8, Math.round(2 * Math.PI * r / step)), c = new Map();
+    for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n, k = at(x + r * Math.cos(a), y + r * Math.sin(a)); if (k >= 0) c.set(k, (c.get(k) || 0) + 1); }
+    if (c.size) return [...c].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0]; }
+  return -1;
+}
 export function namesOf(rooms, names, roomOf) {
-  const by = new Map(); for (const n of names || []) { let k = -1; try { k = roomOf([n.x, n.y]); } catch { } if (k == null || k < 0 || !n.name) continue; if (!by.has(k)) by.set(k, []); if (!by.get(k).includes(n.name)) by.get(k).push(n.name); }
+  const by = new Map(); for (const n of names || []) { if (!n.name) continue; const k = roomNear(roomOf, n.x, n.y); if (k < 0) continue; if (!by.has(k)) by.set(k, []); if (!by.get(k).includes(n.name)) by.get(k).push(n.name); }
   let u = 0; return rooms.map((r) => (by.has(r.k) ? by.get(r.k).join(' / ') : `Unnamed space ${++u}`));
 }
 
