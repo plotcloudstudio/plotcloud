@@ -7,7 +7,7 @@
 //   meta: { project, site, lat, lon, study, what, basis, quality, grid, title, unit, lo, hi, dec, cols (legend colours),
 //           labels, method, version, revision, at (Date), station }
 import { zip } from './zip-store.js';
-import { legendModel } from './legend-model.js?v=fig-20261203-1';
+import { legendModel } from './legend-model.js?v=fig2-20261205-1';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const num = (v, d = 1) => Number(v || 0).toLocaleString('en', { maximumFractionDigits: d, minimumFractionDigits: d });

@@ -8581,7 +8581,7 @@ if (window.__WSROLE) {
   // colour ramps for results on the ground
   // Ladybug Tools' default legend colours (ladybug.color.Colorset 0), from blue through yellow to red
   const LB = ['#4b6ba9', '#7393ca', '#aac8f7', '#c1d5d0', '#f5ef67', '#fce64a', '#ef9c15', '#ea7b00', '#ea4a00', '#ea2600'].map((c, i, a) => [i / (a.length - 1), c]);
-  const RAMPS = RAMPS_TOP; Object.assign(RAMPS, { structure: [[0, '#2f5fd0'], [0.3, '#8fb8ea'], [0.5, '#f4f6f8'], [0.75, '#f2a24a'], [1, '#d8402a']], ladybug: LB, sun: [[0, '#26306b'], [0.2, '#2f6db3'], [0.4, '#3fa6a0'], [0.6, '#9ccf6b'], [0.8, '#f2d44a'], [1, '#f08a2c']],
+  const RAMPS = RAMPS_TOP; Object.assign(RAMPS, { viridis: ['#440154', '#472d7b', '#3b528b', '#2c728e', '#21918c', '#28ae80', '#5ec962', '#addc30', '#fde725'].map((c, i, a) => [i / (a.length - 1), c]), structure: [[0, '#2f5fd0'], [0.3, '#8fb8ea'], [0.5, '#f4f6f8'], [0.75, '#f2a24a'], [1, '#d8402a']], ladybug: LB, sun: [[0, '#26306b'], [0.2, '#2f6db3'], [0.4, '#3fa6a0'], [0.6, '#9ccf6b'], [0.8, '#f2d44a'], [1, '#f08a2c']],
     heat: [[0, '#1b1d4f'], [0.25, '#5b2a86'], [0.5, '#c2365f'], [0.75, '#f07f3c'], [1, '#fbe36a']],
     sky: [[0, '#1f2140'], [0.35, '#3a4f8a'], [0.7, '#4f8fd0'], [1, '#a9d4f2']],
     div: [[0, '#6a2c91'], [0.35, '#c39bd3'], [0.5, '#f1f1ee'], [0.65, '#8fd3c7'], [1, '#1a8a7a']],
