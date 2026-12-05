@@ -24,7 +24,7 @@ jobs:
           node tests/structural-study-ui.cjs
       - name: Check the deployed laptop workspaces
         env:
-          TEST_BASE: https://plotcloudstudio.github.io/plotcloud
+          TEST_BASE: https://simusites.com
           LAPTOP_STUDIES: sunhours,daylight,vent,acoustics,structure
         run: |
           ready=false

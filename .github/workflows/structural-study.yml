@@ -25,8 +25,9 @@ jobs:
           node tests/structural-study-ui.cjs
       - name: Verify the deployed website
         env:
-          TEST_BASE: https://plotcloudstudio.github.io/plotcloud
+          TEST_BASE: https://simusites.com
           ARTIFACT_DIR: /tmp/plotcloud-structural-artifacts/live
+          LIVE_SIGNED_OUT: "1"
         run: |
           ready=false
           for attempt in $(seq 1 48); do
