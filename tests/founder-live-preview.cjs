@@ -38,8 +38,12 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     await p.screenshot({ path: shots + '/founder-live-about.png' });
     const pub = await b.newPage({ viewport: { width: 1600, height: 1000 } }); await pub.goto(base + '/mvp/#/about'); await pub.waitForSelector('.about-hero');
     const onSite = await pub.$$eval('.about-page > section, .about-page > header', (ss) => ss.map((s) => s.className.split(' ')[0])); await pub.close();
-    assert.deepEqual(inPreview, onSite, 'the same sections as the public About page');
-    console.log(`PASS About: the preview has the public page's ${onSite.length} sections in the same order (${onSite.join(', ')}); the headline follows the form`);
+    // since 2026-12-05 the sample team, quotes and logos show only in this preview (labelled), never on the public page
+    const sampleOnly = ['cms-team', 'about-quotes', 'about-clients'], extra = inPreview.filter((s) => !onSite.includes(s));
+    assert.deepEqual(inPreview.filter((s) => onSite.includes(s)), onSite, 'the public About page sections, in the same order');
+    assert(extra.every((s) => sampleOnly.includes(s)), 'only the sample sections are preview-only: ' + extra);
+    if (extra.length) assert(await p.locator('#cmsLive .sample-note').count() > 0, 'the preview labels the sample-only sections');
+    console.log(`PASS About: the preview has the public page's ${onSite.length} sections in the same order (${onSite.join(', ')}), plus ${extra.length} labelled sample-only sections; the headline follows the form`);
     // Resources: a members-only library file
     p.once('dialog', (d) => d.accept()); await p.click('[data-section=resource]'); await p.click('#newPost'); await p.waitForSelector('#cmsForm [name=type]');
     await p.selectOption('#cmsForm [name=type]', 'library'); assert(await p.isVisible('#cmsForm [name=access]')); assert(!(await p.isVisible('#cmsForm [name=authors]')), 'paper fields hidden for a library file');
