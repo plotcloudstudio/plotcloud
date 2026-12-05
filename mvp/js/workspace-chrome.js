@@ -387,7 +387,7 @@ export function mountChrome(app, api) {
       return; }
     runEl.hidden = true; if (RUN.title != null) { document.title = RUN.title; RUN.title = null; } }
   // ---- the export list (2026-11-09): views, series and sections kept for the report, under Add simulation; see export-list.js
-  let XLM = null; const xlMod = () => (XLM ||= import('./export-list.js?v=fig2-20261205-1'));
+  let XLM = null; const xlMod = () => (XLM ||= import('./export-list.js?v=lm12-20261205-1'));
   const XL = { list: { title: '', items: [] }, busy: '' };
   xlMod().then((m) => m.loadList(p.id)).then((l) => { XL.list = l; xlBadge(); }).catch(() => { });
   function xlBadge() { const b = app.querySelector('.sp-xlb .sp-badge'), n = XL.list.items.length; if (!b) return; b.hidden = !n; b.textContent = String(n); }
@@ -532,7 +532,7 @@ export function mountChrome(app, api) {
       return true; } finally { if (!was) await sectionView(false); } }
   // (2026-12-05) the rooms of a daylight or quality-views run, named from the plan's room names (the wayfinding scene of the level
   // carries them, in the same coordinates as the study's), as a space-by-space table; null when the study found no rooms
-  async function spacesOf(kind, sm, roomOf) { try { if (!sm || !sm.rooms || !sm.rooms.length || typeof roomOf !== 'function') return null; const T = await import('./space-table.js?v=fig2-20261205-1');
+  async function spacesOf(kind, sm, roomOf) { try { if (!sm || !sm.rooms || !sm.rooms.length || typeof roomOf !== 'function') return null; const T = await import('./space-table.js?v=lm12-20261205-1');
       let names = []; try { names = INST.persp.ws.planScene?.('wayfinding')?.names || []; } catch { } return kind === 'views' ? T.viewSpaces(sm, names, roomOf) : T.daylightSpaces(sm, names, roomOf); } catch (e) { console.warn('spaces', e); return null; } }
   // the space-by-space table on the study card (2026-12-05), folded: the same table that goes into the export list, to check a
   // room on screen before exporting; it stays open while the card redraws
