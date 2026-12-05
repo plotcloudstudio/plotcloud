@@ -36,13 +36,19 @@ for(const observers of [true,false]){
   }finally{e.close();}
 }
 console.log('PASS startup, drift, pause/resume, tab visibility, observer fallback and cleanup');
+// 2026-11-09: the wall moves as soon as the page opens, also when the system prefers reduced motion (then at half speed);
+// Pause wall stops it. Legacy MediaQueryList listeners still register and are removed on cleanup.
 for(const legacyMedia of [true,false]){
   const e=environment({reduced:true,legacyMedia});try{
-    assert.equal(e.root.dataset.motion,'reduced');assert.equal(e.queue.size,0);assert.equal(e.button.disabled,false);assert.equal(e.button.textContent,'Play wall');
-    e.button.click();assert.equal(e.root.dataset.motion,'running');assert(!e.root.classList.contains('drift-wall--reduced'));
-    const before=e.track().style.transform;e.frame(0);e.frame(50);assert.notEqual(e.track().style.transform,before);
+    assert.equal(e.root.dataset.motion,'running');assert(e.queue.size>0,'starts under reduced motion');assert.equal(e.button.textContent,'Pause wall');
+    const t0=e.track().style.transform;e.frame(0);e.frame(50);assert.notEqual(e.track().style.transform,t0);
+    e.button.click();assert.equal(e.root.dataset.motion,'paused');e.frame(100);const paused=e.track().style.transform;e.frame(150);assert.equal(e.track().style.transform,paused);
   }finally{e.close();}
 }
-console.log('PASS reduced-motion default, explicit Play override and legacy MediaQueryList support');
-const e=environment({hidden:true});try{assert.equal(e.queue.size,0);e.doc.hidden=false;e.doc.events.get('visibilitychange')();assert(e.queue.size>0);e.changeMotion(true);assert.equal(e.queue.size,0);assert.equal(e.button.textContent,'Play wall');}finally{e.close();}
-console.log('PASS initially hidden tab and live system-preference changes');
+{ // half speed under reduced motion: the same frames move the first column half as far
+  const dist=(reduced)=>{const e=environment({reduced});try{const y=()=>+(/translate3d\(0,(-?[\d.]+)px/.exec(e.track().style.transform)||[])[1];e.frame(0);const a=y();e.frame(40);return Math.abs(y()-a);}finally{e.close();}};
+  const full=dist(false),half=dist(true);assert(full>0&&Math.abs(half/full-.5)<.05,'half speed: '+half+' vs '+full);
+}
+console.log('PASS reduced motion: moves at half speed from the start, Pause wall stops it, legacy MediaQueryList support');
+const e=environment({hidden:true});try{assert.equal(e.queue.size,0);e.doc.hidden=false;e.doc.events.get('visibilitychange')();assert(e.queue.size>0);e.changeMotion(true);assert.equal(e.root.dataset.motion,'running');assert.equal(e.button.textContent,'Pause wall');}finally{e.close();}
+console.log('PASS initially hidden tab and a live system-preference change');
