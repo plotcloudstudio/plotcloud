@@ -1,4 +1,4 @@
-// Comparison report: B − A map (2026-12-05, launch plan item 10). Unit: values are paired only at the same grid positions (no
+// Comparison report: B − A map (2026-12-05, launch plan item 10) and the export-list report's layout (item 9: US Letter, footer, figure numbers, file name). Unit: values are paired only at the same grid positions (no
 // interpolation), unmatched samples are counted, a moved grid gives no map, the scale is symmetric and its middle is white. In the
 // page: two versions on the same grid show the shared-scale legend, the difference figure with its legend and note, and the PDF has
 // both; versions on different grids say why there is no difference map.
@@ -29,7 +29,11 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     await (await p.$('#reportPreview')).screenshot({ path: out + '/compare-diff-map.png' });
     const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 240000 }), p.click('[data-report-export=pdf]')]); const pdf = out + '/compare-diff.pdf'; await dl.saveAs(pdf);
     const t = execFileSync('pdftotext', [pdf, '-']).toString().replace(/\s+/g, ' '); assert(t.includes('B - A'), 'PDF difference map'); assert.match(t, /places sampled in both versions/);
-    console.log('PASS same grid: shared-scale legend, B − A map with legend and note, in the page and the PDF');
+    // the same layout as the export-list report (launch plan item 9): US Letter, SimuSite name, footer with issue date and Page n of N, numbered figures, file named after the project
+    const info = execFileSync('pdfinfo', [pdf]).toString(); assert.match(info, /Page size:\s+612 x 792/, 'US Letter'); const pages = +/Pages:\s+(\d+)/.exec(info)[1];
+    assert.match(t, /SIMUSITE \/ SIMULATION COMPARISON/); assert(!/PLOTCLOUD/i.test(t)); assert(t.includes(`Page 1 of ${pages}`) && t.includes(`Page ${pages} of ${pages}`), 'page numbers'); assert.match(t, /Simulation comparison · Issued [A-Z][a-z]+ \d{1,2}, \d{4}/);
+    assert.match(t, /Figure 1 · Daylight, A \(left\) and B \(right\)/); assert.match(t, /Figure 2 · Daylight, B - A/); assert.match(dl.suggestedFilename(), /^[a-z0-9-]+-comparison-v\d+-v\d+-\d{4}-\d{2}-\d{2}\.pdf$/);
+    console.log('PASS same grid: shared-scale legend, B − A map with legend and note, in the page and the PDF; PDF on US Letter with the export-list footer, figure numbers and file name');
     await p.goto(`${base}/mvp/#/comparison-report/${ids.id}?a=${ids.a}&b=${ids.c}&sim=daylight`); await p.waitForSelector('[data-report-export=pdf]');
     const two = await doc(); assert(!two.diff); assert.match(two.text, /No difference map: the two versions were not sampled on the same grid/);
     console.log('PASS a moved grid: no difference map, and the page says why');
