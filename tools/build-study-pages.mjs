@@ -62,7 +62,7 @@ const head = ({ title, description, url, image, imageAlt }) => `<!doctype html>
 <meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc(imageAlt)}"><meta name="twitter:card" content="summary_large_image">
 <!-- Built by tools/build-study-pages.mjs; edit the sources it names, not this file. -->
 <style>${CSS}</style></head><body>
-<header><a href="/mvp/"><img src="/mvp/img/brand/simusite.svg" alt="SimuSite"></a><nav><a href="/simulations/">Simulations</a><a href="/guides/bring-your-model/">Import guide</a><a href="/mvp/#/blog">Blog</a><a href="/mvp/#/pricing">Pricing</a><a href="/mvp/#/login?signup">Get started</a></nav></header>`;
+<header><a href="/mvp/"><img src="/mvp/img/brand/simusite.svg" alt="SimuSite"></a><nav><a href="/simulations/">Simulations</a><a href="/guides/bring-your-model/">Import guide</a><a href="/guides/students/">Students</a><a href="/mvp/#/blog">Blog</a><a href="/mvp/#/pricing">Pricing</a><a href="/mvp/#/login?signup">Get started</a></nav></header>`;
 const foot = (extra = '') => `<footer>${extra}<p>SimuSite results are design-stage analyses for comparing options: each says whether it matches a reference tool, is verified against known answers, or is a screening estimate. None is a certification or a code-compliance result.</p><p><a href="/mvp/">SimuSite</a> · <a href="/mvp/#/legal">Terms and privacy</a></p></footer></body></html>\n`;
 
 export function studyPage(sim, rep, fig) {
@@ -118,8 +118,32 @@ ${G.sections.map(([h, items]) => `<h2>${esc(h)}</h2><ul class="facts">${items.ma
 <div class="cta"><a class="btn primary" href="/mvp/#/new-project">Start a project with your model</a><a class="btn ghost" href="/simulations/">What you can study</a></div></main>` + foot();
 }
 
+
+// "Getting started for students" (2026-12-05, plan item 13): only what the app does today. Sources: mvp/js/beta-access.js FREE_STUDIES
+// (sunhours, daylight) and the example-project rule in beta-access.js (every study free on an unchanged example); the Dashboard
+// example cards (pages/projects-home.js); export-list.js (report PDF on US Letter, PPTX slides, ZIP of pictures; plan results also as
+// SVG); the motion recorder in workspace-chrome.js (MP4 or WebM, as the browser allows). Checked by tests/study-pages.test.mjs.
+export const STUDENTS = {
+  path: 'guides/students',
+  title: 'Getting started for architecture students · SimuSite',
+  lede: 'Test a studio design against sun, daylight, wind and comfort, and bring the evidence into your crit and portfolio. Free to start; nothing to install.',
+  sections: [
+    ['What is free', ['Sun hours and Daylight on every project, including your own.', 'Every study on the example projects (Fallingwater, the hospital and the courtyard sample) while the example is unchanged: a way to learn each study before you use it on your design.', 'Every tool under Resources.', 'The other studies on your own projects are part of monthly access (CAD 16.99 a month).']],
+    ['Your first hour', ['Open an example from the Dashboard and run Sun hours, then Daylight: read the legend, the key numbers and the method note on each result.', 'Start your own project: set the site by address, then draw in Plan Studio or import your model (see the import guide).', 'Run the same study on your design, change the design, and run it again: each result keeps the model version it was computed from.']],
+    ['For crits and portfolios', ['Add a view, a series of months or seasons, or a section to the export list, then export a report (PDF, US Letter), editable slides (PPTX) or every picture (ZIP); results on the plan also come as SVG drawings you can restyle in Illustrator or InDesign.', 'Record an animated result (for example sun hours building up over the day) as a video, as your browser allows (MP4 or WebM).', 'Keep the legend and the method note with every figure.']],
+    ['Say what the result is', ['These are screening estimates from the stated method and inputs, for comparing design options; they are not a certification, a code-compliance check or an engineering sign-off.', 'Each study links to its method report with sources and limits; cite it when you show the result.']],
+  ],
+};
+
+export function studentsPage(G = STUDENTS) {
+  return head({ title: G.title, description: G.lede, url: `${SITE}/${G.path}/`, image: `${SITE}/mvp/img/og/simusite-og.png`, imageAlt: 'Daylight autonomy plan of the example hospital, a SimuSite screening estimate' }) + `
+<main><span class="eyebrow">Guide</span><h1>Getting started for architecture students.</h1><p class="lede">${esc(G.lede)}</p>
+${G.sections.map(([h, items]) => `<h2>${esc(h)}</h2><ul class="facts">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
+<div class="cta"><a class="btn primary" href="/mvp/#/home">Open the examples</a><a class="btn ghost" href="/guides/bring-your-model/">Import guide</a><a class="btn ghost" href="/simulations/">What you can study</a></div></main>` + foot();
+}
+
 export function sitemap(ids) {
-  const urls = [`${SITE}/mvp/`, `${SITE}/simulations/`, ...ids.map((id) => `${SITE}/simulations/${id}/`), `${SITE}/${GUIDE.path}/`];
+  const urls = [`${SITE}/mvp/`, `${SITE}/simulations/`, ...ids.map((id) => `${SITE}/simulations/${id}/`), `${SITE}/${GUIDE.path}/`, `${SITE}/${STUDENTS.path}/`];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Built by tools/build-study-pages.mjs. The app is one page with #/… addresses; the study pages are standalone. -->\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
 
@@ -134,7 +158,8 @@ export async function build() {
     rows.push({ sim, rep, fig });
   }
   fs.writeFileSync(path.join(ROOT, 'simulations', 'index.html'), indexPage(rows));
-  fs.mkdirSync(path.join(ROOT, GUIDE.path), { recursive: true }); fs.writeFileSync(path.join(ROOT, GUIDE.path, 'index.html'), guidePage()); fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(STUDY_PAGES));
+  fs.mkdirSync(path.join(ROOT, GUIDE.path), { recursive: true }); fs.writeFileSync(path.join(ROOT, GUIDE.path, 'index.html'), guidePage());
+  fs.mkdirSync(path.join(ROOT, STUDENTS.path), { recursive: true }); fs.writeFileSync(path.join(ROOT, STUDENTS.path, 'index.html'), studentsPage()); fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(STUDY_PAGES));
   return rows;
 }
 

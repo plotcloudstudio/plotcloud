@@ -9,7 +9,7 @@ globalThis.location = { href: 'https://simusites.com/mvp/' }; globalThis.localSt
 const B = await import('../tools/build-study-pages.mjs'), { SIMS } = await import('../mvp/js/data.js'), { simulationReports } = await import('../mvp/research/simulation-reports.js');
 
 test('the committed pages match what the builder makes from their sources', async () => {
-  const before = Object.fromEntries([...B.STUDY_PAGES.map((id) => `simulations/${id}/index.html`), 'simulations/index.html', 'sitemap.xml', `${B.GUIDE.path}/index.html`].map((f) => [f, read(f)]));
+  const before = Object.fromEntries([...B.STUDY_PAGES.map((id) => `simulations/${id}/index.html`), 'simulations/index.html', 'sitemap.xml', `${B.GUIDE.path}/index.html`, `${B.STUDENTS.path}/index.html`].map((f) => [f, read(f)]));
   await B.build();
   for (const [f, text] of Object.entries(before)) assert.equal(read(f), text, f + ' is out of date: run node tools/build-study-pages.mjs');
 });
@@ -39,4 +39,14 @@ test('the import guide: only formats the code reads, with the limits the code us
   assert(h.includes(IMPORT_LIMITS.tris.toLocaleString('en-US')) && h.includes(IMPORT_LIMITS.mib + ' MiB'), 'limits match viewport.js');
   assert.match(read('mvp/js/dxf-read.js'), /This is a DWG file/); assert.match(read('emb/modeler.html'), /data-exf="rvt"[^]*via IFC/);
   assert.match(h, /<link rel="canonical" href="https:\/\/simusites\.com\/guides\/bring-your-model\/">/); assert(read('sitemap.xml').includes('<loc>https://simusites.com/guides/bring-your-model/</loc>'));
+});
+
+test('the students guide: free studies, examples and exports as the app has them', async () => {
+  const h = read(`${B.STUDENTS.path}/index.html`), { FREE_STUDIES } = await import('../mvp/js/beta-access.js');
+  assert.deepEqual([...FREE_STUDIES].sort(), ['daylight', 'sunhours']); assert.match(h, /Sun hours and Daylight on every project/);
+  for (const ex of ['Fallingwater', 'hospital', 'courtyard']) assert.match(h, new RegExp(ex)); assert.match(read('mvp/js/pages/projects-home.js'), /data-fallingwater/);
+  const xl = read('mvp/js/export-list.js'); assert.match(xl, /PDF, US Letter/); assert.match(xl, /\(PPTX\)/); assert.match(xl, /\(ZIP\)/); assert.match(xl, /\.svg`/);
+  assert.match(read('mvp/js/workspace-chrome.js'), /video\/mp4[^]*video\/webm/); assert.match(read('mvp/js/pages/pricing.js'), /CAD 16\.99/); assert.match(h, /CAD 16\.99/);
+  assert.match(h, /not a certification, a code-compliance check/);
+  assert(read('sitemap.xml').includes('<loc>https://simusites.com/guides/students/</loc>'));
 });
