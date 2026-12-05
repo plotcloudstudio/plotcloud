@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Built by tools/build-study-pages.mjs. The app is one page with #/… addresses; the study pages are standalone. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://simusites.com/mvp/</loc></url>
+  <url><loc>https://simusites.com/simulations/</loc></url>
+  <url><loc>https://simusites.com/simulations/daylight/</loc></url>
+  <url><loc>https://simusites.com/simulations/sunhours/</loc></url>
+  <url><loc>https://simusites.com/simulations/views/</loc></url>
+  <url><loc>https://simusites.com/simulations/wind/</loc></url>
+  <url><loc>https://simusites.com/simulations/utci/</loc></url>
+  <url><loc>https://simusites.com/simulations/radiation/</loc></url>
+  <url><loc>https://simusites.com/simulations/evac/</loc></url>
+  <url><loc>https://simusites.com/simulations/acoustics/</loc></url>
+  <url><loc>https://simusites.com/guides/bring-your-model/</loc></url>
+  <url><loc>https://simusites.com/guides/students/</loc></url>
+</urlset>

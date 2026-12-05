@@ -1,0 +1,4 @@
+# SimuSite (2026-12-05): everything public may be indexed; the sitemap lists the pages.
+User-agent: *
+Allow: /
+Sitemap: https://simusites.com/sitemap.xml

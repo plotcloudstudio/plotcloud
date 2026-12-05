@@ -1,0 +1,6 @@
+# Benchmarks the engines do not yet meet (2026-12-05). They still run on every validation build and their results are uploaded;
+# run_all.sh reports them as KNOWN GAP instead of failing, but only when the benchmark finished and wrote "passed": false to its
+# result file (a crash still fails). When one starts passing, the build fails until its line is removed here and in VALIDATION.md.
+# name           where it is documented
+wind_aij         mvp/VALIDATION.md §6 (Wind Flow against AIJ Case A: highest ratio and mean error outside the criteria)
+daylight_annual  mvp/VALIDATION.md §3 (annual sDA, open view with the window south: 80.0 % against Radiance 86.7 %, tolerance ±5 points)

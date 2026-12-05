@@ -2,7 +2,9 @@
 
 This document describes the legacy code flow while cloud registration is unconfigured. The new account-based admin flow is in [account-access-admin.md](account-access-admin.md); configured cloud memberships are authoritative.
 
-PlotCloud beta costs CAD 16.99 per calendar month, plus applicable taxes disclosed before payment. It covers repeated use, not one run. There is no annual plan, automatic renewal, card checkout, or free Pro trial. Sun hours and Daylight are free. Basic Workspace preparation and access to locally saved projects/results remain available so the free workflow works. Other current Simulation studies and resource tools require activation. External provider charges and third-party licenses are separate.
+> **Current state (2026-12-05).** Free without payment, as the Pricing page says and `mvp/js/beta-access.js` enforces: Sun hours and Daylight (`FREE_STUDIES`), every study on the unchanged example projects (Fallingwater, the hospital, the courtyard sample), and every Resources tool (`resource:*`). Members-only library files need monthly access. Card checkout through Stripe is built (`supabase/functions/stripe-billing`) but switched off (`CARD_CHECKOUT = false` in `mvp/js/backend-config.js`); until it is switched on, payment is by Interac e-transfer and an admin grants access (see account-access-admin.md). The code-and-ledger flow below is the older path and is kept for reference.
+
+PlotCloud beta costs CAD 16.99 per calendar month, plus applicable taxes disclosed before payment. It covers repeated use, not one run. There is no annual plan or free Pro trial. Basic Workspace preparation and access to locally saved projects/results remain available so the free workflow works. External provider charges and third-party licenses are separate.
 
 The Pricing message is “Better-informed design. A stronger design report.” Simulation evidence can support users' own reports; this does not promise automatic report generation, guaranteed grades, certification, or compliance.
 

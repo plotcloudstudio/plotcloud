@@ -2,9 +2,11 @@ account-menu
 auth-forms
 batch3-options
 blog-events
+card-checkout-ui
 charts-list
 colour-ramps
 compare-baseline
+compare-diff-map
 compare-metrics-ws
 cross-tab-store
 dxf-import
@@ -20,6 +22,7 @@ legend-model
 level-detect
 mvp-results-compare
 no-render
+not-found
 page-policy
 parking
 parking-defaults

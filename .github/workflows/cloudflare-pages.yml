@@ -1,0 +1,25 @@
+# Cloudflare Pages deploy (2026-12-05, launch plan item 19). Prepared, not switched on: it runs only when started by hand
+# (Actions › Cloudflare Pages › Run workflow) and needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets. GitHub Pages
+# stays the live host until the DNS is changed; see docs/cloudflare-pages-migration.md.
+name: Cloudflare Pages
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Pages branch: main = production address, anything else = a preview address'
+        default: preview
+        required: true
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/build-pages-dist.sh dist
+      - run: node --test tests/pages-dist.test.mjs
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=simusite --branch=${{ inputs.branch }}

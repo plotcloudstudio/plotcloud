@@ -4,6 +4,7 @@ import { geocode, enrich, mapEmbed } from '../site.js';
 import { $, $$, esc, when, toast, refreshWho } from '../app.js';
 import * as C from '../cloud.js';
 import { buildBackup, restoreBackup } from '../project-backup.js';
+import { CARD_CHECKOUT } from '../backend-config.js?v=lm1-20261205-1';
 
 const FIELDS = [
   ['label', 'Site', (s) => s.label, () => 'From address search'],
@@ -90,8 +91,8 @@ export async function render(app, _, params = new URLSearchParams()) {
       <div class="pplan pro" style="margin-top:20px;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between">
         <div><span class="eyebrow">Current plan</span><p style="font-size:26px;font-weight:800;letter-spacing:-.03em;margin-top:6px">${betaAccess.active ? 'Monthly access' : 'Free access'}</p>
           <p class="muted" id="trialLeft"></p>
-          <p class="muted">CAD 16.99 per calendar month, plus applicable taxes. E-transfer payments are reviewed manually. Renew only when you choose; no automatic charge.</p></div>
-        <a class="btn accent lg" href="#/pricing">See plans</a></div>
+          <p class="muted">${CARD_CHECKOUT && C.configured() ? 'CAD 16.99 a month plus applicable taxes. By card: renewed monthly until you cancel with Manage card subscription; access runs to the end of the paid month. By e-transfer: reviewed manually, no automatic charge.' : 'CAD 16.99 per calendar month, plus applicable taxes. E-transfer payments are reviewed manually. Renew only when you choose; no automatic charge.'}</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn accent lg" href="#/pricing">See plans</a>${CARD_CHECKOUT && C.configured() && C.user() ? '<button type="button" class="btn lg" id="acctPortal">Manage card subscription</button>' : ''}</div></div>
       <p class="note" style="margin-top:14px">Sun hours and Daylight remain free. Request written payment details using your registration email. ${C.configured()?'After payment verification, monthly access is applied to your account.':'Enter your issued activation code on Pricing.'}</p>
     </section>
 
@@ -156,6 +157,7 @@ export async function render(app, _, params = new URLSearchParams()) {
   $('#defs', app).innerHTML = DEF.map(([k, label, type, used]) => `<label class="f card" style="padding:14px">${label}${Array.isArray(type)
     ? `<select data-k="${k}">${type.map((o) => `<option ${String(A.defaults[k]).toLowerCase() === o.toLowerCase() ? 'selected' : ''}>${o}</option>`).join('')}</select>`
     : `<input type="${type}" data-k="${k}" value="${esc(A.defaults[k])}" ${type === 'number' ? 'step="any"' : ''}>`}<span class="note">Used by ${used}</span></label>`).join('');
+  $('#acctPortal', app)?.addEventListener('click', async () => { try { const r = await C.billing('portal'); if (r && r.url) location.href = r.url; else toast('The subscription page did not open. Try again later.'); } catch (e) { toast(e.message || 'Card payments are unavailable right now.'); } });
   $('#saveDefs', app).onclick = () => { const next={...A.defaults};for (const i of $$('[data-k]', app)) { const v = i.type === 'number' ? +i.value : i.value.trim(); if (i.type === 'number' && !Number.isFinite(v)) continue; next[i.dataset.k] = v; } if(next.plane<0||next.plane>1.5||!Number.isInteger(next.occStart)||!Number.isInteger(next.occEnd)||next.occStart<0||next.occStart>23||next.occEnd<=next.occStart||next.occEnd>24){toast('Use a work plane from 0–1.5 m and whole occupied hours with start earlier than end.');return;}A.defaults=next;S.save();toast('Defaults saved · existing Sun Hours and Daylight projects unchanged'); };
   const plist = () => {
     $('#plist', app).innerHTML = S.projects().filter((p) => !p.archived).map((p) => `<div class="acct-row"><b>${esc(p.name)}</b><span class="note">${esc((S.siteOf(p)?.label || '').split(',')[0])} · ${p.versions.length} versions · ${p.runs.length} results</span>
