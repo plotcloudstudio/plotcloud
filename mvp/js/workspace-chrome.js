@@ -532,11 +532,11 @@ export function mountChrome(app, api) {
       return true; } finally { if (!was) await sectionView(false); } }
   // (2026-12-05) the rooms of a daylight or quality-views run, named from the plan's room names (the wayfinding scene of the level
   // carries them, in the same coordinates as the study's), as a space-by-space table; null when the study found no rooms
-  async function spacesOf(kind, sm, roomOf) { try { if (!sm || !sm.rooms || !sm.rooms.length || typeof roomOf !== 'function') return null; const T = await import('./space-table.js?v=lm8-20261205-1');
+  async function spacesOf(kind, sm, roomOf) { try { if (!sm || !sm.rooms || !sm.rooms.length || typeof roomOf !== 'function') return null; const T = await import('./space-table.js?v=lm8-20261205-2');
       let names = []; try { names = INST.persp.ws.planScene?.('wayfinding')?.names || []; } catch { } return kind === 'views' ? T.viewSpaces(sm, names, roomOf) : T.daylightSpaces(sm, names, roomOf); } catch (e) { console.warn('spaces', e); return null; } }
   // (2026-12-05) the LEED screening package of the daylight and quality-views studies: the study against the thresholds its method
   // cites (value cited, source, this model, status), then the space-by-space table; a screening, never a LEED verdict or points
-  async function leedSheet(kind, sm, S, spacesNote) { let scr = null; try { const T = await import('./space-table.js?v=lm8-20261205-1'); scr = kind === 'views' ? T.viewScreen(sm, S) : T.daylightScreen(sm, S); } catch (e) { console.warn('screen', e); }
+  async function leedSheet(kind, sm, S, spacesNote) { let scr = null; try { const T = await import('./space-table.js?v=lm8-20261205-2'); scr = kind === 'views' ? T.viewScreen(sm, S) : T.daylightScreen(sm, S); } catch (e) { console.warn('screen', e); }
     const tables = [scr, S && S.table].filter(Boolean); if (!tables.length) return null;
     return { tables, notes: [...(S ? [spacesNote] : []), 'Not assessed here: LEED points, which spaces count as regularly occupied, space-type exclusions and the documentation a LEED submission needs; the thresholds are those the method cites, to be checked against the current rating system text.'] }; }
   // the space-by-space table on the study card (2026-12-05), folded: the same table that goes into the export list, to check a
