@@ -62,7 +62,7 @@ const head = ({ title, description, url, image, imageAlt }) => `<!doctype html>
 <meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc(imageAlt)}"><meta name="twitter:card" content="summary_large_image">
 <!-- Built by tools/build-study-pages.mjs; edit the sources it names, not this file. -->
 <style>${CSS}</style></head><body>
-<header><a href="/mvp/"><img src="/mvp/img/brand/simusite.svg" alt="SimuSite"></a><nav><a href="/simulations/">Simulations</a><a href="/mvp/#/blog">Blog</a><a href="/mvp/#/pricing">Pricing</a><a href="/mvp/#/login?signup">Get started</a></nav></header>`;
+<header><a href="/mvp/"><img src="/mvp/img/brand/simusite.svg" alt="SimuSite"></a><nav><a href="/simulations/">Simulations</a><a href="/guides/bring-your-model/">Import guide</a><a href="/mvp/#/blog">Blog</a><a href="/mvp/#/pricing">Pricing</a><a href="/mvp/#/login?signup">Get started</a></nav></header>`;
 const foot = (extra = '') => `<footer>${extra}<p>SimuSite results are design-stage analyses for comparing options: each says whether it matches a reference tool, is verified against known answers, or is a screening estimate. None is a certification or a code-compliance result.</p><p><a href="/mvp/">SimuSite</a> · <a href="/mvp/#/legal">Terms and privacy</a></p></footer></body></html>\n`;
 
 export function studyPage(sim, rep, fig) {
@@ -91,8 +91,35 @@ export function indexPage(rows) {
 <div class="cta"><a class="btn primary" href="/mvp/#/simulations">See every simulation in SimuSite</a></div></main>` + foot();
 }
 
+
+// "Bring your model" (2026-12-05, plan item 11): only what the code reads and writes today. Sources, checked when this was written:
+// mvp/js/viewport.js importModel (.obj .stl .glb .gltf .3dm; .3dm meshes and the render meshes of surfaces, its units and layers;
+// "SketchUp and IFC files are not read"), the 500,000-triangle / 100 MiB limit, mvp/js/import-review.js (units, floors, ground,
+// optional simplification), mvp/js/dxf-import-ui.js (DXF plan as a level's underlay; walls from double lines), emb/modeler.html
+// export menu (OBJ, IFC 2x3, DXF per level; Rhino, SketchUp and Revit through IFC). tests/study-pages.test.mjs checks the page
+// against those files.
+export const GUIDE = {
+  path: 'guides/bring-your-model',
+  title: 'Bring your model from CAD, Rhino or Revit · SimuSite',
+  lede: 'SimuSite reads the model you already have, so you do not redraw it. Here is what it reads, what it writes back, and the limits.',
+  sections: [
+    ['Rhino', ['Open the .3dm file directly: meshes come in, surfaces, polysurfaces and extrusions come in through the render meshes saved in the file, and the file’s units and layers are kept.', 'Or export OBJ, STL or glTF (.glb/.gltf) from Rhino and import that.']],
+    ['AutoCAD and other CAD plans', ['Import a DXF plan in Plan Studio: it lies on the current level as thin blue lines you trace and snap to.', 'Before anything changes you see its units (from the file, or guessed and said so, and settable), its layers, and the walls found from double lines; the walls found can become Plan Studio walls. Each step can be undone.', 'Save DWG drawings as DXF first; DWG is not read.']],
+    ['Revit, SketchUp, ArchiCAD and other BIM tools', ['IFC and SketchUp files are not read. Export a mesh SimuSite reads (OBJ, STL or glTF) from your tool, or a DXF plan of each level for Plan Studio.']],
+    ['When the model comes in', ['A review shows the units and dimensions before anything is saved, finds the floors, and lets you set the ground; you can simplify a heavy model there.', 'A model is read in the browser up to 500,000 triangles and 100 MiB; over that, the import stops before anything changes and says by how much.', 'The model is saved as the project’s first version, so every result stays tied to the model it ran on.']],
+    ['Back to your tools', ['From Plan Studio: OBJ (every level, mm), IFC 2x3 with walls, slabs, doors, windows and furniture, and DXF of a level’s plan (mm).', 'Revit and SketchUp Pro import the IFC; Rhino opens the OBJ.']],
+  ],
+};
+
+export function guidePage(G = GUIDE) {
+  return head({ title: G.title, description: G.lede, url: `${SITE}/${G.path}/`, image: `${SITE}/mvp/img/og/simusite-og.png`, imageAlt: 'Daylight autonomy plan of the example hospital, a SimuSite screening estimate' }) + `
+<main><span class="eyebrow">Guide</span><h1>Bring your model from CAD, Rhino or Revit.</h1><p class="lede">${esc(G.lede)}</p>
+${G.sections.map(([h, items]) => `<h2>${esc(h)}</h2><ul class="facts">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
+<div class="cta"><a class="btn primary" href="/mvp/#/new-project">Start a project with your model</a><a class="btn ghost" href="/simulations/">What you can study</a></div></main>` + foot();
+}
+
 export function sitemap(ids) {
-  const urls = [`${SITE}/mvp/`, `${SITE}/simulations/`, ...ids.map((id) => `${SITE}/simulations/${id}/`)];
+  const urls = [`${SITE}/mvp/`, `${SITE}/simulations/`, ...ids.map((id) => `${SITE}/simulations/${id}/`), `${SITE}/${GUIDE.path}/`];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Built by tools/build-study-pages.mjs. The app is one page with #/… addresses; the study pages are standalone. -->\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
 
@@ -106,7 +133,8 @@ export async function build() {
     fs.mkdirSync(path.join(ROOT, 'simulations', id), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'simulations', id, 'index.html'), studyPage(sim, rep, fig));
     rows.push({ sim, rep, fig });
   }
-  fs.writeFileSync(path.join(ROOT, 'simulations', 'index.html'), indexPage(rows)); fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(STUDY_PAGES));
+  fs.writeFileSync(path.join(ROOT, 'simulations', 'index.html'), indexPage(rows));
+  fs.mkdirSync(path.join(ROOT, GUIDE.path), { recursive: true }); fs.writeFileSync(path.join(ROOT, GUIDE.path, 'index.html'), guidePage()); fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(STUDY_PAGES));
   return rows;
 }
 

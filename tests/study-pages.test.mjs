@@ -9,7 +9,7 @@ globalThis.location = { href: 'https://simusites.com/mvp/' }; globalThis.localSt
 const B = await import('../tools/build-study-pages.mjs'), { SIMS } = await import('../mvp/js/data.js'), { simulationReports } = await import('../mvp/research/simulation-reports.js');
 
 test('the committed pages match what the builder makes from their sources', async () => {
-  const before = Object.fromEntries([...B.STUDY_PAGES.map((id) => `simulations/${id}/index.html`), 'simulations/index.html', 'sitemap.xml'].map((f) => [f, read(f)]));
+  const before = Object.fromEntries([...B.STUDY_PAGES.map((id) => `simulations/${id}/index.html`), 'simulations/index.html', 'sitemap.xml', `${B.GUIDE.path}/index.html`].map((f) => [f, read(f)]));
   await B.build();
   for (const [f, text] of Object.entries(before)) assert.equal(read(f), text, f + ' is out of date: run node tools/build-study-pages.mjs');
 });
@@ -30,4 +30,13 @@ test('each page: a real figure that exists, the study, its report, and no screen
 test('the sitemap lists the app, the index and every study page', () => {
   const s = read('sitemap.xml');
   for (const u of ['https://simusites.com/mvp/', 'https://simusites.com/simulations/', ...B.STUDY_PAGES.map((id) => `https://simusites.com/simulations/${id}/`)]) assert(s.includes(`<loc>${u}</loc>`), u);
+});
+
+test('the import guide: only formats the code reads, with the limits the code uses', async () => {
+  const h = read(`${B.GUIDE.path}/index.html`), vp = read('mvp/js/viewport.js'), { IMPORT_LIMITS } = { IMPORT_LIMITS: { tris: +/tris: (\d+)/.exec(vp)[1], mib: +/mib: (\d+)/.exec(vp)[1] } };
+  for (const ext of ['.obj', '.stl', '.glb', '.gltf', '.3dm']) assert(read('mvp/js/study-import.js').includes(ext), ext + ' read by the app');
+  assert.match(h, /\.3dm/); assert.match(h, /OBJ, STL or glTF/); assert.match(h, /DWG is not read/); assert.match(h, /IFC and SketchUp files are not read/);
+  assert(h.includes(IMPORT_LIMITS.tris.toLocaleString('en-US')) && h.includes(IMPORT_LIMITS.mib + ' MiB'), 'limits match viewport.js');
+  assert.match(read('mvp/js/dxf-read.js'), /This is a DWG file/); assert.match(read('emb/modeler.html'), /data-exf="rvt"[^]*via IFC/);
+  assert.match(h, /<link rel="canonical" href="https:\/\/simusites\.com\/guides\/bring-your-model\/">/); assert(read('sitemap.xml').includes('<loc>https://simusites.com/guides/bring-your-model/</loc>'));
 });
