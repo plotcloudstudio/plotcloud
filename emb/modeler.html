@@ -844,7 +844,7 @@ table.exs{width:100%;border-collapse:collapse;font:12px var(--f-body)}table.exs 
 
 
 <script type="importmap">
-{ "imports": { "three": "./furniture/three.module.min.js", "three/addons/": "./furniture/addons/", "three/addons/exporters/OBJExporter.js": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/exporters/OBJExporter.js", "fflate": "./furniture/fflate.js", "pc/models.js": "./furniture/models.js?v=hf-20261206-3", "pc/geom.js": "./furniture/geom.js?v=speed-20261118-1", "pc/": "./furniture/", "pc-base/": "./furniture/", "pc-doors/": "./doors/", "pc-stairs/": "./stairs/" } }
+{ "imports": { "three": "./furniture/three.module.min.js", "three/addons/": "./furniture/addons/", "three/addons/exporters/OBJExporter.js": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/exporters/OBJExporter.js", "fflate": "./furniture/fflate.js", "pc/models.js": "./furniture/models.js?v=hf-20261206-4", "pc/geom.js": "./furniture/geom.js?v=speed-20261118-1", "pc/": "./furniture/", "pc-base/": "./furniture/", "pc-doors/": "./doors/", "pc-stairs/": "./stairs/" } }
 </script>
 <script src="studio-geometry.js?v=20261021-drawing1"></script>
 <script type="module">
@@ -6332,7 +6332,7 @@ window.S3 = (() => {
   let HFM = null, d0 = 1, SR = null, SS = null, SC = null, T = null, OC = null, OBJX = null, R = null, scene = null, cam = null, ctl = null, grp = null, canvas = null, loading = null, fitted = false;
   const api = { on: false };
   async function lib() {
-    if (!loading) loading = (async () => { T = await import('three'); OC = (await import('three/addons/controls/OrbitControls.js')).OrbitControls; try { HFM = await import('./mvp/js/human-figure.js?v=hf-20261206-3'); } catch (e) { HFM = null; } })();
+    if (!loading) loading = (async () => { T = await import('three'); OC = (await import('three/addons/controls/OrbitControls.js')).OrbitControls; try { HFM = await import('./mvp/js/human-figure.js?v=hf-20261206-4'); } catch (e) { HFM = null; } })();
     return loading;
   }
   api.init = async (cv, ev) => {

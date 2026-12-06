@@ -9,7 +9,7 @@
 //
 // In the modeler's scene (plan x, y, z → x, z, −y) a heading a (radians, from plan +x towards plan +y) is rotation.y = a.
 // Needs three.js, passed in (the Plan Studio and the import preview each load their own copy).
-import { PEOPLE } from './people-data.js?v=hf-20261206-3';
+import { PEOPLE } from './people-data.js?v=hf-20261206-4';
 
 export const FIG = { frames: 1, builds: { a: 'man', b: 'woman' } };
 export const CLAY = { skin: '#f3f2ef', top: '#ecebe7', bottom: '#dcdbd6', shoes: '#c4c3be', hair: '#d6d5d0' };
