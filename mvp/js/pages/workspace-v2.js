@@ -29,11 +29,11 @@ import {mountWorkbenchShell} from '../workbench-shell.js?v=float-20261030-2';
 import { LAYER_COLORS,SIMS,sampleModel } from '../data.js';
 import { $, $$, esc, when, toast, currentProject,currentVersion, setCurrent, setCurrentVersion,refreshProjectContext } from '../app.js';
 import { importModel, IMPORT_LIMITS } from '../viewport.js?v=base-20261127-1';
-import { previewImport } from '../import-preview.js?v=hf-20261206-1';
+import { previewImport } from '../import-preview.js?v=hf-20261206-2';
 import { detectFloors, withGround } from '../level-detect.js?v=levels-20261117-1';
 import { createViewport2,levelsOf } from '../viewport2.js';
 import { FORMATS, make as makeExport } from '../export3d.js';
-import { MODELS, GROUPS } from '../../../furniture/models.js?v=sims-20261121-1';   // Plan Studio's parametric furniture: the same ids Plan Studio places
+import { MODELS, GROUPS } from '../../../furniture/models.js?v=hf-20261206-2';   // Plan Studio's parametric furniture: the same ids Plan Studio places
 import { TOOL_ICONS } from '../tool-icons.js?v=landscape-20261031-1';
 import { toStudio } from '../studio-convert.js';
 

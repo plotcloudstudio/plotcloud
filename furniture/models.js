@@ -1,4 +1,4 @@
-import {standingFigure,wheelchairFigure,landscapeTree} from './site-assets.js?v=hf-20261206-1';
+import {standingFigure,wheelchairFigure,landscapeTree} from './site-assets.js?v=hf-20261206-2';
 // SimuSite furniture configurator — parametric base models.
 // Units: millimetres. Axes: Z up, X = width, Y = depth, front faces -Y.
 // After building, every model is moved so the origin sits at the bottom centre of its footprint.

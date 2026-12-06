@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { transformImport, importBounds } from './import-review.js?v=import-feedback-20261027-1';
 import { detectFloors, withGround } from './level-detect.js?v=levels-20261117-1';
 import { simplifyComponents } from './mesh-simplify.js?v=simplify-20261119-1';
-import { figureGeometry, TONE } from './human-figure.js?v=hf-20261206-1';
+import { figureGeometry, TONE } from './human-figure.js?v=hf-20261206-2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const UNITS = [['auto', 'From the file'], ['1', 'Metres'], ['0.001', 'Millimetres'], ['0.01', 'Centimetres'], ['0.3048', 'Feet'], ['0.0254', 'Inches']];
