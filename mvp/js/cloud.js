@@ -31,7 +31,7 @@ let refreshing = null;
 async function fresh() {
   if (!session || session.expires_at * 1000 - Date.now() > 60000) return;
   refreshing = refreshing || (async () => { try { const r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh_token }, auth: false }); setSession({ ...r, user: r.user || null }); }
-    catch (e) { if (e.status === 400 || e.status === 401) { lost('Your session ended: please log in again.'); } throw e; } finally { refreshing = null; } })();
+    catch (e) { if (e.status === 400 || e.status === 401) { lost('Your sign-in ended (it was signed out, or the account signed in on another computer): please log in again.'); emit({ ended: true }); } throw e; } finally { refreshing = null; } })();
   return refreshing;
 }
 async function call(path, { method = 'GET', body, auth = true, headers = {},signal } = {}) {
@@ -53,9 +53,9 @@ function lost(msg) { setSession(null); const A = S.account(); if (A.user?.cloud)
 export async function signUp(email, password, name) {
   const r = await call('/auth/v1/signup?redirect_to=' + encodeURIComponent(back()), { method: 'POST', body: { email, password, data: { name } }, auth: false });
   if (!r || !r.access_token) return { confirm: true };   // the project asks people to confirm their email first
-  setSession(r); begin(); return { ok: true };
+  setSession(r); await claim(); begin(); return { ok: true };
 }
-export async function signIn(email, password) { const r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password }, auth: false }); setSession(r); begin(); return { ok: true }; }
+export async function signIn(email, password) { const r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password }, auth: false }); setSession(r); await claim(); begin(); return { ok: true }; }
 export async function emailLink(email) { await call('/auth/v1/otp?redirect_to=' + encodeURIComponent(back()), { method: 'POST', body: { email, create_user: true }, auth: false }); return { sent: true }; }
 // passwords (2026-11-17): at least 10 characters with letters and a number; the project's Auth settings require the same (set 2026-11-19), so a direct API sign-up cannot skip it
 export const PASSWORD_RULE = 'At least 10 characters, with letters and at least one number.';
@@ -85,10 +85,33 @@ export function captureRedirect() {
   let claims = {}; try { claims = JSON.parse(atob(q.get('access_token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { }
   setSession({ access_token: q.get('access_token'), refresh_token: q.get('refresh_token'), expires_at: +q.get('expires_at') || claims.exp || undefined, expires_in: +q.get('expires_in') || 3600,
     user: claims.sub ? { id: claims.sub, email: claims.email || '', user_metadata: claims.user_metadata || {} } : null });
+  claim();   // the session id is in the token, so this needs nothing else from the link
   if (started) { toAccount(); setTimeout(sync, 0); }   // a link opened in a tab already running the site (on a fresh load, start() does this)
   return { pending: true, recovery };
 }
 function begin() { toAccount(); emit(); sync(); }
+// ---- one computer at a time (2026-12-06; supabase/migrations/20261206000000_single_session.sql)
+// Signing in ends the account's other sign-ins (pc_claim_session deletes their auth sessions, and with them their refresh tokens).
+// A computer that was signed out that way finds out from pc_session_ok: every 30 s while the page is in view, when it comes back into
+// view or gets focus, and before each sync; it then signs out here at once (its projects stay in this browser) and says why.
+// If the check cannot be made (offline, a backend without the function), nothing happens: the refresh token is gone all the same,
+// so the sign-in still ends when the access token runs out.
+export const ELSEWHERE = 'Your account was signed in on another computer, so you were signed out here. Only one computer can be signed in at a time; your projects are still in this browser.';
+async function claim() { try { await call('/rest/v1/rpc/pc_claim_session', { method: 'POST', body: {} }); lastCheck = Date.now(); } catch (e) { } }
+let checking = null, lastCheck = 0;
+export function current({ force = false } = {}) {
+  if (!session || !configured()) return Promise.resolve(true);
+  if (!force && Date.now() - lastCheck < 10000) return Promise.resolve(true);
+  checking = checking || (async () => {
+    const was = session.access_token;
+    try { const ok = await call('/rest/v1/rpc/pc_session_ok', { method: 'POST', body: {} }); lastCheck = Date.now();
+      if (ok === false && session && session.access_token !== was) return true;   // signed in again meanwhile
+      if (ok === false) { lost(ELSEWHERE); emit({ elsewhere: true }); return false; } return true; }
+    catch (e) { if (e.status === 401 && session) { lost('Your session ended: please log in again.'); return false; } return !!session; }
+    finally { checking = null; }
+  })();
+  return checking;
+}
 
 // ---- the sync
 const syncable = (p) => p && !p.sample && !/^demo-/.test(p.id);
@@ -125,6 +148,7 @@ export function sync() {
   if (!configured() || !session) return Promise.resolve(null);
   if (busy) { again = true; return busy; }
   busy = (async () => {
+    if (!(await current())) { busy = null; return null; }
     status.phase = 'syncing'; status.error = ''; status.skipped = []; emit();
     if (state.uid !== session.user?.id) state = { uid: session.user?.id, projects: {} }; state.projects = state.projects || {};
     let changed = 0, copies = 0, removed = 0, sent = 0;
@@ -152,7 +176,7 @@ export function sync() {
       for (const p of S.projects().filter(syncable)) if (!state.projects[p.id]) { const txt = JSON.stringify(pack(p)); await push(p, txt, hashOf(txt), null); sent++; }   // copies made above
       state.last = new Date().toISOString(); saveState();
       status.phase = 'ok'; status.cloud = { projects: S.projects().filter(syncable).length, bytes: remote.reduce((s, r) => s + (r.bytes || 0), 0) };
-    } catch (e) { status.phase = 'error'; status.error = e.message || String(e); if (e.status === 401) lost('Your session ended: please log in again.'); }
+    } catch (e) { status.phase = 'error'; status.error = e.message || String(e); if (e.status === 401 && session && await current({ force: true })) lost('Your session ended: please log in again.'); }   // current() says why when the account signed in elsewhere
     finally { busy = null; saveState(); emit({ changed, copies, removed, sent }); if (again) { again = false; setTimeout(sync, 50); } }
     return { changed, copies, removed, sent };
   })();
@@ -165,6 +189,8 @@ export function start() {
   S.onSave(() => { if (!session || busy) return; clearTimeout(timer); timer = setTimeout(sync, 2500); });
   addEventListener('online', () => sync()); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
   setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 120000);
+  setInterval(() => { if (document.visibilityState === 'visible') current({ force: true }); }, 30000);
+  addEventListener('focus', () => current());
   if (session && configured()) { toAccount(); sync(); } else emit();
 }
 // remove every row of the signed-in person (projects, versions, account settings); the sign-in itself stays (only the project's
