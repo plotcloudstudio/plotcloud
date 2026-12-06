@@ -176,3 +176,4 @@
 - 顺带修的 CI 问题（同一 PR）：
   - 天气下载经业主的天气代理到外部发布方，后者偶尔几分钟内返回 HTTP 502/503/504，一次就让 5 个无关的 CI 任务同时失败（PR 102 第二轮）。新文件 `tests/ci-weather-retry.cjs`，只在 CI 预加载（regression、browser-smoke、handoff-review 三个 workflow）：5xx 或断线时最多重试 4 次（间隔 5、15、30 秒），成功下载的压缩包在本次运行内缓存到磁盘，同一站点只下载一次。页面拿到的是发布方原始字节，测试的断言不变。本地验证：`shared-conditions` 带预加载通过；第二次请求从缓存返回，字节数相同（405,498）；模拟 504 和断线会重试，404 立即返回。
   - PR 102 上两处测试时序问题：`workspace-large-import` 等 Cancel 按钮“稳定”时读取已结束，改为进度框出现就点；`workspace-quality` 在慢机器上运行条已显示 “taking longer than estimated”，测试改为也接受这一真实状态。
+  - CI 第一轮 `first-report-path` 失败（两次都失败）：合并 main 时 `workspace-chrome.js` 的版本号冲突整行取了本分支，把第 12 项“导出清单在 Generate pictures 上方”的改动退回了，所以加入清单后 Open the list 不在视野里。改为取 main 的文件、只换版本号；逐文件核对其余文件与 main 的差别只剩第 16 项本身的改动。本地 `first-report-path`、`workspace-export-list` 通过。
