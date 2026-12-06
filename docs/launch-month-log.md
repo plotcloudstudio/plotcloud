@@ -202,3 +202,9 @@
   - 新建项目页的页头（“Start free”，深绿色）与公开导航（“Get started”）不一致。
 - 合并 main 时：三个版本号冲突的文件取 main 的版本，再用脚本按本分支的改动重打版本号 `lm21-20261206-2`；逐文件核对与 main 的差别，只剩本项改动（吸取了项 16 合并的教训）。
 - 测了什么：单元测试 110 项通过；`auth-forms`、`blog-events`、`site-focus`、`page-policy`、`home-motion-clips`、`first-report-path` 本地通过；全量串行回归见 PR。
+- PR：https://github.com/plotcloudstudio/plotcloud/pull/104，CI 全部通过（本地串行回归同时跑了 83 项，无失败），合并为 b025a6b。
+- 线上：几分钟后出现 `lm21-20261206-2`。`auth-forms`（不带值的 `?signup` 打开 Sign up）、`home-motion-clips`、`first-report-path` 对线上通过；线上导入指南有新的一节，daylight 研究页图注是 “run of 6 December 2026”，线上 daylight.jpg 与新图逐字节一致，线上 `workspace-chrome.js` 含新的提示。
+
+## 2026-12-06 · 项 22 · 总报告
+- 写在 `docs/launch-month-report.md`：四种状态分开的总表、走查结果、推广素材清单（研究页、指南、文章、视频、分享图和一页英文介绍）、回来后待办。
+
