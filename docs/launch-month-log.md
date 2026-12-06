@@ -155,6 +155,7 @@
   - 所有 mp4 和 jpg 都按正确类型返回。
   `tests/study-pages.test.mjs` 通过（页面由脚本重新生成）。
 - PR：https://github.com/plotcloudstudio/plotcloud/pull/102，合并为 cb384dd。CI 第一轮 `workspace-large-import`、第二轮 `workspace-quality` 两处测试时序问题已修（见项 16）；第三轮 5 个任务因外部天气服务 HTTP 504 失败，重跑后全部通过。
+- 线上：PR 102 部署后 `TEST_BASE=https://simusites.com node tests/home-motion-clips.cjs` 通过（三段动画都有标注、进屏播放、离屏暂停，研究页视频正确）。
 
 ## 2026-12-05 · 项 16 · 加载速度和笔记本布局
 - 先测再改：在本地服务器上用无头 Chromium 统计首页和 Workspace 首次打开时下载了什么、各多大（软件渲染，绝对时间只能相对比较，主要看下载量）。脚本思路记在本条日志里，没有提交成工具。
@@ -177,3 +178,27 @@
   - 天气下载经业主的天气代理到外部发布方，后者偶尔几分钟内返回 HTTP 502/503/504，一次就让 5 个无关的 CI 任务同时失败（PR 102 第二轮）。新文件 `tests/ci-weather-retry.cjs`，只在 CI 预加载（regression、browser-smoke、handoff-review 三个 workflow）：5xx 或断线时最多重试 4 次（间隔 5、15、30 秒），成功下载的压缩包在本次运行内缓存到磁盘，同一站点只下载一次。页面拿到的是发布方原始字节，测试的断言不变。本地验证：`shared-conditions` 带预加载通过；第二次请求从缓存返回，字节数相同（405,498）；模拟 504 和断线会重试，404 立即返回。
   - PR 102 上两处测试时序问题：`workspace-large-import` 等 Cancel 按钮“稳定”时读取已结束，改为进度框出现就点；`workspace-quality` 在慢机器上运行条已显示 “taking longer than estimated”，测试改为也接受这一真实状态。
   - CI 第一轮 `first-report-path` 失败（两次都失败）：合并 main 时 `workspace-chrome.js` 的版本号冲突整行取了本分支，把第 12 项“导出清单在 Generate pictures 上方”的改动退回了，所以加入清单后 Open the list 不在视野里。改为取 main 的文件、只换版本号；逐文件核对其余文件与 main 的差别只剩第 16 项本身的改动。本地 `first-report-path`、`workspace-export-list` 通过。
+- PR：https://github.com/plotcloudstudio/plotcloud/pull/103，修好后 CI 全部通过，合并为 c385324。
+- 线上：几分钟后 simusites.com 出现 `lm16-20261205-2`，线上 `workspace-chrome.js` 是修好的版本（清单在 Generate pictures 上方）。
+  - `TEST_BASE=https://simusites.com node tests/public-laptop-layout.cjs` 通过：11 个公开页面在 1366 和 1440 宽都放得下。
+  - `first-report-path` 对线上通过：7 次操作，23 秒到 PDF。
+  - Workspace 三个 iframe 都用 `modeler.html?v=lm16-20261205-1#ws=…`，只有一次请求传了页面本体（压缩后 393 KB），另两次只有响应头（706 B，来自 HTTP 缓存）。原来是三次完整下载。
+
+## 2026-12-06 · 项 21 · 上线前走查
+- 谁用、为什么：推广前按计划的 6 个真实任务，在桌面端（1440×900）对 simusites.com 走一遍，确认入口能找到、输入能用、能算完、结果看得懂、能导出。
+- 走查结果：
+  - T1 访客：研究页 → Pricing → Get started。**P1**：所有 Get started 链接都写不带值的 `?signup`，`login.js` 用 `get()` 读到空字符串，于是打开 Log in。改为 `has()`。`tests/auth-forms.cjs` 加了这一步；去掉修复时测试失败，修复后通过。
+  - T2 建筑师：导入 OBJ → 采光 → PDF。导入和预览正常；采光等室内研究在导入模型上不能算，这是已知限制（`docs/imported-model-fidelity.md`）。**P1**：原来只提示 “No walls on this level”。现在项目有导入模型时，提示写明室内研究读的是 Plan Studio 的墙和窗，以及两条办法（Draw room 描房间、导入该层 DXF 转墙）；日照、辐射、室外热舒适、风、雨水可直接在导入模型上算。没有导入模型时提示不变。导入指南（Bring your model）加了 “Which studies run on an imported model” 一节；`tests/study-pages.test.mjs` 核对指南与提示说法一致。
+  - T3 DXF → 墙：`dxf-import` 对线上通过（吸附、撤销、DWG 提示、刷新后保留）。
+  - T4 两个方案比较：`workspace-compare` 对线上通过。
+  - T5 医院火灾疏散 → 简报：`workspace-fire-code` 对线上通过，简报 21 kB。`workspace-fire-evacuation` 在线上停在 Fire Evacuation 菜单项被锁：这个测试会改示例模型，改过的示例不再免费，是设计如此。
+  - T6 学生作品集：`report-spaces` 对线上通过（ZIP 含 SVG 和 CSV，PDF 含表）；`workspace-export-area` 对线上通过。
+- 另外修的可信度问题：
+  - **P1** 首页研究图墙没说明是示意图。现在写 “Illustrations of each study, not computed results”，选中的图块加 “· illustration”。
+  - **P1** Fallingwater 文章和 5 个研究页的图是 11-16 的旧截图，采光和 Quality Views 卡片上还写着 “LEED v4.1 option 1 (sDA) 3 points”、“met”。用 `tests/example-fallingwater.cjs` 在当前代码上重跑 24 个研究（全部完成），再用 `tools/build-fallingwater-article.mjs`、`tools/fallingwater-figures.py`、`tools/build-study-pages.mjs` 重新生成。新图写 “screening, not a LEED submission”。图的版本号改为 `fw-20261206-1`（也是缓存版本，否则浏览器可能继续显示旧图），研究页图注随之写 “run of 6 December 2026”。文章历史加了一条修订说明（Version 2）。
+  - 重跑后数字变了，表格由脚本从运行结果读出，没有手改：采光 sDA 82% → 36%（现在按 IES LM-83 计入百叶操作，不计百叶时 77%）；自然通风 9,943 → 5,414 L/s；雨水径流 3,764 → 1,511 m³；结构最重柱 2,886 → 341 kN；遮阳收益 −93.1 → −254.7 K·h。原因：采光是 LM-83 百叶；结构现在是框架分析，85 of 121 道墙按承重墙分担荷载，所以柱子受力小得多（旧值对一栋住宅的柱子明显偏大）。雨水的降雨总量本身也变了（7,481 → 2,979 m³），遮阳收益和通风的变化我没有逐一追溯到具体提交，列入回来后待办，请审读文章时留意。文章正文没有引用旧数字。
+- 记下但没修（P2，列入回来后待办）：
+  - 导入的模型放在项目原点，可能落在周边建筑里面，相机也不会自动对准它。
+  - 新建项目页的页头（“Start free”，深绿色）与公开导航（“Get started”）不一致。
+- 合并 main 时：三个版本号冲突的文件取 main 的版本，再用脚本按本分支的改动重打版本号 `lm21-20261206-2`；逐文件核对与 main 的差别，只剩本项改动（吸取了项 16 合并的教训）。
+- 测了什么：单元测试 110 项通过；`auth-forms`、`blog-events`、`site-focus`、`page-policy`、`home-motion-clips`、`first-report-path` 本地通过；全量串行回归见 PR。

@@ -3,7 +3,8 @@ import { $, $$, refreshWho, toast } from '../app.js';
 import * as C from '../cloud.js';
 
 export function render(app, _, params) {
-  let mode = params.get('signup') ? 'signup' : 'login'; const cloud = C.configured();
+  // (2026-12-06) has(), not get(): a bare ?signup, as every Get started link writes it, is an empty string to get()
+  let mode = params.has('signup') ? 'signup' : 'login'; const cloud = C.configured();
   // a password-reset link signed the person in: ask for the new password (2026-11-17)
   if (cloud && C.user() && params.get('set')) {
     app.innerHTML = `<div class="auth"><form id="pw" class="card" style="flex:1 1 380px;max-width:440px;padding:28px;display:grid;gap:14px;margin:0 auto" aria-label="Set a new password"><h1 class="display md" style="font-size:34px">Set a new password.</h1><p class="note">For ${C.user().email}. ${C.PASSWORD_RULE} ${C.BREACH_NOTE}</p><label class="f">New password<input name="password" type="password" autocomplete="new-password" required minlength="10"></label><label class="f">Repeat it<input name="again" type="password" autocomplete="new-password" required minlength="10"></label><button class="btn accent lg" id="pwGo">Save the new password →</button><p class="msg" id="pwMsg" role="status" aria-live="polite"></p></form></div>`;

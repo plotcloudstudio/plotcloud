@@ -38,6 +38,10 @@ test('the import guide: only formats the code reads, with the limits the code us
   assert.match(h, /\.3dm/); assert.match(h, /OBJ, STL or glTF/); assert.match(h, /DWG is not read/); assert.match(h, /IFC and SketchUp files are not read/);
   assert(h.includes(IMPORT_LIMITS.tris.toLocaleString('en-US')) && h.includes(IMPORT_LIMITS.mib + ' MiB'), 'limits match viewport.js');
   assert.match(read('mvp/js/dxf-read.js'), /This is a DWG file/); assert.match(read('emb/modeler.html'), /data-exf="rvt"[^]*via IFC/);
+  // (2026-12-06) the guide and the app's no-walls message say the same thing about which studies read an imported mesh
+  assert.match(h, /Which studies run on an imported model/); const wc = read('mvp/js/workspace-chrome.js');
+  for (const x of ['Sun hours, solar radiation, outdoor thermal comfort, wind and stormwater run on the imported mesh', 'Draw room', 'DXF']) assert(h.includes(x), x);
+  assert.match(wc, /Sun hours, solar radiation, outdoor comfort, wind and stormwater run on the imported model/);
   assert.match(h, /<link rel="canonical" href="https:\/\/simusites\.com\/guides\/bring-your-model\/">/); assert(read('sitemap.xml').includes('<loc>https://simusites.com/guides/bring-your-model/</loc>'));
 });
 

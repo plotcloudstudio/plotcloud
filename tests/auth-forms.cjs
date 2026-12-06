@@ -13,6 +13,9 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     await ctx.route('https://api.pwnedpasswords.com/range/*', (r) => { if (hibOff) return r.abort(); const pre = r.request().url().split('/').pop(); hib.push([pre, r.request().headers()['add-padding']]);
       return r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: (pre === leaked.slice(0, 5) ? leaked.slice(5) + ':24345\r\n' : '') + '0123456789ABCDEF0123456789ABCDEF012:0\r\n' }); });
     await p.goto(base + '/mvp/'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('pc-cloud-config', JSON.stringify({ url: 'https://auth.test.invalid', key: 'anon-test' })); });
+    // (2026-12-06) Get started links write a bare ?signup: it must open the sign-up form, not Log in
+    await p.goto(base + '/mvp/#/login?signup'); await p.reload(); await p.waitForSelector('#f input[name=password]');
+    assert.equal(await p.locator('#f input[name=name]').count(), 1, 'a bare ?signup opens Sign up');
     // sign-up: the rule, and a weak password stopped here
     await p.goto(base + '/mvp/#/login?signup=1'); await p.reload(); await p.waitForSelector('#f input[name=password]');
     assert.match(await p.locator('#f').innerText(), /At least 10 characters, with letters and at least one number/);
