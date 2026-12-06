@@ -21,8 +21,11 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     const ex = await p.locator('.sp-exp').innerText(); assert.match(ex, /Series[\s\S]*12 months[\s\S]*4 seasons[\s\S]*21st of each month/);
 
     // 1 · four seasons: the run at the top, then the preview, 2 × 2, every tile drawn
-    const t0 = Date.now(); await p.click('.sp-exp [data-st=ser-seasons]'); await p.waitForTimeout(200);
-    const bar = await p.evaluate(() => { const e = document.querySelector('.sp-runbar'); return e && !e.hidden ? e.innerText : ''; }); assert.match(bar, /Sun hours[\s\S]*(left|picture)/i, 'the run at the top: ' + bar);
+    const t0 = Date.now(); await p.click('.sp-exp [data-st=ser-seasons]'); // (2026-12-06) wait for the series progress in the run bar rather than read it once after 200 ms: on a slow CI runner the bar can
+    // still show the single run's "finished" line at that moment (seen on main, twice in one job)
+    const barText = () => p.evaluate(() => { const e = document.querySelector('.sp-runbar'); return e && !e.hidden ? e.innerText : ''; });
+    await p.waitForFunction(() => { const e = document.querySelector('.sp-runbar'); return !!e && !e.hidden && /Sun hours[\s\S]*(left|picture)/i.test(e.innerText); }, null, { timeout: 60000, polling: 50 }).catch(() => {});
+    const bar = await barText(); assert.match(bar, /Sun hours[\s\S]*(left|picture)/i, 'the run at the top: ' + bar);
     await p.waitForSelector('.sx', { timeout: 240000 }); await p.waitForSelector('.sx[data-ready="1"]', { timeout: 240000 });   // every tile drawn at full resolution (a blank canvas is 300 wide too) await p.waitForTimeout(1500);
     const g4 = await p.evaluate(() => { const t = [...document.querySelectorAll('.sx-tile')], r = t.map((e) => e.getBoundingClientRect()); return { n: t.length, labels: t.map((e) => e.querySelector('figcaption').textContent), cols: new Set(r.map((q) => Math.round(q.x))).size, rows: new Set(r.map((q) => Math.round(q.y))).size, win: document.querySelector('.sx-win').getBoundingClientRect().width / innerWidth, legend: document.querySelector('.sx-lab').textContent }; });
     assert.equal(g4.n, 4); assert.equal(g4.cols, 2); assert.equal(g4.rows, 2); assert.deepEqual(g4.labels, ['21 March', '21 June', '23 September', '21 December']); assert(Math.abs(g4.win - 0.7) < 0.02, 'the size of the import preview: ' + g4.win);
