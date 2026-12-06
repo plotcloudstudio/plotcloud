@@ -126,6 +126,7 @@
   - `batch3-options` 在 PR 100 的 CI 上失败过一次，原因是外部天气下载返回 HTTP 504（`Weather download returned HTTP 504`），重跑后通过。这个测试依赖在线 EPW 服务，应改用仓库里的固定天气文件。
   - 文章由 AI 辅助起草，页面上写明“human review pending”；建议你回来后读一遍再推广。
 - PR：https://github.com/plotcloudstudio/plotcloud/pull/101，CI 全部通过，合并为 f4e9232。
+- 线上：部署后 `TEST_BASE=https://simusites.com node tests/blog-case-articles.cjs` 通过（两篇文章可打开，表格与 CSV 一致，图和数据文件可下载）。项 14 勾选。
 
 ## 2026-12-05 · 项 14b · 不另写，现有文章已覆盖
 - 判断：Blog 上已有用真实运行写成的 Fallingwater 模型文章（第 5 节逐个研究，Fig. 2 日照、Fig. 6 风），以及疏散的准确度研究文章和两篇方法报告（Fire Evacuation、Everyday circulation），内容已覆盖“Fallingwater 风与日照”和“疏散方法与局限”。再写一遍只会重复，不增加可信度（AGENTS.md：内容数量不算进展）。勾选并跳过；推广时直接引用这些文章。
@@ -153,3 +154,26 @@
   - 两个研究页有视频，daylight 页没有；
   - 所有 mp4 和 jpg 都按正确类型返回。
   `tests/study-pages.test.mjs` 通过（页面由脚本重新生成）。
+- PR：https://github.com/plotcloudstudio/plotcloud/pull/102，合并为 cb384dd。CI 第一轮 `workspace-large-import`、第二轮 `workspace-quality` 两处测试时序问题已修（见项 16）；第三轮 5 个任务因外部天气服务 HTTP 504 失败，重跑后全部通过。
+
+## 2026-12-05 · 项 16 · 加载速度和笔记本布局
+- 先测再改：在本地服务器上用无头 Chromium 统计首页和 Workspace 首次打开时下载了什么、各多大（软件渲染，绝对时间只能相对比较，主要看下载量）。脚本思路记在本条日志里，没有提交成工具。
+  - 首页：88 个请求，3.83 MB。其中约 3.7 MB 是首页滚动墙的 30 张研究图：每张原图 1672×941，但每块只显示约 200×148。
+  - Workspace：207 个请求，8.18 MB。`emb/modeler.html`（未压缩 1.2 MB）下载了 3 次，平面、3D、属性三个窗格各一次：只有 `?ws=` 参数不同，浏览器缓存把它们当成三个文件。另外 `furniture/models.js` 一次带版本号、一次不带，加载了两份。
+- 修了三处：
+  1. 滚动墙改用 480 px 宽的缩略图（`tools/make-home-thumbs.py` 生成到 `mvp/img/home/thumbs/`，共 255 kB）。原图不变，研究页等其他地方仍用原图。
+  2. 三个窗格的角色参数从 `?ws=plan` 改到 `#ws=plan`：三个 iframe 请求同一个地址，1.2 MB 只下载一次，其余从缓存读取（已核对：4 次请求中 1 次真正下载）。旧的 `?ws=` 写法仍然有效。
+  3. `mvp/js/diff.js` 引用 `models.js` 时补上版本号，不再加载第二份（同一页面里两份模块各有各的状态）。
+- 结果：首页从 3.83 MB 降到 1.13 MB；Workspace 从 8.18 MB 降到 4.61 MB。
+- 没改、记下来的：
+  - Workspace 打开时会下载气象站列表（574 kB）和一份在线天气（399 kB）；
+  - 父页面和 iframe 各用一份 three.js（CDN 0.170 和本地压缩版）。
+  这些改动风险较大，留到之后再处理。
+- 笔记本布局：
+  - Workspace 的笔记本测试（`tests/laptop-layout.cjs`）原有 1536、1366、1280、1093、1024 五种尺寸，加上了 1440×900，通过。
+  - 新测试 `tests/public-laptop-layout.cjs`（加入回归列表）：11 个公开页面（首页、Pricing、About、Blog 及一篇文章、Resources、Legal、研究索引页和一个研究页、两个指南）在 1366×768 和 1440×900 下，都没有横向滚动，标题和 Pricing 导航在屏幕上，没有文字溢出，也没有报错。全部通过，没有发现需要修的布局问题。
+- 没做到的：第 1 项记下的 “离开 Workspace 时停顿 18–48 秒” 只在无 GPU 的 CI 上出现，这里同样没有 GPU，无法量出真实用户的情况。列入回来后待办：在有独立显卡或集成显卡的电脑上，跑完一次重的研究后离开 Workspace，看是否有明显停顿。
+- 顺带修的 CI 问题（同一 PR）：
+  - 天气下载经业主的天气代理到外部发布方，后者偶尔几分钟内返回 HTTP 502/503/504，一次就让 5 个无关的 CI 任务同时失败（PR 102 第二轮）。新文件 `tests/ci-weather-retry.cjs`，只在 CI 预加载（regression、browser-smoke、handoff-review 三个 workflow）：5xx 或断线时最多重试 4 次（间隔 5、15、30 秒），成功下载的压缩包在本次运行内缓存到磁盘，同一站点只下载一次。页面拿到的是发布方原始字节，测试的断言不变。本地验证：`shared-conditions` 带预加载通过；第二次请求从缓存返回，字节数相同（405,498）；模拟 504 和断线会重试，404 立即返回。
+  - PR 102 上两处测试时序问题：`workspace-large-import` 等 Cancel 按钮“稳定”时读取已结束，改为进度框出现就点；`workspace-quality` 在慢机器上运行条已显示 “taking longer than estimated”，测试改为也接受这一真实状态。
+  - CI 第一轮 `first-report-path` 失败（两次都失败）：合并 main 时 `workspace-chrome.js` 的版本号冲突整行取了本分支，把第 12 项“导出清单在 Generate pictures 上方”的改动退回了，所以加入清单后 Open the list 不在视野里。改为取 main 的文件、只换版本号；逐文件核对其余文件与 main 的差别只剩第 16 项本身的改动。本地 `first-report-path`、`workspace-export-list` 通过。

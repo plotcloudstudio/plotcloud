@@ -64,14 +64,14 @@ document.addEventListener('click', (e) => { const m = $('#whoMenu'); if (m && !e
 const PAGES = {
   'not-found':()=>import('./pages/not-found.js'),
   founder:()=>import('./pages/founder.js'),
-  'local-compute':()=>import('./pages/local-compute.js?v=lm15-20261205-3'),
+  'local-compute':()=>import('./pages/local-compute.js?v=lm16-20261205-2'),
   'comparison-report':()=>import('./pages/comparison-report.js?v=lm1-20261205-1'),
   'start-study':()=>import('./pages/start-study.js'),
   project:()=>import('./pages/project.js?v=lm1-20261205-1'), tables:()=>import('./pages/tables.js?v=lm1-20261205-1'),
   admin: () => import('./pages/admin.js'),
-  '': () => import('./pages/home-v2.js?v=lm15-20261205-3'), 'home-classic': () => import('./pages/home.js'), workspace: () => import('./pages/workspace-v2.js?v=lm15-20261205-3'), simulations: () => import('./pages/simulations.js?v=lm15-20261205-3'), legal:()=>import('./pages/legal.js'),
-  about: () => import('./pages/marketing-info.js').then(m=>({render:m.renderAbout})), blog: () => import('./pages/marketing-info.js').then(m=>({render:m.renderBlog})), results: () => import('./pages/results.js?v=lm15-20261205-3'), resources: () => import('./pages/resources.js'), pricing: () => import('./pages/pricing.js?v=lm1-20261205-1'), 'project-settings':()=>import('./pages/project-settings.js'),
-  login: () => import('./pages/login.js'), account: () => import('./pages/account.js'), home: () => import('./pages/projects-home.js?v=round2-20261124-1'), activity: () => import('./pages/dashboard.js'), 'new-project': () => import('./pages/project-map.js'), 'new-site': () => import('./pages/new-site.js'), 'batch-run': () => import('./pages/batch-run.js?v=lm15-20261205-3'),
+  '': () => import('./pages/home-v2.js?v=lm16-20261205-2'), 'home-classic': () => import('./pages/home.js'), workspace: () => import('./pages/workspace-v2.js?v=lm16-20261205-2'), simulations: () => import('./pages/simulations.js?v=lm16-20261205-2'), legal:()=>import('./pages/legal.js'),
+  about: () => import('./pages/marketing-info.js').then(m=>({render:m.renderAbout})), blog: () => import('./pages/marketing-info.js').then(m=>({render:m.renderBlog})), results: () => import('./pages/results.js?v=lm16-20261205-2'), resources: () => import('./pages/resources.js'), pricing: () => import('./pages/pricing.js?v=lm1-20261205-1'), 'project-settings':()=>import('./pages/project-settings.js'),
+  login: () => import('./pages/login.js'), account: () => import('./pages/account.js'), home: () => import('./pages/projects-home.js?v=round2-20261124-1'), activity: () => import('./pages/dashboard.js'), 'new-project': () => import('./pages/project-map.js'), 'new-site': () => import('./pages/new-site.js'), 'batch-run': () => import('./pages/batch-run.js?v=lm16-20261205-2'),
 };
 const TITLES = { 'not-found':'Page not found', founder:'Founder workspace', 'comparison-report':'Simulation comparison report', about:'About', blog:'Blog', project:'Project', tables:'Tables', 'local-compute':'Local compute', admin:'Account access', '': 'Home', workspace: 'Workspace', simulations: 'Simulations', results: 'Results', resources: 'Resources', legal: 'Legal', pricing: 'Pricing', login: 'Log in', account: 'Account', home: 'Projects', activity: 'Activity', 'new-project': 'New project', 'new-site': 'New project from the map', 'batch-run': 'Batch run', 'project-settings':'Project shared conditions' };
 let cleanup = null, prevHash = '', routeGeneration=0;

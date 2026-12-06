@@ -25,6 +25,7 @@ jobs:
         env:
           TEST_BASE: http://127.0.0.1:8790
           LAPTOP_STUDIES: sunhours,daylight,vent,structure
+          NODE_OPTIONS: --require ${{ github.workspace }}/tests/ci-weather-retry.cjs
         run: |
           python3 -m http.server 8790 --bind 127.0.0.1 > /tmp/handoff-http.log 2>&1 &
           node tests/handoff-ui.cjs
