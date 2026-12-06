@@ -387,7 +387,7 @@ export function mountChrome(app, api) {
       return; }
     runEl.hidden = true; if (RUN.title != null) { document.title = RUN.title; RUN.title = null; } }
   // ---- the export list (2026-11-09): views, series and sections kept for the report, under Add simulation; see export-list.js
-  let XLM = null; const xlMod = () => (XLM ||= import('./export-list.js?v=lm12-20261205-2'));
+  let XLM = null; const xlMod = () => (XLM ||= import('./export-list.js?v=lm16-20261205-2'));
   const XL = { list: { title: '', items: [] }, busy: '' };
   xlMod().then((m) => m.loadList(p.id)).then((l) => { XL.list = l; xlBadge(); }).catch(() => { });
   function xlBadge() { const b = app.querySelector('.sp-xlb .sp-badge'), n = XL.list.items.length; if (!b) return; b.hidden = !n; b.textContent = String(n); }
@@ -532,11 +532,11 @@ export function mountChrome(app, api) {
       return true; } finally { if (!was) await sectionView(false); } }
   // (2026-12-05) the rooms of a daylight or quality-views run, named from the plan's room names (the wayfinding scene of the level
   // carries them, in the same coordinates as the study's), as a space-by-space table; null when the study found no rooms
-  async function spacesOf(kind, sm, roomOf) { try { if (!sm || !sm.rooms || !sm.rooms.length || typeof roomOf !== 'function') return null; const T = await import('./space-table.js?v=lm12-20261205-2');
+  async function spacesOf(kind, sm, roomOf) { try { if (!sm || !sm.rooms || !sm.rooms.length || typeof roomOf !== 'function') return null; const T = await import('./space-table.js?v=lm16-20261205-2');
       let names = []; try { names = INST.persp.ws.planScene?.('wayfinding')?.names || []; } catch { } return kind === 'views' ? T.viewSpaces(sm, names, roomOf) : T.daylightSpaces(sm, names, roomOf); } catch (e) { console.warn('spaces', e); return null; } }
   // (2026-12-05) the LEED screening package of the daylight and quality-views studies: the study against the thresholds its method
   // cites (value cited, source, this model, status), then the space-by-space table; a screening, never a LEED verdict or points
-  async function leedSheet(kind, sm, S, spacesNote) { let scr = null; try { const T = await import('./space-table.js?v=lm12-20261205-2'); scr = kind === 'views' ? T.viewScreen(sm, S) : T.daylightScreen(sm, S); } catch (e) { console.warn('screen', e); }
+  async function leedSheet(kind, sm, S, spacesNote) { let scr = null; try { const T = await import('./space-table.js?v=lm16-20261205-2'); scr = kind === 'views' ? T.viewScreen(sm, S) : T.daylightScreen(sm, S); } catch (e) { console.warn('screen', e); }
     const tables = [scr, S && S.table].filter(Boolean); if (!tables.length) return null;
     return { tables, notes: [...(S ? [spacesNote] : []), 'Not assessed here: LEED points, which spaces count as regularly occupied, space-type exclusions and the documentation a LEED submission needs; the thresholds are those the method cites, to be checked against the current rating system text.'] }; }
   // the space-by-space table on the study card (2026-12-05), folded: the same table that goes into the export list, to check a
@@ -971,7 +971,7 @@ export function mountChrome(app, api) {
     closeHost(); closeStudy(); openCard(false); closePops(); palOpen(false); openSheet(false);
     const token = ++HOST.token, el = el2('section', 'sp-host'); el.setAttribute('aria-label', simName(id)); HOST.el = el; HOST.id = id; root.append(el); root.classList.add('sp-hosting');
     el.addEventListener('click', (e) => { const a = e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href') || ''; if (/^#\/workspace(\/|$)/.test(h) || (a.closest('.shbar') && /Back/.test(a.textContent))) { e.preventDefault(); closeHost(); } }, true);
-    try { const mod = await import('./pages/simulations.js?v=lm15-20261205-3'); const r = await mod.render(el, [id], new URLSearchParams('autorun=workspace'), { isCurrent: () => HOST.token === token && !!HOST.el }); if (HOST.token === token) HOST.cleanup = typeof r === 'function' ? r : null; else if (typeof r === 'function') r(); }
+    try { const mod = await import('./pages/simulations.js?v=lm16-20261205-2'); const r = await mod.render(el, [id], new URLSearchParams('autorun=workspace'), { isCurrent: () => HOST.token === token && !!HOST.el }); if (HOST.token === token) HOST.cleanup = typeof r === 'function' ? r : null; else if (typeof r === 'function') r(); }
     catch (e) { el.innerHTML = `<div class="sp-hosterr"><p>${esc(simName(id))} could not open here: ${esc(e.message || e)}.</p><a class="btn sm" href="#/simulations/${esc(id)}">Open it on its own page</a></div>`; }
   }
   function closeHost() { if (!HOST.el) return; try { HOST.cleanup?.(); } catch { } HOST.cleanup = null; HOST.el.remove(); HOST.el = null; HOST.id = null; HOST.token++; root.classList.remove('sp-hosting'); }

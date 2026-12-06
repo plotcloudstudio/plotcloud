@@ -47,7 +47,10 @@ export function render(app) {
 </div>`;
   const wallStudies = SIMS.filter((sim) => sim.status !== 'planned').map(sim => {   // only studies that run (2026-11-16: no "Coming soon" on the wall)
     const study = simulationPresentation(sim);
-    return study.id === 'watersound' ? { ...study, image: 'img/fallingwater-cover.jpg' } : study;
+    if (study.id === 'watersound') return { ...study, image: 'img/fallingwater-cover.jpg' };
+    // the wall's tiles are small: a 480-pixel thumbnail of the picture (tools/make-home-thumbs.py), not the 1672-pixel original (2026-12-05)
+    const m = /^img\/home\/([a-z0-9-]+)\.(?:webp|jpg)/.exec(study.image || '');
+    return m ? { ...study, image: `img/home/thumbs/${m[1]}.webp?v=thumb-20261205-1` } : study;
   });
   const stops = [mountFeatures(app),mountDriftWall(app.querySelector('#lpDriftWall'),wallStudies,{pauseButton:app.querySelector('#lpDriftPause'),onActive:item=>{const caption=app.querySelector('#lpDriftCaption');caption.querySelector('b').textContent=item?item.title+(item.status==='planned'?' · Coming soon':''):'Explore the studies';caption.querySelector('span').textContent=item?item.question+' · illustration':'Illustrations of each study, not computed results';}}), drawings(app), motion(app)];
   const nav=bindPublicNav(app),onScroll=()=>nav.classList.toggle('is-scrolled',scrollY>40);onScroll();addEventListener('scroll',onScroll,{passive:true});

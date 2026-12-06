@@ -1,3 +1,4 @@
+require('./ci-weather-retry.cjs');   // (2026-12-05) retry the weather proxy on 5xx; see that file
 // Preloaded (NODE_OPTIONS=--require) by .github/workflows/regression.yml only. GitHub's runners have 2 cores and no GPU, so
 // WebGL runs in software and the Workspace is several times slower than on a desktop: actions hit Playwright's 30 s default,
 // and fixed pauses written for a desktop end before the page has caught up. This changes timing only, never what a test
