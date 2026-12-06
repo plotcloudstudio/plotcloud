@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { transformImport, importBounds } from './import-review.js?v=import-feedback-20261027-1';
 import { detectFloors, withGround } from './level-detect.js?v=levels-20261117-1';
 import { simplifyComponents } from './mesh-simplify.js?v=simplify-20261119-1';
-import { figureGeometry, TONE } from './human-figure.js?v=hf-20261206-2';
+import { figureGeometry, TONE } from './human-figure.js?v=hf-20261206-3';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const UNITS = [['auto', 'From the file'], ['1', 'Metres'], ['0.001', 'Millimetres'], ['0.01', 'Centimetres'], ['0.3048', 'Feet'], ['0.0254', 'Inches']];
@@ -70,7 +70,7 @@ export function previewImport(original, { name = original.audit?.fileName || 'Im
       const b = importBounds(current), [W, D, H] = b.size, span = Math.max(W, D, H, 2);
       // ground grid and a person for scale beside the model
       const grid = new THREE.GridHelper(Math.ceil(span * 1.6 / 10) * 10 || 10, Math.min(80, Math.max(10, Math.round(span * 1.6))), 0xb8bec8, 0xd9dde3); grid.position.set(W / 2, 0, -D / 2); model.add(grid);
-      // (2026-12-06) the scale figure of the 3D views (human-figure.js), standing, scaled to the 1.8 m written over it
+      // (2026-12-06) the scale figure of the 3D views (human-figure.js, the CC0 Quaternius man), standing, scaled to the 1.8 m written over it
       const person = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: '#d8402a', roughness: 0.6, vertexColors: true }), fig = new THREE.Mesh(figureGeometry(THREE, { colors: TONE }), red);
       fig.scale.setScalar(1.8 / fig.geometry.boundingBox.max.y); fig.rotation.y = -Math.PI / 2; person.add(fig);
       { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#d8402a'; g.font = '700 60px Inter,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1.8 m', 128, 50);
