@@ -85,20 +85,19 @@ export function landscapeTree(B,H,C,getBounds){
  let state=137;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
  const R=C/2,tr=Math.max(60,C*.027);
  loft(B,'Tapered trunk','trunk',[[0,0,0,tr*1.35,tr*1.2],[tr*.2,0,H*.2,tr,tr*.9],[-tr*.15,tr*.2,H*.42,tr*.65,tr*.6],[0,0,H*.66,tr*.25,tr*.23]],12,'Tree');
- for(let i=0;i<22;i++){
-  const a=i*2.399963,z=H*(.46+.43*rand()),spread=Math.sin((z/H-.35)/.65*Math.PI)*R*.72;
-  const x=Math.cos(a)*spread,y=Math.sin(a)*spread,base=[0,0,H*(.29+.18*rand())];
-  B.tube('Primary branch','Tree','trunk',[base,[x*.45,y*.45,z*.8],[x,y,z]],tr*(.18+.12*rand()));
-  const clusterR=R*(.19+.09*rand());
-  for(let j=0;j<48;j++){
-   const az=rand()*TAU,u=rand()*2-1,r=clusterR*Math.cbrt(rand()),q=Math.sqrt(1-u*u);
-   const lx=x+Math.cos(az)*q*r,ly=y+Math.sin(az)*q*r,lz=Math.min(H-12,z+u*r*.8),sz=Math.min(C*.035,140)*( .65+rand()*.7),ang=rand()*TAU;
-   const along=[Math.cos(ang)*sz,Math.sin(ang)*sz],side=[-along[1]*.4,along[0]*.4];
-   // Folded leaf blades, green tonal variation and air gaps, rather than solid balls.
-   const points=[[lx-along[0],ly-along[1]],[lx+side[0],ly+side[1]],[lx+along[0],ly+along[1]],[lx-side[0],ly-side[1]]];
-   B.prism('Leaf blade','Foliage',['leaf','leafDk','leafLight','leafMid'][Math.floor(rand()*4)],'xy',points,Math.max(H*.32,lz),Math.max(2,sz*.05));
-  }
+ // (2026-12-06) a plain massing tree in the manner of rendering-software entourage seen in white/clay mode: a tapered trunk,
+ // fourteen branches and overlapping soft leaf masses at their ends and over the top, in light neutral greys (no green), so it reads as a
+ // tree at any scale without competing with the design or the study colours. About 5,000 triangles.
+ for(let i=0;i<14;i++){
+  const a=i*2.399963,z=H*(.5+.34*rand()),spread=R*(.38+.26*rand());
+  const x=Math.cos(a)*spread,y=Math.sin(a)*spread,base=[0,0,H*(.34+.12*rand())];
+  B.tube('Primary branch','Tree','trunk',[base,[x*.45,y*.45,z*.85],[x,y,z]],tr*(.2+.12*rand()));
+  const r=R*(.31+.08*rand());
+  oval(B,'Leaf mass',i%3?'leaf':'leafLight',x,y,z+r*.15,r,r*(.85+.2*rand()),r*.74,'Foliage',10);
  }
+ // the inside of the crown filled, so it reads as one canopy rather than separate balls; a flatter mass over the top
+ for(let k=0;k<4;k++){const t=k*TAU/4+.4,o=R*.22;oval(B,'Leaf mass','leafDk',Math.cos(t)*o,Math.sin(t)*o,H*.66,R*.4,R*.4,R*.36,'Foliage',10);}
+ { const r=R*.44;oval(B,'Leaf mass top','leafLight',0,0,H-r*.72,r,r,r*.72,'Foliage',12); }
  const b=getBounds(B.parts),sx=C/(b[3]-b[0]),sy=C/(b[4]-b[1]),sz=H/(b[5]-b[2]);
  for(const p of B.parts){
   if(p.kind==='loft')p.rings=p.rings.map(([x,y,z,rx,ry])=>[x*sx,y*sy,z*sz,rx*sx,ry*sy]);

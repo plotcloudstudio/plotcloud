@@ -31,6 +31,8 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     const pp = await fr.evaluate(() => ({ ...S3._people(), sheet: S3._sheet().y }));
     const lv1 = await fr.evaluate(() => S3._floorTop());   // the top of Level 1's floor slab in the 3D view
     assert(Number.isFinite(lv1) && Math.abs(pp.sheet - lv1) < 0.12, `the walks sheet on the floor of Level 1 (${pp.sheet} vs slab top ${lv1})`); assert(pp.n >= 1 && Math.abs(pp.y - pp.sheet) < 0.01, `people walking on the sheet ${JSON.stringify(pp)}`);
+    // (2026-12-06) the people are the jointed scale figure (human-figure.js), stepping: more than one pose among them
+    assert(pp.figs === pp.n && pp.tris > 500, `the people are the scale figure ${JSON.stringify(pp)}`); { let poses = pp.poses; for (let i = 0; i < 10 && poses < 2; i++) { await p.waitForTimeout(150); poses = (await fr.evaluate(() => S3._people())).poses; } assert(poses >= 2, 'the figures step (poses ' + poses + ')'); }
     // the cutaway takes only the design above 1.2 m: no cut over the whole scene, the surrounding buildings stay whole
     const cut = await fr.evaluate(() => S3._cut()); assert(cut.global === 0 && cut.design > 0 && cut.site === 0, `cutaway on the design only ${JSON.stringify(cut)}`);
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/circ-3d.png' });

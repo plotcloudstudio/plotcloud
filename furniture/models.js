@@ -1,4 +1,4 @@
-import {standingFigure,wheelchairFigure,landscapeTree} from './site-assets.js?v=entourage-20261102-1';
+import {standingFigure,wheelchairFigure,landscapeTree} from './site-assets.js?v=hf-20261206-4';
 // SimuSite furniture configurator — parametric base models.
 // Units: millimetres. Axes: Z up, X = width, Y = depth, front faces -Y.
 // After building, every model is moved so the origin sits at the bottom centre of its footprint.
@@ -874,7 +874,7 @@ export const MODELS = [
 
 // ===== Accessories (2026-10-19): simple scale-reference pieces — fence, people, pets, vehicles, wall decor, plants, entry. Blocks only, not realistic models. =====
 // Neutral architectural people and naturally coloured foliage share the model/export pipeline.
-Object.assign(FIXED_MATS, { person: '#d4d7dc', personDk: '#a6abb3', personSkin:'#deded9', personHair:'#767b82', personSilver:'#c8ccd0', personTrim:'#676d76', personShoe:'#858a92', leafLight:'#87ac57', leafMid:'#6d984d', fur: '#c9b79c', furDk: '#8a7660', car: '#aeb6bd', tyre: '#2b2c2e', leaf: '#5d9448', leafDk: '#47763a', trunk: '#7b5b3c', pot: '#bdb6a8', art: '#cfd8df', gold: '#b8a679' });
+Object.assign(FIXED_MATS, { person: '#d4d7dc', personDk: '#a6abb3', personSkin:'#deded9', personHair:'#767b82', personSilver:'#c8ccd0', personTrim:'#676d76', personShoe:'#858a92', leafLight:'#efeeea', leafMid:'#dddcd7', fur: '#c9b79c', furDk: '#8a7660', car: '#aeb6bd', tyre: '#2b2c2e', leaf: '#e6e5e1', leafDk: '#d2d1cc', trunk: '#b4b1aa', pot: '#bdb6a8', art: '#cfd8df', gold: '#b8a679' });
 const circ = (r, n = 20) => Array.from({ length: n }, (_, i) => [r * Math.cos(i / n * 2 * Math.PI), r * Math.sin(i / n * 2 * Math.PI)]);
 // a standing figure of overall height H: legs, torso (elliptical from above, like the usual plan symbol), arms, neck, head
 function standingPerson(H,o={}) { return standingFigure(makeBuilder(),H,o); }

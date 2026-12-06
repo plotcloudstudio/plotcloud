@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { transformImport, importBounds } from './import-review.js?v=import-feedback-20261027-1';
 import { detectFloors, withGround } from './level-detect.js?v=levels-20261117-1';
 import { simplifyComponents } from './mesh-simplify.js?v=simplify-20261119-1';
+import { figureGeometry, TONE } from './human-figure.js?v=hf-20261206-4';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const UNITS = [['auto', 'From the file'], ['1', 'Metres'], ['0.001', 'Millimetres'], ['0.01', 'Centimetres'], ['0.3048', 'Feet'], ['0.0254', 'Inches']];
@@ -69,11 +70,9 @@ export function previewImport(original, { name = original.audit?.fileName || 'Im
       const b = importBounds(current), [W, D, H] = b.size, span = Math.max(W, D, H, 2);
       // ground grid and a person for scale beside the model
       const grid = new THREE.GridHelper(Math.ceil(span * 1.6 / 10) * 10 || 10, Math.min(80, Math.max(10, Math.round(span * 1.6))), 0xb8bec8, 0xd9dde3); grid.position.set(W / 2, 0, -D / 2); model.add(grid);
-      // a person 1.8 m tall, in red, beside the model: head, body, arms and legs, with the height written over it
-      const person = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: '#d8402a', roughness: 0.6 }), part = (geo, x, y, z = 0) => { const m = new THREE.Mesh(geo, red); m.position.set(x, y, z); person.add(m); };
-      part(new THREE.SphereGeometry(0.11, 20, 14), 0, 1.69); part(new THREE.CylinderGeometry(0.17, 0.14, 0.62, 16), 0, 1.25);
-      part(new THREE.CylinderGeometry(0.045, 0.04, 0.6, 10), -0.22, 1.22); part(new THREE.CylinderGeometry(0.045, 0.04, 0.6, 10), 0.22, 1.22);
-      part(new THREE.CylinderGeometry(0.07, 0.055, 0.94, 12), -0.08, 0.47); part(new THREE.CylinderGeometry(0.07, 0.055, 0.94, 12), 0.08, 0.47);
+      // (2026-12-06) the scale figure of the 3D views (human-figure.js, the CC0 Quaternius man), standing, scaled to the 1.8 m written over it
+      const person = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: '#d8402a', roughness: 0.6, vertexColors: true }), fig = new THREE.Mesh(figureGeometry(THREE, { colors: TONE }), red);
+      fig.scale.setScalar(1.8 / fig.geometry.boundingBox.max.y); fig.rotation.y = -Math.PI / 2; person.add(fig);
       { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#d8402a'; g.font = '700 60px Inter,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1.8 m', 128, 50);
         const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false })), k = Math.max(0.6, span * 0.035); sp.scale.set(k * 2.6, k, 1); sp.position.set(0, 1.8 + k * 0.9, 0); sp.renderOrder = 9; person.add(sp); }
       { const tick = new THREE.LineBasicMaterial({ color: '#d8402a' }), pts = [[-0.35, 0], [0.35, 0], [0, 0], [0, 1.8], [-0.35, 1.8], [0.35, 1.8]].map(([x, y]) => new THREE.Vector3(x + 0.45, y, 0)); const g2 = new THREE.BufferGeometry().setFromPoints([pts[0], pts[1], pts[2], pts[3], pts[4], pts[5]]); person.add(new THREE.LineSegments(g2, tick)); }
