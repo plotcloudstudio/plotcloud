@@ -1,6 +1,6 @@
 // Scale figures for the 3D views (2026-12-06): a person with a head and hair, neck, chest, hips, upper and lower arms, hands, thighs,
 // shins and feet, in two builds, standing or in one of 12 poses of a walking step. Replaces the capsule-and-ball figure.
-// Each pose is one merged geometry with vertex colours (skin, top, trousers, shoes, hair), so a figure is one mesh and one draw call
+// Each pose is one merged geometry with vertex shading (skin, top, trousers, shoes, hair), so a figure is one mesh and one draw call
 // however many parts it has; a walking figure swaps between the shared pose geometries as it moves (about 1.5 m per step cycle).
 // A figure to read scale and movement, not a model of any real person; heights and proportions are rounded averages for adults.
 //
@@ -10,15 +10,10 @@
 
 export const FIG = { height: 1.74, frames: 12, stride: 1.5 };
 
-// colours: a few muted outfits for crowds; TONE keeps a material's colour (a group's colour in Evacuation) and shades the parts
-export const OUTFITS = [
-  { skin: '#cbb7a3', top: '#5b6b82', bottom: '#2f3440', shoes: '#1f2329', hair: '#2b2622' },
-  { skin: '#b89a80', top: '#d9d4c7', bottom: '#4a4f5c', shoes: '#2a2d33', hair: '#3a2c22' },
-  { skin: '#d6c3b0', top: '#9a5b45', bottom: '#38404d', shoes: '#22252b', hair: '#6b5440' },
-  { skin: '#a88468', top: '#6f8a72', bottom: '#2b2f37', shoes: '#1c1f24', hair: '#1f1b18' },
-  { skin: '#c7ad95', top: '#e8e6e1', bottom: '#6b6f78', shoes: '#30333a', hair: '#4b3a2c' },
-  { skin: '#bfa28a', top: '#3f4a5e', bottom: '#8a7f6e', shoes: '#26282d', hair: '#2e2620' },
-];
+// colours (2026-12-06): no clothing colours. CLAY is one light neutral, as entourage looks in a rendering program's white/clay mode,
+// with only a small step in grey between parts so arms, legs and head still read; TONE keeps a material's colour (a group's colour
+// in Evacuation, where the colour is the result) and shades the parts the same way
+export const CLAY = { skin: '#f3f2ef', top: '#ecebe7', bottom: '#dcdbd6', shoes: '#c4c3be', hair: '#d6d5d0' };
 export const TONE = { skin: '#ffffff', top: '#f2f2f2', bottom: '#9a9a9a', shoes: '#4d4d4d', hair: '#707070' };
 
 const D = Math.PI / 180;

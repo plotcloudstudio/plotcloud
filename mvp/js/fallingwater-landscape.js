@@ -29,6 +29,13 @@ export function ground(x,y){
  const dist=Math.min(Math.abs(y-station(x)[1]),Math.hypot(x-2,y-1)),t=Math.max(0,Math.min(1,(dist-8)/15)),blend=t*t*(3-2*t);
  return (localGround(x,y)*(1-blend)+surveyed*blend)*(1-mix)+outer*mix;
 }
+// a rounded leaf mass: an octahedron split once onto a slightly uneven ellipsoid (32 triangles)
+function clump(tri,key,color,[cx,cy,cz],r,rz,seed){
+ const V=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],F=[[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]];
+ const at=(v)=>{const L=Math.hypot(...v),j=1+.12*Math.sin(seed*12.9898+v[0]*7.1+v[1]*3.7+v[2]*5.3);return [cx+v[0]/L*r*j,cy+v[1]/L*r*j,cz+v[2]/L*rz*j];};
+ const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];
+ for(const [i,j,k] of F){const a=V[i],b=V[j],c=V[k],ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);for(const t of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])tri(key,color,...t.map(at));}
+}
 export function landscape(){
  const groups={};const tri=(key,color,a,b,c)=>{const g=groups[key]??={id:key,color,vertices:[]};g.vertices.push(...[a,b,c].flatMap(p=>world(p).map(v=>+v.toFixed(3))));};
  const quad=(key,color,a,b,c,d)=>{tri(key,color,a,b,c);tri(key,color,a,c,d);};
@@ -42,13 +49,12 @@ export function landscape(){
  for(const [i,[x,y]] of [[-20,11],[-15,8],[-17,16],[-11,13],[-7,17],[-2,18],[4,17],[8,19],[13,15],[18,16],[23,12],[28,8],[-19,-14],[-13,-17],[-7,-15],[2,-16],[10,-15],[17,-14],[26,-12]].entries()){
   const z=ground(x,y),h=3.9+(i*7%9)*.36,n=7;
   for(let j=0;j<n;j++){const a=j*2*Math.PI/n,b=(j+1)*2*Math.PI/n,pt=(t,s,k)=>[x+Math.cos(t)*s,y+Math.sin(t)*s,z+k];
-   quad('trunks','#756653',pt(a,.14,0),pt(b,.14,0),pt(b,.08,h*.63),pt(a,.08,h*.63));
-   for(let k=0;k<3;k++){const radius=(1.1+(i%4)*.14)*(1-k*.24),low=h*(.35+k*.14),hi=low+h*.3;
-    const p=pt(a+k*.34,radius,low),q=pt(b+k*.34,radius,low),tip=[x+.15*k,y-.12*k,z+hi];
-    tri(k%2?'canopy-light':'canopy-dark',k%2?'#77966a':'#537751',p,q,tip);
-    tri('canopy-dark','#537751',q,p,[x,y,z+low-.38]);
-   }
+   quad('trunks','#b4b1aa',pt(a,.14,0),pt(b,.14,0),pt(b,.08,h*.63),pt(a,.08,h*.63));
   }
+  // (2026-12-06) leaf masses in light neutral greys (plain massing trees, no green): a rounded crown and three lower masses
+  const r0=1.1+(i%4)*.14;
+  clump(tri,'canopy-light','#e6e5e1',[x,y,z+h*.72],r0,r0*.8,i);
+  for(let k=0;k<3;k++){const t=k*2.1+i,o=r0*.6;clump(tri,'canopy-dark','#d2d1cc',[x+Math.cos(t)*o,y+Math.sin(t)*o,z+h*.55],r0*.72,r0*.6,i*3+k);}
  }
  // Bear Run as a site water body: its outline, and its centreline (upstream first) with the surface level and width
  const centre=[...profile].reverse().map(p=>{const [e,n]=world([p[0],p[1],0]);return [+e.toFixed(2),+n.toFixed(2),p[3],p[2]];});
