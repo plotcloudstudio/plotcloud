@@ -29,7 +29,7 @@ import {mountWorkbenchShell} from '../workbench-shell.js?v=float-20261030-2';
 import { LAYER_COLORS,SIMS,sampleModel } from '../data.js';
 import { $, $$, esc, when, toast, currentProject,currentVersion, setCurrent, setCurrentVersion,refreshProjectContext } from '../app.js';
 import { importModel, IMPORT_LIMITS } from '../viewport.js?v=base-20261127-1';
-import { previewImport } from '../import-preview.js?v=simplify-20261119-1';
+import { previewImport } from '../import-preview.js?v=hf-20261206-1';
 import { detectFloors, withGround } from '../level-detect.js?v=levels-20261117-1';
 import { createViewport2,levelsOf } from '../viewport2.js';
 import { FORMATS, make as makeExport } from '../export3d.js';
