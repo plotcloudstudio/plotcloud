@@ -1,5 +1,6 @@
 account-menu
 auth-forms
+single-session
 batch3-options
 blog-events
 home-motion-clips
