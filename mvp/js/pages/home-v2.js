@@ -19,7 +19,7 @@ export function render(app) {
     </div>
     <div class="lp-wall">
       <div class="lp-drift-controls">
-        <div class="lp-drift-caption" id="lpDriftCaption"><b>Explore the studies</b><span>Interactive previews</span></div>
+        <div class="lp-drift-caption" id="lpDriftCaption"><b>Explore the studies</b><span>Illustrations of each study, not computed results</span></div>
         <button type="button" id="lpDriftPause" aria-pressed="false">Pause wall</button>
       </div>
       <div class="lp-drift-stage"><div id="lpDriftWall"></div></div>
@@ -49,7 +49,7 @@ export function render(app) {
     const study = simulationPresentation(sim);
     return study.id === 'watersound' ? { ...study, image: 'img/fallingwater-cover.jpg' } : study;
   });
-  const stops = [mountFeatures(app),mountDriftWall(app.querySelector('#lpDriftWall'),wallStudies,{pauseButton:app.querySelector('#lpDriftPause'),onActive:item=>{const caption=app.querySelector('#lpDriftCaption');caption.querySelector('b').textContent=item?item.title+(item.status==='planned'?' · Coming soon':''):'Explore the studies';caption.querySelector('span').textContent=item?item.question:'Interactive previews';}}), drawings(app), motion(app)];
+  const stops = [mountFeatures(app),mountDriftWall(app.querySelector('#lpDriftWall'),wallStudies,{pauseButton:app.querySelector('#lpDriftPause'),onActive:item=>{const caption=app.querySelector('#lpDriftCaption');caption.querySelector('b').textContent=item?item.title+(item.status==='planned'?' · Coming soon':''):'Explore the studies';caption.querySelector('span').textContent=item?item.question+' · illustration':'Illustrations of each study, not computed results';}}), drawings(app), motion(app)];
   const nav=bindPublicNav(app),onScroll=()=>nav.classList.toggle('is-scrolled',scrollY>40);onScroll();addEventListener('scroll',onScroll,{passive:true});
   return () => { removeEventListener('scroll',onScroll);stops.forEach((f) => f?.()); document.body.classList.remove('lp-full'); };
 }
