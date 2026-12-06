@@ -70,8 +70,9 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     const title0 = await p.title(); await p.click('[data-st=run]');
     await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/quality-run.png' : '/dev/null' }).catch(() => {}); 
     const bar = await p.evaluate(() => { const e = document.querySelector('.sp-runbar'); return e && !e.hidden ? { state: e.dataset.state, text: e.innerText, title: document.title } : null; });
-    // a quick run can finish before the check looks: then the bar already says it finished
-    assert(bar && /Sun Hours|Sun hours/i.test(bar.text) && /Refined/.test(bar.text) && ((bar.state === 'run' && /left · done around \d/.test(bar.text)) || (bar.state === 'done' && /finished at \d/.test(bar.text))), 'the run at the top: ' + JSON.stringify(bar));
+    // a quick run can finish before the check looks: then the bar already says it finished; on a slow CI runner it can already
+    // be past its estimate, and the bar says so (2026-12-05)
+    assert(bar && /Sun Hours|Sun hours/i.test(bar.text) && /Refined/.test(bar.text) && ((bar.state === 'run' && (/left · done around \d/.test(bar.text) || /taking longer than estimated[\s\S]*\d+ s elapsed · estimated/.test(bar.text))) || (bar.state === 'done' && /finished at \d/.test(bar.text))), 'the run at the top: ' + JSON.stringify(bar));
     await p.waitForFunction(() => { const s = window.__wsStudy.state(); return !s.busy && (s.res || s.err); }, null, { timeout: 180000 });
     const meth = await p.evaluate(() => window.__wsStudy.state().res?.method || ''); assert.match(meth, /Ladybug’s Direct Sun Hours method[\s\S]*every 5 minutes \(timestep 12\)[\s\S]*0\.1 m above the ground/, 'Refined: Ladybug timestep 12: ' + meth);
     const done = await p.evaluate(() => { const e = document.querySelector('.sp-runbar'); return { state: e.dataset.state, text: e.innerText, hidden: e.hidden, title: document.title }; });
