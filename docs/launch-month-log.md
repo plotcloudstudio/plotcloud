@@ -154,6 +154,7 @@
   - 两个研究页有视频，daylight 页没有；
   - 所有 mp4 和 jpg 都按正确类型返回。
   `tests/study-pages.test.mjs` 通过（页面由脚本重新生成）。
+- PR：https://github.com/plotcloudstudio/plotcloud/pull/102，合并为 cb384dd。CI 第一轮 `workspace-large-import`、第二轮 `workspace-quality` 两处测试时序问题已修（见项 16）；第三轮 5 个任务因外部天气服务 HTTP 504 失败，重跑后全部通过。
 
 ## 2026-12-05 · 项 16 · 加载速度和笔记本布局
 - 先测再改：在本地服务器上用无头 Chromium 统计首页和 Workspace 首次打开时下载了什么、各多大（软件渲染，绝对时间只能相对比较，主要看下载量）。脚本思路记在本条日志里，没有提交成工具。
