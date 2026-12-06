@@ -2,6 +2,7 @@ account-menu
 auth-forms
 batch3-options
 blog-events
+home-motion-clips
 card-checkout-ui
 charts-list
 colour-ramps

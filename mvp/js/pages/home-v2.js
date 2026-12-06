@@ -28,6 +28,13 @@ export function render(app) {
   </header>
 
   ${featureMarkup}
+  <section class="lp-compare-story lp-motion" aria-labelledby="lpMotionTitle">
+    <div class="lp-compare-heading">
+      <div><span class="lp-hero-eyebrow">Results in motion</span><h2 id="lpMotionTitle">Watch a study<br><span>play out.</span></h2>
+      <p>Recorded in SimuSite from real runs on the example models, with the motion clip every result can export. The motion is illustrative; the values on screen are those of the run.</p></div>
+    </div>
+    <div class="lp-motion-grid" id="lpMotion"></div>
+  </section>
   <section class="lp-compare-story" aria-labelledby="lpCompareTitle">
     <div class="lp-compare-heading">
       <div><span class="lp-hero-eyebrow">Version comparison</span><h2 id="lpCompareTitle">Compare two layouts<br><span>on the same site.</span></h2>
@@ -42,7 +49,7 @@ export function render(app) {
     const study = simulationPresentation(sim);
     return study.id === 'watersound' ? { ...study, image: 'img/fallingwater-cover.jpg' } : study;
   });
-  const stops = [mountFeatures(app),mountDriftWall(app.querySelector('#lpDriftWall'),wallStudies,{pauseButton:app.querySelector('#lpDriftPause'),onActive:item=>{const caption=app.querySelector('#lpDriftCaption');caption.querySelector('b').textContent=item?item.title+(item.status==='planned'?' · Coming soon':''):'Explore the studies';caption.querySelector('span').textContent=item?item.question:'Interactive previews';}}), drawings(app)];
+  const stops = [mountFeatures(app),mountDriftWall(app.querySelector('#lpDriftWall'),wallStudies,{pauseButton:app.querySelector('#lpDriftPause'),onActive:item=>{const caption=app.querySelector('#lpDriftCaption');caption.querySelector('b').textContent=item?item.title+(item.status==='planned'?' · Coming soon':''):'Explore the studies';caption.querySelector('span').textContent=item?item.question:'Interactive previews';}}), drawings(app), motion(app)];
   const nav=bindPublicNav(app),onScroll=()=>nav.classList.toggle('is-scrolled',scrollY>40);onScroll();addEventListener('scroll',onScroll,{passive:true});
   return () => { removeEventListener('scroll',onScroll);stops.forEach((f) => f?.()); document.body.classList.remove('lp-full'); };
 }
@@ -59,4 +66,17 @@ function drawings(app) {
   const select=e=>{input.value=e.currentTarget.dataset.reportView;update();};
   buttons.forEach(b=>b.addEventListener('click',select));
   return ()=>{wipe.removeEventListener('pointerdown',grab);wipe.removeEventListener('pointermove',drag);input.removeEventListener('input',update);buttons.forEach(b=>b.removeEventListener('click',select));};
+}
+
+// three short loops from the examples (2026-12-05, launch plan item 15), recorded by tools/demo-clips.cjs; each plays only while it is on
+// screen, and with reduced motion it shows its first frame with controls instead of playing by itself
+function motion(app){
+  const host=app.querySelector('#lpMotion');if(!host)return null;let io=null,gone=false;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches,esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  fetch('media/demo/clips.json').then(r=>r.ok?r.json():null).then(d=>{if(gone||!d||!d.clips)return;
+    host.innerHTML=d.clips.map(c=>`<figure class="lp-motion-clip"><video muted loop playsinline preload="none" poster="${esc(c.poster)}"${still?' controls':''} aria-label="${esc(c.title)}"><source src="${esc(c.file)}" type="video/mp4"></video><figcaption><b>${esc(c.title)}</b><span class="lp-motion-tag">Illustrative animation</span> ${esc(c.note)}</figcaption></figure>`).join('');
+    if(still||!('IntersectionObserver' in window))return;
+    io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting)v.play().catch(()=>{});else v.pause();}),{threshold:.35});
+    host.querySelectorAll('video').forEach(v=>io.observe(v));}).catch(()=>{});
+  return ()=>{gone=true;io?.disconnect();};
 }

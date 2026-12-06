@@ -111,6 +111,7 @@
 - 结果：从首页到下载 PDF 共 7 次操作，本地约 16–21 秒；打开清单时 PDF 按钮在视野内；PDF 中两个房间都有名字。
 - 测了什么：新增 `tests/first-report-path.cjs`（加入回归清单），检查操作数 ≤ 7、PDF 按钮在视野内、PDF 含采光章节和两个房间名、没有页面错误；`space-table` 单元测试 6/6；本地跑了导出相关的旧测试（export-list、figsets、export-area、plan-picture-sunpath、report-spaces、first-study-report）全部通过。`mvp-workspace-panes` 在本机两边（main 和本分支）都超过 10 分钟没跑完，以 CI 结果为准。
 - PR：https://github.com/plotcloudstudio/plotcloud/pull/100，合并为 ff5f9bf（`batch3-options` 一次外部天气服务 504，重跑后全部通过）。
+- 线上：部署到 `lm12-20261205-2` 后，`TEST_BASE=https://simusites.com node tests/first-report-path.cjs` 通过：7 次操作、17 秒到 PDF。项 12 勾选。
 
 ## 2026-12-05 · 项 14 · Blog：医院采光与视野案例、sDA/ASE 筛查表读法
 - 谁用、为什么：推广时给建筑师和学生看的第一批英文内容。案例说明 SimuSite 在一个真实示例上算出了什么、能得出什么结论、不能得出什么；读法指南解释报告里那张筛查表的每一行。
@@ -124,3 +125,31 @@
 - 留给后续：
   - `batch3-options` 在 PR 100 的 CI 上失败过一次，原因是外部天气下载返回 HTTP 504（`Weather download returned HTTP 504`），重跑后通过。这个测试依赖在线 EPW 服务，应改用仓库里的固定天气文件。
   - 文章由 AI 辅助起草，页面上写明“human review pending”；建议你回来后读一遍再推广。
+- PR：https://github.com/plotcloudstudio/plotcloud/pull/101，CI 全部通过，合并为 f4e9232。
+
+## 2026-12-05 · 项 14b · 不另写，现有文章已覆盖
+- 判断：Blog 上已有用真实运行写成的 Fallingwater 模型文章（第 5 节逐个研究，Fig. 2 日照、Fig. 6 风），以及疏散的准确度研究文章和两篇方法报告（Fire Evacuation、Everyday circulation），内容已覆盖“Fallingwater 风与日照”和“疏散方法与局限”。再写一遍只会重复，不增加可信度（AGENTS.md：内容数量不算进展）。勾选并跳过；推广时直接引用这些文章。
+
+## 2026-12-05 · 项 15 · 首页和研究页的演示动画
+- 谁用、为什么：推广时访客在首页和研究落地页上，几秒内看到研究的结果是什么样子。
+- 怎么做的（不做假动画）：新脚本 `tools/demo-clips.cjs` 打开示例项目运行研究，用 Workspace 自带的 motion clip 录制器录 8 秒，再用 ffmpeg 转成 720×720、无声、循环的 H.264（每段 130–190 kB），并截一张封面图。三段：
+  - Fallingwater 日照时数：结果图加相机摆动；
+  - Fallingwater 风（粒子轨迹）；
+  - 医院示例火灾疏散（人员沿计算出的路线移动）。
+  录制时间、commit 和每段的说明写在 `mvp/media/demo/clips.json`。
+- 与计划的差别：
+  - 日照这段不是“逐时累积”。原因是 Play the day 每 80 ms 重算一次阴影，云端无 GPU 的软件渲染跟不上实时录制，录出来只有 1 帧。所以改为录完成的结果图，说明文字也照实写。如果你在有 GPU 的电脑上点 Play the day 再录，可以换成累积版。
+  - 风的录像里隐藏了 upright slice。相机从侧面经过时，这个竖向剖面看起来像一根柱子，所以用卡片上自带的按钮先隐藏它。
+  - 日照这段关了太阳轨迹，因为太阳圆盘会挡在前景。用的是项目自己的显示设置。
+- 页面：
+  - 首页新增 “Results in motion”。每段都标 “Illustrative animation”，并写明“动态是示意，画面上的数值来自那次运行”。
+  - 视频只在进入屏幕时播放，离开就暂停；系统设为减少动态时不自动播放，改为显示控件。
+  - Sun hours 和 Wind flow 两个研究落地页加上对应的视频，带同样的标注。疏散的落地页是 Everyday circulation，不是火灾疏散，所以没放。
+- 顺带修的产品问题：motion clip 图例两端的文字太长时会重叠，例如火灾疏散的 “Outside to the assembly point” 和 “Main route”。现在每端最多占图例宽度的一半（`emb/modeler.html`），用户自己导出的视频也一样受益。
+- 测了什么：新测试 `tests/home-motion-clips.cjs`（加入回归列表）检查：
+  - 三段都显示，且都有标注；
+  - 不在屏幕内时不播放，滚动到后开始播放、视频为 720 宽，滚走后暂停；
+  - 减少动态时不播放、有控件；
+  - 两个研究页有视频，daylight 页没有；
+  - 所有 mp4 和 jpg 都按正确类型返回。
+  `tests/study-pages.test.mjs` 通过（页面由脚本重新生成）。

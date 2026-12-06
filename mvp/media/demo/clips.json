@@ -1,0 +1,40 @@
+{
+  "about": "Illustrative animations of real runs on the SimuSite examples, recorded with the Workspace motion clip by tools/demo-clips.cjs. The motion is illustrative; the values on screen are the runs'.",
+  "commit": "86aeb67808f04f6dc09dcaa88ff7db2be9075193",
+  "script": "tools/demo-clips.cjs",
+  "clips": [
+    {
+      "id": "sunhours",
+      "example": "fallingwater",
+      "title": "Sun hours on the site",
+      "note": "Sun hours on the Fallingwater example: the hours of direct sun on the ground and the terraces on the day studied.",
+      "file": "media/demo/sunhours.mp4",
+      "poster": "media/demo/sunhours.jpg",
+      "recorded": "2026-12-05T21:16:11.535Z",
+      "kpis": [],
+      "bytes": 142642
+    },
+    {
+      "id": "wind",
+      "example": "fallingwater",
+      "title": "Wind flow with particle trails",
+      "note": "Wind flow on the Fallingwater example: particles follow the computed wind field.",
+      "file": "media/demo/wind.mp4",
+      "poster": "media/demo/wind.jpg",
+      "recorded": "2026-12-05T21:11:54.886Z",
+      "kpis": [],
+      "bytes": 170777
+    },
+    {
+      "id": "fire-evacuation",
+      "example": "hospital",
+      "title": "Fire evacuation, people leaving the building",
+      "note": "Fire Evacuation on the hospital example: occupants of the run shown move to the exits along the computed routes.",
+      "file": "media/demo/fire-evacuation.mp4",
+      "poster": "media/demo/fire-evacuation.jpg",
+      "recorded": "2026-12-05T21:13:36.740Z",
+      "kpis": [],
+      "bytes": 135596
+    }
+  ]
+}

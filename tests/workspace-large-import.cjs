@@ -37,7 +37,8 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
     console.log('PASS 2 an STL of 520,000 triangles: "' + dlg.split('\n').find((l) => /triangles/.test(l)).trim() + '"; nothing imported');
     // 3. reading with progress, then Cancel
     await p.setInputFiles('#file', big); await p.waitForSelector('.w2-impprog', { timeout: 30000 }); assert.match(await p.locator('.w2-impprog').innerText(), /Reading large-4600\.obj/);
-    await p.click('.w2-impprog [data-cancel]'); await p.waitForTimeout(1500);
+    // (2026-12-05) clicked as soon as the box shows: on a slow CI runner the reading could finish while Playwright waited for the button to be "stable"
+    assert(await p.evaluate(() => { const c = document.querySelector('.w2-impprog [data-cancel]'); if (c) c.click(); return !!c; }), 'Cancel was on screen'); await p.waitForTimeout(1500);
     assert.equal(await p.locator('.ipv [data-ipv=ok]').count(), 0, 'no preview after Cancel'); assert.equal(await p.locator('.w2-impprog').count(), 0); assert.equal(await nImp(), 0);
     assert.match(await p.locator('#impMsg').textContent(), /Import cancelled/); console.log('PASS 3 reading showed its progress with Cancel; Cancel stopped it: no preview, nothing imported');
     // 4. the large OBJ opens

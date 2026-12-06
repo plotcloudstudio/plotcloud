@@ -46,6 +46,7 @@ h1{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.02em;margin:1
 .btn.primary{background:var(--accent);color:#fff}.btn.ghost{background:#fff;color:var(--accent)}
 figure{margin:32px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 figure img{width:100%;height:auto;display:block}figcaption{padding:12px 16px;font-size:14px;color:var(--muted)}
+.clip video{display:block;width:min(100%,560px);height:auto;border-radius:10px;background:#e9eef2}.tag.illus{background:#fff4d6;color:#7a5300;border-color:#f0d690}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;margin-right:6px;color:var(--muted);background:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
 .card h3{margin:0 0 8px;font-size:16px}.card ul{margin:0;padding-left:18px}ul.facts li{margin:0 0 10px}
@@ -65,7 +66,7 @@ const head = ({ title, description, url, image, imageAlt }) => `<!doctype html>
 <header><a href="/mvp/"><img src="/mvp/img/brand/simusite.svg" alt="SimuSite"></a><nav><a href="/simulations/">Simulations</a><a href="/guides/bring-your-model/">Import guide</a><a href="/guides/students/">Students</a><a href="/mvp/#/blog">Blog</a><a href="/mvp/#/pricing">Pricing</a><a href="/mvp/#/login?signup">Get started</a></nav></header>`;
 const foot = (extra = '') => `<footer>${extra}<p>SimuSite results are design-stage analyses for comparing options: each says whether it matches a reference tool, is verified against known answers, or is a screening estimate. None is a certification or a code-compliance result.</p><p><a href="/mvp/">SimuSite</a> · <a href="/mvp/#/legal">Terms and privacy</a></p></footer></body></html>\n`;
 
-export function studyPage(sim, rep, fig) {
+export function studyPage(sim, rep, fig, clip = null) {
   const url = `${SITE}/simulations/${sim.id}/`, question = sim.question || sim.blurb, outputs = (sim.metrics || []).map((m) => m[1] + (m[2] ? ` (${m[2]})` : ''));
   const report = `/mvp/#/blog/${encodeURIComponent(rep.id)}`, open = `/mvp/#/simulations/${sim.id}`;
   return head({ title: `${sim.name} simulation for architects · SimuSite`, description: rep.summary, url, image: SITE + fig.src, imageAlt: `${sim.name} on the Fallingwater example, a SimuSite result` }) + `
@@ -74,7 +75,9 @@ export function studyPage(sim, rep, fig) {
 <div class="cta"><a class="btn primary" href="${open}">Open ${esc(sim.name)} in SimuSite</a><a class="btn ghost" href="${report}">Read the method and data report</a></div>
 <figure><img src="${esc(fig.src)}" alt="${esc(sim.name)} result on the Fallingwater example model" width="1200" height="675" loading="eager">
 <figcaption><span class="tag">Real run</span>${esc(fig.caption)} Fallingwater example model${fig.ran ? `, run of ${esc(fig.ran)}` : ''}, from the <a href="/mvp/#/blog/fallingwater-model-sources">Fallingwater model note</a>. The screen and the numbers are those of that run; changes to the method since then are listed in the report below.</figcaption></figure>
-<h2>What it computes</h2><p>${esc(rep.summary)}</p>
+${clip ? `<figure class="clip"><video muted loop playsinline autoplay controls preload="metadata" poster="/mvp/${esc(clip.poster)}" width="720" height="720"><source src="/mvp/${esc(clip.file)}" type="video/mp4"></video>
+<figcaption><span class="tag illus">Illustrative animation</span>${esc(clip.note)} Recorded with the motion clip in SimuSite from a run of the example; the motion is illustrative, the values on screen are the run's.</figcaption></figure>
+` : ''}<h2>What it computes</h2><p>${esc(rep.summary)}</p>
 <div class="grid"><div class="card"><h3>What you give it</h3><ul>${(sim.inputs || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
 <div class="card"><h3>What you get</h3><ul>${outputs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
 <h2>Method, sources and checks</h2><ul class="facts">${(rep.highlights || []).map((h) => `<li>${esc(h)}</li>`).join('')}</ul>
@@ -149,12 +152,13 @@ export function sitemap(ids) {
 
 export async function build() {
   globalThis.location ??= { href: SITE + '/mvp/' }; globalThis.localStorage ??= { getItem: () => null, setItem() { }, removeItem() { } };
+  const clipsFile = path.join(ROOT, 'mvp/media/demo/clips.json'), clips = fs.existsSync(clipsFile) ? JSON.parse(fs.readFileSync(clipsFile, 'utf8')).clips : [];
   const { SIMS } = await import('../mvp/js/data.js'), article = read('mvp/research/fallingwater-model-article.js'), rows = [];
   for (const id of STUDY_PAGES) {
     const sim = SIMS.find((s) => s.id === id), rep = frontMatter(read(`mvp/research/reports/${id}.md`)), fig = figureOf(article, id);
     if (!sim || !fig || !rep.summary) throw Error('missing source for ' + id);
     if (!fs.existsSync(path.join(ROOT, fig.src.replace(/^\//, '')))) throw Error('missing figure ' + fig.src);
-    fs.mkdirSync(path.join(ROOT, 'simulations', id), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'simulations', id, 'index.html'), studyPage(sim, rep, fig));
+    fs.mkdirSync(path.join(ROOT, 'simulations', id), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'simulations', id, 'index.html'), studyPage(sim, rep, fig, clips.find((c) => c.id === id)));
     rows.push({ sim, rep, fig });
   }
   fs.writeFileSync(path.join(ROOT, 'simulations', 'index.html'), indexPage(rows));
