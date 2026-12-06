@@ -50,6 +50,7 @@ site-review-1115
 solar-envelope-ref
 space-table
 importmap
+human-figure
 structure-frame
 structure-layout
 structure-paywall
