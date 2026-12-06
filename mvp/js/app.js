@@ -19,7 +19,7 @@ export function refreshProjectContext(project=currentProject()){
   if(version){version.textContent=v?(latest?'Latest saved v':'Saved v')+v.n:'No saved version';version.title=version.textContent;}
 }
 export const when = (iso) => new Date(iso).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-export function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+export function toast(msg, ms = 2600) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 export const MOCK = '<span class="tag mock" title="Illustrative estimate from model quantities; not a calculated simulation result.">Estimate</span>';
 export const LIVE = '<span class="tag live" title="Computed by the SimuSite simulation engine">Engine</span>';
 
@@ -159,7 +159,12 @@ addEventListener('hashchange', route);
 $('#menuBtn').addEventListener('click', () => { const o = $('#nav').classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', String(o)); });
 // accounts and the cloud copy (cloud.js): an emailed sign-in link comes back in the address; read it before the first page
 const fromLink = C.captureRedirect();
+// signed out here because the account signed in on another computer (cloud.js, one computer at a time): say so until dismissed
+function signedOutHere(msg) { who(); document.getElementById('pcElsewhere')?.remove(); const n = document.createElement('div'); n.id = 'pcElsewhere'; n.className = 'toast pc-elsewhere'; n.setAttribute('role', 'alert');
+  n.innerHTML = '<span></span> <a href="#/login">Log in again</a> <button type="button" aria-label="Dismiss">×</button>'; n.querySelector('span').textContent = msg;
+  n.querySelector('a').onclick = () => n.remove(); n.querySelector('button').onclick = () => n.remove(); document.body.appendChild(n); }
 addEventListener('pc-cloud', (e) => { const el = $('#whoSync'); if (el) el.textContent = syncText(); if (e.detail.user && !S.account().user) who();
+  if (e.detail.elsewhere || e.detail.ended) signedOutHere(e.detail.error);
   const d = e.detail; if ((d.changed || d.copies || d.removed) && /^#\/(home|account|results)?(\?|$)|^#?$/.test(location.hash)) route(); else if (d.changed || d.copies) toast('Projects updated from your other devices'); });
 startAnalytics();   // off until a token is set in backend-config.js (analytics.js)
 S.init().then(() => { C.start(); if (fromLink?.error) toast(fromLink.error); return route(); }, route);   // the store comes from IndexedDB first (see store.js)
