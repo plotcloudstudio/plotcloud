@@ -19,7 +19,7 @@ export function refreshProjectContext(project=currentProject()){
   if(version){version.textContent=v?(latest?'Latest saved v':'Saved v')+v.n:'No saved version';version.title=version.textContent;}
 }
 export const when = (iso) => new Date(iso).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-export function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+export function toast(msg, ms = 2600) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 export const MOCK = '<span class="tag mock" title="Illustrative estimate from model quantities; not a calculated simulation result.">Estimate</span>';
 export const LIVE = '<span class="tag live" title="Computed by the SimuSite simulation engine">Engine</span>';
 
@@ -42,7 +42,7 @@ export function setCurrentVersion(p, vId) { try { localStorage.setItem('pc-mvp-v
 // back from a study: where it was opened from, else the Workspace (studies are opened from there since 2026-10-30)
 export const simBack = () => { try { return sessionStorage.getItem('pc-sim-back') || '#/workspace'; } catch (e) { return '#/workspace'; } };
 
-// signed in: Dashboard in the main menu and the avatar menu (Dashboard, Account settings, Log out); signed out: Log in, Start free
+// signed in: Dashboard in the main menu and the avatar menu (Dashboard, Account settings, Log out); signed out: Log in, Get started (the public nav's words, 2026-12-06)
 // the cloud copy's state, in a few words (signed-in people only)
 function syncText() { const i = C.info(); return i.phase === 'syncing' ? 'Syncing…' : i.phase === 'error' ? `Not synced: ${i.error}` : i.last ? `Synced ${when(i.last)}` : 'Not synced yet'; }
 function who() {
@@ -51,7 +51,7 @@ function who() {
   if (u) nav.insertAdjacentHTML('afterbegin', `<a href="#/home" data-nav="home"${/^#\/home/.test(location.hash) ? ' aria-current="page"' : ''}>Dashboard</a>`);
   $('#who').innerHTML = u ? `<span class="who-w"><button type="button" class="btn sm who-b" id="whoBtn" aria-haspopup="true" aria-expanded="false" style="padding-left:4px"><span class="avatar">${esc(u.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase())}</span>${esc(u.name.split(/\s+/)[0].replace(/^./, (c) => c.toUpperCase()))} ▾</button>
       <span class="who-m" id="whoMenu" role="menu" hidden><span class="who-id"><b>${esc(u.name)}</b><small>${esc(u.email || '')}</small></span><a role="menuitem" href="#/home">Dashboard</a><a role="menuitem" href="#/account?tab=profile">Account settings</a><a role="menuitem" href="#/account?tab=data">Backup &amp; data</a>${u.cloud?'<span id="adminMenuLink"></span>':''}${u.cloud ? `<span class="who-sync" id="whoSync" aria-live="polite">${esc(syncText())}</span><button role="menuitem" type="button" id="whoSyncNow">Sync now</button>` : ''}<button role="menuitem" type="button" id="whoOut">Log out</button></span></span>`
-    : '<a class="btn sm" href="#/login">Log in</a> <a class="btn sm accent" href="#/login?signup=1">Start free</a>';
+    : '<a class="btn sm" href="#/login">Log in</a> <a class="btn sm accent" href="#/login?signup=1">Get started</a>';
   if(u?.cloud){const uid=C.user()?.id;C.rpc('pc_is_admin').then(admin=>{if(admin&&uid===C.user()?.id){const el=$('#adminMenuLink');if(el)el.innerHTML='<a role="menuitem" href="#/founder">Manage site content</a><a role="menuitem" href="#/admin">Manage account access</a>';}}).catch(()=>{});}
   if (!u) return;
   const b = $('#whoBtn'), m = $('#whoMenu'), shut = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); };
@@ -159,7 +159,12 @@ addEventListener('hashchange', route);
 $('#menuBtn').addEventListener('click', () => { const o = $('#nav').classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', String(o)); });
 // accounts and the cloud copy (cloud.js): an emailed sign-in link comes back in the address; read it before the first page
 const fromLink = C.captureRedirect();
+// signed out here because the account signed in on another computer (cloud.js, one computer at a time): say so until dismissed
+function signedOutHere(msg) { who(); document.getElementById('pcElsewhere')?.remove(); const n = document.createElement('div'); n.id = 'pcElsewhere'; n.className = 'toast pc-elsewhere'; n.setAttribute('role', 'alert');
+  n.innerHTML = '<span></span> <a href="#/login">Log in again</a> <button type="button" aria-label="Dismiss">×</button>'; n.querySelector('span').textContent = msg;
+  n.querySelector('a').onclick = () => n.remove(); n.querySelector('button').onclick = () => n.remove(); document.body.appendChild(n); }
 addEventListener('pc-cloud', (e) => { const el = $('#whoSync'); if (el) el.textContent = syncText(); if (e.detail.user && !S.account().user) who();
+  if (e.detail.elsewhere || e.detail.ended) signedOutHere(e.detail.error);
   const d = e.detail; if ((d.changed || d.copies || d.removed) && /^#\/(home|account|results)?(\?|$)|^#?$/.test(location.hash)) route(); else if (d.changed || d.copies) toast('Projects updated from your other devices'); });
 startAnalytics();   // off until a token is set in backend-config.js (analytics.js)
 S.init().then(() => { C.start(); if (fromLink?.error) toast(fromLink.error); return route(); }, route);   // the store comes from IndexedDB first (see store.js)
