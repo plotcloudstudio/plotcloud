@@ -8059,6 +8059,8 @@ if (window.__WSROLE) {
     // it drawn again at `scale` times the screen's pixels (lines and text scale with it), on white; null in 3D
     frame2d(b,rect){if(CAM==='3d'||!VP.w||!b)return false;const r=cv.getBoundingClientRect(),k=cv.width/Math.max(1,r.width),R=rect||{x0:0,y0:0,x1:r.width,y1:r.height},bw=Math.max(1,b.x1-b.x0),bh=Math.max(1,b.y1-b.y0);   /* a plan box fitted into a rectangle of the pane (CSS px from its top left): the Workspace frames what it edits between its panels (2026-11-30) */
       V.user=true;V.s=Math.max(0.01*VP.d,Math.min(400*VP.d,Math.min((R.x1-R.x0)*k/bw,(R.y1-R.y0)*k/bh)));V.ox=(R.x0+R.x1)/2*k-(b.x0+b.x1)/2*V.s;V.oy=(R.y0+R.y1)/2*k+(b.y0+b.y1)/2*V.s;draw();return true;},
+    // the middle of the user's plot in plan metres (2026-12-07), or null when the project has no plot: a first import is placed on it
+    plotCentre(){const s=M.site,p=s&&s.parcel&&s.parcel.pts;if(!p||p.length<3)return null;const c=SITEC.siteToPlan(s,SITEC.centroid(p),M.north||0);return c.every(Number.isFinite)?c:null;},
     cam2d(){if(CAM==='3d'||!VP.w)return null;return{view:'plan',cx:(VP.w/2-V.ox)/V.s,cy:(V.oy-VP.h/2)/V.s,span:VP.w/V.s};},
     snap2d(scale=2){if(CAM==='3d'||!VP.w)return null;const k=Math.max(1,Math.min(4,+scale||2)),keep={w:cv.width,h:cv.height,VP:{...VP},s:V.s,ox:V.ox,oy:V.oy};
       try{cv.width=Math.round(keep.w*k);cv.height=Math.round(keep.h*k);VP={w:cv.width,h:cv.height,d:keep.VP.d*k};V.s=keep.s*k;V.ox=keep.ox*k;V.oy=keep.oy*k;draw();
