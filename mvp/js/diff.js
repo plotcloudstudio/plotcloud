@@ -6,7 +6,7 @@
 // Each version's model comes from Plan Studio itself (studio-bridge: the version's own Plan Studio model, or an older version
 // converted), so the ids and the geometry are the ones Plan Studio draws.
 import { studioMeshes } from './studio-bridge.js';
-import { MODELS } from '../../furniture/models.js?v=hf-20261206-4';
+import { MODELS } from '../../furniture/models.js?v=trees-20261208-1';
 import { LAYER_COLORS } from './data.js';
 import { metricValue } from './compare-metrics.js?v=acc-20261130-2';
 

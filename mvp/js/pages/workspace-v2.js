@@ -33,7 +33,7 @@ import { previewImport } from '../import-preview.js?v=hf-20261206-4';
 import { detectFloors, withGround } from '../level-detect.js?v=levels-20261117-1';
 import { createViewport2,levelsOf } from '../viewport2.js';
 import { FORMATS, make as makeExport } from '../export3d.js';
-import { MODELS, GROUPS } from '../../../furniture/models.js?v=hf-20261206-4';   // Plan Studio's parametric furniture: the same ids Plan Studio places
+import { MODELS, GROUPS } from '../../../furniture/models.js?v=trees-20261208-1';   // Plan Studio's parametric furniture: the same ids Plan Studio places
 import { TOOL_ICONS } from '../tool-icons.js?v=landscape-20261031-1';
 import { toStudio } from '../studio-convert.js';
 

@@ -1,5 +1,6 @@
 // Original lightweight architectural entourage. Z-up millimetres; faces -Y.
 // Deterministic geometry keeps saved project dimensions and exports reproducible.
+import { TREE_DATA } from './tree-data.js?v=trees-20261208-1';
 const TAU=Math.PI*2;
 function loft(B,name,mat,rings,seg=12,layer='Body'){
  if(rings.at(-1)[2]<rings[0][2])rings=[...rings].reverse();
@@ -81,28 +82,15 @@ export function wheelchairFigure(B,H){
  }
  return B.parts;
 }
-export function landscapeTree(B,H,C,getBounds){
- let state=137;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
- const R=C/2,tr=Math.max(60,C*.027);
- loft(B,'Tapered trunk','trunk',[[0,0,0,tr*1.35,tr*1.2],[tr*.2,0,H*.2,tr,tr*.9],[-tr*.15,tr*.2,H*.42,tr*.65,tr*.6],[0,0,H*.66,tr*.25,tr*.23]],12,'Tree');
- // (2026-12-06) a plain massing tree in the manner of rendering-software entourage seen in white/clay mode: a tapered trunk,
- // fourteen branches and overlapping soft leaf masses at their ends and over the top, in light neutral greys (no green), so it reads as a
- // tree at any scale without competing with the design or the study colours. About 5,000 triangles.
- for(let i=0;i<14;i++){
-  const a=i*2.399963,z=H*(.5+.34*rand()),spread=R*(.38+.26*rand());
-  const x=Math.cos(a)*spread,y=Math.sin(a)*spread,base=[0,0,H*(.34+.12*rand())];
-  B.tube('Primary branch','Tree','trunk',[base,[x*.45,y*.45,z*.85],[x,y,z]],tr*(.2+.12*rand()));
-  const r=R*(.31+.08*rand());
-  oval(B,'Leaf mass',i%3?'leaf':'leafLight',x,y,z+r*.15,r,r*(.85+.2*rand()),r*.74,'Foliage',10);
- }
- // the inside of the crown filled, so it reads as one canopy rather than separate balls; a flatter mass over the top
- for(let k=0;k<4;k++){const t=k*TAU/4+.4,o=R*.22;oval(B,'Leaf mass','leafDk',Math.cos(t)*o,Math.sin(t)*o,H*.66,R*.4,R*.4,R*.36,'Foliage',10);}
- { const r=R*.44;oval(B,'Leaf mass top','leafLight',0,0,H-r*.72,r,r,r*.72,'Foliage',12); }
- const b=getBounds(B.parts),sx=C/(b[3]-b[0]),sy=C/(b[4]-b[1]),sz=H/(b[5]-b[2]);
- for(const p of B.parts){
-  if(p.kind==='loft')p.rings=p.rings.map(([x,y,z,rx,ry])=>[x*sx,y*sy,z*sz,rx*sx,ry*sy]);
-  else if(p.kind==='tube'){p.pts=p.pts.map(([x,y,z])=>[x*sx,y*sy,z*sz]);p.r*=Math.min(sx,sy,sz);}
-  else if(p.kind==='prism'){p.pts=p.pts.map(([x,y])=>[x*sx,y*sy]);p.a0*=sz;p.t*=sz;}
- }
+// Trees (2026-12-08): the CC0 Quaternius trees (tools/build-trees.mjs → tree-data.js), a real trunk, branches and leaf sprays, drawn in the
+// clay tones as entourage looks in a rendering program's white mode (no green). Two forms: 'round' (a full round crown) and
+// 'spreading' (branches spreading low). Scaled to the crown width C and the height H; about 12,000 triangles each.
+// (Replaces the 2026-12-06 massing tree of lofted leaf balls.)
+globalThis.__PC_MESHES ??= {};
+for (const [k, t] of Object.entries(TREE_DATA)) { globalThis.__PC_MESHES[`tree-${k}-bark`] = t.bark; globalThis.__PC_MESHES[`tree-${k}-leaves`] = t.leaves; }
+export const TREE_FORMS = Object.keys(TREE_DATA);
+export function landscapeTree(B,H,C,form='round'){
+ const k=TREE_DATA[form]?form:'round',t=TREE_DATA[k],b=t.box,sx=C/(b[3]-b[0]),sy=C/(b[4]-b[1]),sz=H/b[5];   // the crown fills C both ways (the sources are within 4% of round)
+ for(const [part,mat] of [['bark','trunk'],['leaves','leaf']])B.parts.push({kind:'mesh',name:part==='bark'?'Trunk and branches':'Leaves',layer:part==='bark'?'Tree':'Foliage',mat,asset:`tree-${k}-${part}`,box:b,sx,sy,sz,cx:0,cy:0,cz:0,...(part==='leaves'?{outline:t.outline}:{})});   // the crown's outline, for the plan
  return B.parts;
 }

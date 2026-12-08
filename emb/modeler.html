@@ -844,7 +844,7 @@ table.exs{width:100%;border-collapse:collapse;font:12px var(--f-body)}table.exs 
 
 
 <script type="importmap">
-{ "imports": { "three": "./furniture/three.module.min.js", "three/addons/": "./furniture/addons/", "three/addons/exporters/OBJExporter.js": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/exporters/OBJExporter.js", "fflate": "./furniture/fflate.js", "pc/models.js": "./furniture/models.js?v=hf-20261206-4", "pc/geom.js": "./furniture/geom.js?v=speed-20261118-1", "pc/": "./furniture/", "pc-base/": "./furniture/", "pc-doors/": "./doors/", "pc-stairs/": "./stairs/" } }
+{ "imports": { "three": "./furniture/three.module.min.js", "three/addons/": "./furniture/addons/", "three/addons/exporters/OBJExporter.js": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/exporters/OBJExporter.js", "fflate": "./furniture/fflate.js", "pc/models.js": "./furniture/models.js?v=trees-20261208-1", "pc/geom.js": "./furniture/geom.js?v=trees-20261208-1", "pc/": "./furniture/", "pc-base/": "./furniture/", "pc-doors/": "./doors/", "pc-stairs/": "./stairs/" } }
 </script>
 <script src="studio-geometry.js?v=20261021-drawing1"></script>
 <script type="module">
@@ -2631,11 +2631,12 @@ function drawWall(w) {
 function drawGen(f, sel) {   // a generated piece seen from above: its parts, lowest first
   const d = VP.d, r = genBuild(f.gen), vals = f.gen.vals, c = Math.cos(f.rot || 0), s = Math.sin(f.rot || 0);
   const mx = f.mirror ? -1 : 1, loc = (u, v) => { u *= mx; return W2S([f.x + (-u * c + v * s) / 1000, f.y + (-u * s - v * c) / 1000]); };
-  const top = (p) => p.kind==='lathe'?p.cz+Math.max(...p.profile.map(q=>q[1])):p.kind === 'prism' ? (p.plane === 'xy' ? p.a0 + p.t : p.cz + 1e3) : p.cz + (p.h || p.r || 0) / 2;
+  const top = (p) => p.kind==='mesh'?p.cz+p.box[5]*p.sz:p.kind==='lathe'?p.cz+Math.max(...p.profile.map(q=>q[1])):p.kind === 'prism' ? (p.plane === 'xy' ? p.a0 + p.t : p.cz + 1e3) : p.cz + (p.h || p.r || 0) / 2;
   const poly = (pts) => { g.beginPath(); pts.forEach((q, i) => { const o = loc(q[0], q[1]); if (i) g.lineTo(o[0], o[1]); else g.moveTo(o[0], o[1]); }); g.closePath(); g.fill(); g.stroke(); };
   g.lineWidth = 0.8 * d; g.strokeStyle = 'rgba(28,27,26,.42)'; g.lineJoin = 'round';
   for (const p of r.parts.slice().sort((a, b) => top(a) - top(b))) {
     if (p.kind === 'tube') continue; g.fillStyle = gColor(p.mat, vals);
+    if (p.kind === 'mesh') { if (p.outline) poly(p.outline.map(([x, y]) => [p.cx + x * p.sx, p.cy + y * p.sy])); continue; }   // a library mesh (the trees): its outline in plan, if it has one
     if (p.kind === 'box') { const hx = p.w / 2, hy = p.d / 2, cz = Math.cos(p.rotZ || 0), sz = Math.sin(p.rotZ || 0); poly([[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]].map(([a, b]) => [p.cx + a * cz - b * sz, p.cy + a * sz + b * cz])); }
     else if(p.kind==='lathe'){const rx=Math.max(...p.profile.map(q=>q[0])),zs=p.profile.map(q=>q[1]),z=Math.max(...zs),rim=p.profile.filter(q=>Math.abs(q[1]-z)<.01).map(q=>q[0]),inner=Math.min(...rim);poly(Array.from({length:48},(_,i)=>[p.cx+rx*Math.cos(i*Math.PI/24),p.cy+rx*p.depthScale*Math.sin(i*Math.PI/24)]));g.fillStyle=sel?'#d8402a':'#b0b5b8';poly(Array.from({length:48},(_,i)=>[p.cx+inner*Math.cos(i*Math.PI/24),p.cy+inner*p.depthScale*Math.sin(i*Math.PI/24)]));}
     else if (p.kind === 'cyl') { if (p.axis === 'y') poly([[p.cx - p.r, p.cy - p.h / 2], [p.cx + p.r, p.cy - p.h / 2], [p.cx + p.r, p.cy + p.h / 2], [p.cx - p.r, p.cy + p.h / 2]]); else poly(Array.from({ length: 24 }, (_, i) => [p.cx + p.r * Math.cos(i / 24 * 6.2832), p.cy + p.ry * Math.sin(i / 24 * 6.2832)])); }
