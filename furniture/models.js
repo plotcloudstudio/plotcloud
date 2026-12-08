@@ -58,6 +58,7 @@ export function makeBuilder() {
 }
 
 function partBounds(p) {
+  if(p.kind==='mesh'){const b=p.box;return[p.cx+b[0]*p.sx,p.cy+b[1]*p.sy,p.cz+b[2]*p.sz,p.cx+b[3]*p.sx,p.cy+b[4]*p.sy,p.cz+b[5]*p.sz];}
   if(p.kind==='loft'){const xs=p.rings.map(q=>[q[0]-q[3],q[0]+q[3]]).flat(),ys=p.rings.map(q=>[q[1]-q[4],q[1]+q[4]]).flat(),zs=p.rings.map(q=>q[2]);return[p.cx+Math.min(...xs),p.cy+Math.min(...ys),p.cz+Math.min(...zs),p.cx+Math.max(...xs),p.cy+Math.max(...ys),p.cz+Math.max(...zs)];}
   if(p.kind==='lathe'){const r=Math.max(...p.profile.map(q=>q[0])),zs=p.profile.map(q=>q[1]);return[p.cx-r,p.cy-r*p.depthScale,p.cz+Math.min(...zs),p.cx+r,p.cy+r*p.depthScale,p.cz+Math.max(...zs)];}
   if (p.kind === 'prism') {
@@ -931,7 +932,7 @@ function buildRailing(p) {
 }
 function buildPlant(p, tree) {
   const B = makeBuilder(), C = p.crown, H = p.H;
-  if(tree)return landscapeTree(B,H,C,bounds);
+  if(tree)return landscapeTree(B,H,C,p.form);
   if (!tree) {
     const potR = Math.min(Math.max(C * 0.3, 90), 220), potH = Math.min(H * 0.3, 320);
     B.cyl('Pot', 'Pot', 'pot', 0, 0, 0, potR, potH, { taper: 0.72 });
@@ -999,7 +1000,7 @@ const ACC = [
   { id: 'plant', cat: 'Plants', group: 'Plants', kw: 'plant potted indoor greenery', name: 'Potted plant', en: 'Potted plant', colors: [],
     params: [{ k: 'crown', label: 'Crown width', min: 300, max: 800, step: 10, def: 500 }, { k: 'H', label: 'Height', min: 400, max: 1600, step: 10, def: 900 }], build: (p) => buildPlant(p, false) },
   { id: 'tree', cat: 'Plants', group: 'Plants', kw: 'plant tree outdoor landscape', name: 'Tree', en: 'Tree', colors: [],
-    params: [{ k: 'crown', label: 'Crown width', min: 2000, max: 6000, step: 100, def: 4000 }, { k: 'H', label: 'Height', min: 3000, max: 8000, step: 100, def: 5500 }], build: (p) => buildPlant(p, true) },
+    params: [{ k: 'form', label: 'Form', type: 'select', options: [['round', 'Round crown'], ['spreading', 'Spreading']], def: 'round' }, { k: 'crown', label: 'Crown width', min: 2000, max: 6000, step: 100, def: 4000 }, { k: 'H', label: 'Height', min: 3000, max: 8000, step: 100, def: 5500 }], build: (p) => buildPlant(p, true) },
   { id: 'shoecab', cat: 'Entry', group: 'Entry', kw: 'entry shoe cabinet hall storage', name: 'Shoe cabinet', en: 'Shoe cabinet', colors: ['wood'],
     params: [{ k: 'W', label: 'Width', min: 800, max: 1200, step: 10, def: 1000 }, { k: 'D', label: 'Depth', min: 280, max: 400, step: 10, def: 350 }, { k: 'H', label: 'Height', min: 800, max: 1300, step: 10, def: 1000 }, { k: 'doors', label: 'Doors', type: 'int', min: 1, max: 4, def: 2 }], build: buildShoeCabinet },
 ];
