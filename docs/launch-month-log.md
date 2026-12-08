@@ -249,3 +249,12 @@
 - 测了什么：单元测试 114 项通过；新浏览器测试 `tests/import-on-plot.cjs`（第一个模型放到地块中心、第二个不动、无地块不变、无报错）；本地串行全量回归 114/114 通过（分两次跑完，第一次到 2 小时上限）；CI 14 项通过（`workspace-large-import` 第一次在 CI 上超时，与本改动无关——失败在读取进度框出现之前，重跑通过）。
 - PR：https://github.com/plotcloudstudio/plotcloud/pull/110，合并为 0c63498。
 - 线上：出现版本号 `lmp2-20261207-1`；`import-on-plot` 对 simusites.com 通过。
+
+## 2026-12-08 · 用户要求 · 树木模型
+- 参照：人物用的 Quaternius CC0 包（同一作者的 CommonTree_1、CommonTree_2），许可文件放在 `assets/trees/quaternius/License.txt`；没有使用只限其他软件内部使用的素材库。
+- 改动：新工具 `tools/build-trees.mjs` 保留原树干和枝条，把贴图叶片卡片转成实际叶片形状（每棵约 1.2 万个三角面），按用户要求统一为灰色。Furniture › Plants 的 Tree 新增 Form（Round crown / Spreading），已放置的旧树按 Round crown 打开；平面图画树冠轮廓。
+- 没有改：Fallingwater 的林地仍是旧的体量树，因为它参与已发布的结果；示例项目没有用到 Tree 组件，所以已发布结果不变。
+- 已知：Plan Studio 多加载约 278 kB 的树木数据；`emb/studio-geometry.js` 的 404 在 main 上本来就有，与本改动无关。
+- 测了什么：单元测试 117 项通过（含新的 `tests/tree-model.test.mjs`）；新浏览器测试 `tests/tree-entourage.cjs`；`furniture-geometry`（含导出往返）通过；本地串行全量回归 114/114 通过；CI 全部通过。
+- PR：https://github.com/plotcloudstudio/plotcloud/pull/112，合并为 9ba742e。
+- 线上：出现版本号 `trees-20261208-1`；`tree-entourage` 对 simusites.com 通过（圆冠 12,025 个三角面，切换 Spreading 后 12,338 个）。
