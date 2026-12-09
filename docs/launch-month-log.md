@@ -258,3 +258,13 @@
 - 测了什么：单元测试 117 项通过（含新的 `tests/tree-model.test.mjs`）；新浏览器测试 `tests/tree-entourage.cjs`；`furniture-geometry`（含导出往返）通过；本地串行全量回归 114/114 通过；CI 全部通过。
 - PR：https://github.com/plotcloudstudio/plotcloud/pull/112，合并为 9ba742e。
 - 线上：出现版本号 `trees-20261208-1`；`tree-entourage` 对 simusites.com 通过（圆冠 12,025 个三角面，切换 Spreading 后 12,338 个）。
+
+## 2026-12-09 · 每日检查 · 没有可处理的遗留
+- 计划 22 项都已勾选；走查的两个 P2 已在 12-06、12-07 修完；12-08 的树木已上线。
+- main（ba0d7af）合并后的 workflow 全部通过：browser smoke、full regression、simulation entries、pages 部署。
+- 仍未处理的都不在今天能做的范围内：
+  - 天气服务 504：12-05 已加只在 CI 生效的重试和缓存，之后没再出现。
+  - `workspace-fire-evacuation` 的 30 秒等待：之后没再失败，按原记录“再出现就修”。
+  - 第 16 项离开 Workspace 时的停顿：需要在有真实 GPU 的电脑上量，列在回来后待办。
+  - Fallingwater 重跑后数字变化：等 owner 审读文章，列在回来后待办。
+- 今天没有改网站。
