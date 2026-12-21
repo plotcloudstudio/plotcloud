@@ -5,7 +5,9 @@
 // · the motion clip names its format before recording, and the file's extension follows its type (MP4 where the browser records it)
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), os = require('node:os');
 (async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  // The motion clip needs full Chrome: Playwright's default "headless shell" (Chrome 161, Playwright 1.66) never starts a
+  // MediaRecorder on this canvas, while full Chrome 161 records it normally. So use the full build ('chromium' channel) when no path is given.
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, channel: process.env.CHROMIUM_PATH ? undefined : 'chromium', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 }, acceptDownloads: true }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); const base = process.env.TEST_BASE || 'http://127.0.0.1:8765', out = process.env.SHOT_DIR || os.tmpdir();
     const run = async (id) => { await p.evaluate((i) => window.__wsStudy.open(i), id); await p.waitForTimeout(1000); await p.evaluate(() => document.querySelector('.sp-studycard [data-st=run]').click()); await p.waitForFunction(() => { const s = window.__wsStudy.state(); return !s.busy && (s.res || s.err); }, null, { timeout: 900000 }); const e = await p.evaluate(() => window.__wsStudy.state().err); assert.equal(e, '', id + ': ' + e); await p.waitForTimeout(800); };
