@@ -286,6 +286,7 @@
 - 本周没有新的计划项，也没有代码或网站改动；main 一直停在 fb73b45（上周周报的合并）。
 - 每日检查（12-14 → 12-20）：合并后的 workflow 全部通过；线上首页和 `/mvp/` 正常，版本号仍是 `trees-20261208-1`。
 - 本周出过的问题：
+  - 12-20 周报 PR 116 的 catalog 检查连续两次失败：CI 每次装最新的 Playwright，现在是 1.66.1（Chrome 161）。新版 Chrome 对还没开始下载的懒加载图片调用 `decode()` 会直接报错，所以第一张卡片（acoustics）在滚到可见后立刻 decode 就失败了；图片随后正常加载，用户看到的页面没有问题。在本机用同一版本复现，`tests/simulation-entry-resources.cjs` 改为先等图片加载完成再 decode；在 Chrome 161 上连跑 3 次、在旧版 Chrome 上各通过。另外两个调用 `decode()` 的测试（simulation-art、workspace-section）在 Chrome 161 上通过。
   - 12-14 main 上 browser smoke 的 core 分片失败。原因不在代码：GitHub 测试机安装浏览器依赖时，packages.microsoft.com 返回 403，测试没有开始；同一分片在 PR 115 上通过。重跑后通过。只出现一次，没有改 workflow；如再出现，就让安装步骤跳过这个源。
 - 未完成及原因（与上周相同）：
   - 第 16 项离开 Workspace 时的停顿：要在有真实 GPU 的电脑上量。

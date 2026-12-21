@@ -31,6 +31,10 @@ const shots = process.env.SHOT_DIR || require('node:os').tmpdir();
       const card = page.locator(`[data-sim="${id}"]`), img = card.locator('img');
       assert.equal(await card.locator('.acts a').getAttribute('href'), '#/simulations/' + id);
       await img.scrollIntoViewIfNeeded();
+      // Chrome 161+ rejects decode() on a lazy image whose fetch has not started yet; wait for the load first.
+      await img.evaluate(image => image.complete && image.naturalWidth > 0 ? null : new Promise((ok, fail) => {
+        image.addEventListener('load', ok, { once: true }); image.addEventListener('error', () => fail(new Error('cover image failed to load: ' + image.src)), { once: true });
+      }));
       await img.evaluate(image => image.decode());
       assert(await img.evaluate(image => image.complete && image.naturalWidth > 0), id + ' image');
     }
