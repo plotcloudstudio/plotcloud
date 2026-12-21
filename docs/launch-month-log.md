@@ -287,6 +287,7 @@
 - 每日检查（12-14 → 12-20）：合并后的 workflow 全部通过；线上首页和 `/mvp/` 正常，版本号仍是 `trees-20261208-1`。
 - 本周出过的问题：
   - 12-20 周报 PR 116 的 catalog 检查连续两次失败：CI 每次装最新的 Playwright，现在是 1.66.1（Chrome 161）。新版 Chrome 对还没开始下载的懒加载图片调用 `decode()` 会直接报错，所以第一张卡片（acoustics）在滚到可见后立刻 decode 就失败了；图片随后正常加载，用户看到的页面没有问题。在本机用同一版本复现，`tests/simulation-entry-resources.cjs` 改为先等图片加载完成再 decode；在 Chrome 161 上连跑 3 次、在旧版 Chrome 上各通过。另外两个调用 `decode()` 的测试（simulation-art、workspace-section）在 Chrome 161 上通过。
+  - 同一 PR 第二轮，回归分片 2 的 `workspace-motion5` 连续两次失败：导出动态视频（Motion clip）一直没有下载。在本机用同一版本复现并查明：Playwright 默认用的精简版浏览器（headless shell，Chrome 161）里，录制器创建后从不开始；完整版 Chrome 161 录制正常（8 秒 MP4，约 110 kB）。所以用户的浏览器不受影响，网站代码不用改。测试改为在没有指定浏览器路径时用完整版 Chrome（CI 已经装了），在 Playwright 1.66 和旧版 Chrome 上都通过。
   - 12-14 main 上 browser smoke 的 core 分片失败。原因不在代码：GitHub 测试机安装浏览器依赖时，packages.microsoft.com 返回 403，测试没有开始；同一分片在 PR 115 上通过。重跑后通过。只出现一次，没有改 workflow；如再出现，就让安装步骤跳过这个源。
 - 未完成及原因（与上周相同）：
   - 第 16 项离开 Workspace 时的停顿：要在有真实 GPU 的电脑上量。
